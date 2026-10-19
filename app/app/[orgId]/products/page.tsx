@@ -26,7 +26,12 @@ async function ProductList({ params }: { params: Promise<{ orgId: string }> }) {
       <p className="text-sm opacity-60">
         <Link href="/app" className="underline">Your brands</Link> / {org.name}
       </p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Products</h1>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">Products</h1>
+        <Link href={`/app/${orgId}/products/import`} className="rounded-lg border border-current/20 px-4 py-2 text-sm font-medium hover:bg-current/5">
+          Import from spreadsheet
+        </Link>
+      </div>
 
       {products && products.length > 0 ? (
         <ul className="mt-8 divide-y divide-current/10 rounded-xl border border-current/15">
