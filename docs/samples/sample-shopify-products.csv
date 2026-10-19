@@ -1,0 +1,7 @@
+Handle,Title,Body (HTML),Vendor,Type,Option1 Name,Option1 Value,Variant Price,Ingredients
+dew-drop-serum,Dew Drop Hydrating Serum,"<p>A lightweight serum with <b>hyaluronic acid</b> &amp; niacinamide.</p>",Sample Beauty,Serum,Size,30 ml,28.00,"Aqua, Glycerin, Sodium Hyaluronate, Niacinamide, Panthenol"
+dew-drop-serum,,,,,Size,50 ml,42.00,
+cloud-cream,Cloud Barrier Cream,<p>Rich ceramide cream for dry skin.</p>,Sample Beauty,Moisturizer,Size,50 ml,$34.50,"Aqua, Ceramide NP, Squalane, Shea Butter"
+glow-mist,Glow Facial Mist,Rosewater mist for a quick refresh.,Sample Beauty,Toner,Size,100 ml,ask us,"Rosa Damascena Flower Water, Glycerin"
+dew-drop-serum-dup,Dew Drop Hydrating Serum,Duplicate row to show skipping.,Sample Beauty,Serum,Size,30 ml,28.00,
+lip-balm,Peptide Lip Balm,,Sample Beauty,Lip Care,Size,10 g,18.00,
