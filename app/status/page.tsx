@@ -60,6 +60,21 @@ async function checkAi(): Promise<Check> {
   }
 }
 
+async function checkApify(): Promise<Check> {
+  const name = "Content collector (Apify)";
+  if (!process.env.TRIGGER_SECRET_KEY) return { name, ok: false, detail: "Kitchen not connected here." };
+  try {
+    const page = await runs.list({ taskIdentifier: "apify-check", limit: 1 });
+    const last = page.data[0];
+    if (!last) return { name, ok: false, detail: "Not checked yet (run apify-check)." };
+    return last.status === "COMPLETED"
+      ? { name, ok: true, detail: `Working (checked ${new Date(last.createdAt).toLocaleDateString("en-US")}).` }
+      : { name, ok: false, detail: `Last check: ${last.status.toLowerCase()}.` };
+  } catch {
+    return { name, ok: false, detail: "Could not be reached." };
+  }
+}
+
 async function checkKitchenKey(): Promise<Check> {
   const name = "Kitchen key (one brand only)";
   try {
@@ -80,6 +95,7 @@ async function Checks() {
     await checkKitchen(),
     await checkKitchenKey(),
     await checkAi(),
+    await checkApify(),
   ];
   const allOk = checks.every((c) => c.ok);
 
