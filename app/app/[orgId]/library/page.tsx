@@ -6,6 +6,10 @@ import { BrandTabs } from "@/components/brand-tabs";
 import { AutoRefresh } from "../products/import/[importId]/auto-refresh";
 import { collectMonthlyCapUsd } from "@/lib/content/apify";
 import { CollectionForm } from "./collection-form";
+import { WhatWorks } from "./what-works";
+import { ActionForm } from "@/components/action-form";
+import { startTagging } from "./actions";
+import { label, PATTERN_DIMENSIONS } from "@/lib/content/tags";
 
 export const metadata = { title: "Content library · Meravo" };
 
@@ -32,6 +36,7 @@ type Video = {
   id: string; url: string; caption: string | null; author_handle: string | null; author_followers: number | null;
   views: number | null; saves: number | null; engagement_rate: number | null; posted_at: string | null;
   duration_s: number | null; has_shop_product: boolean | null; is_ad: boolean | null; transcript: string | null;
+  content_video_tags: { hook_type: string | null; format: string | null } | null;
 };
 
 async function Library({
@@ -45,6 +50,7 @@ async function Library({
   const sp = await searchParams;
   const selected = typeof sp.c === "string" ? sp.c : null;
   const sortKey = (typeof sp.sort === "string" && sp.sort in SORTS ? sp.sort : "er") as keyof typeof SORTS;
+  const dim = (typeof sp.dim === "string" && sp.dim in PATTERN_DIMENSIONS ? sp.dim : "hook_type") as keyof typeof PATTERN_DIMENSIONS;
   const supabase = await createClient();
 
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
@@ -58,15 +64,25 @@ async function Library({
       .limit(20),
     supabase.from("cost_ledger").select("cost_usd").eq("org_id", orgId).eq("provider", "apify").gte("created_at", monthStart),
   ]);
+  const { data: tagRuns } = await supabase
+    .from("content_tag_runs")
+    .select("collection_id, status, to_tag, tagged, error, created_at")
+    .eq("org_id", orgId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  const lastTagRun = new Map<string, { status: string; to_tag: number; tagged: number; error: string | null }>();
+  for (const t of tagRuns ?? []) if (!lastTagRun.has(t.collection_id)) lastTagRun.set(t.collection_id, t);
   if (!org) notFound();
   const budgetLeft = Math.max(0, collectMonthlyCapUsd() - (spend ?? []).reduce((s, r) => s + Number(r.cost_usd), 0));
-  const working = (collections ?? []).some((c) => c.status === "pending" || c.status === "running");
+  const working =
+    (collections ?? []).some((c) => c.status === "pending" || c.status === "running") ||
+    [...lastTagRun.values()].some((t) => t.status === "pending" || t.status === "running");
 
   // Videos this brand's collections found (inner join; RLS also enforces visibility).
   let vq = supabase
     .from("content_videos")
     .select(
-      "id, url, caption, author_handle, author_followers, views, saves, engagement_rate, posted_at, duration_s, has_shop_product, is_ad, transcript, content_collection_items!inner(org_id, collection_id)",
+      "id, url, caption, author_handle, author_followers, views, saves, engagement_rate, posted_at, duration_s, has_shop_product, is_ad, transcript, content_video_tags(hook_type, format), content_collection_items!inner(org_id, collection_id)",
     )
     .eq("content_collection_items.org_id", orgId);
   if (selected) vq = vq.eq("content_collection_items.collection_id", selected);
@@ -79,7 +95,7 @@ async function Library({
 
   const q = (extra: Record<string, string | null>) => {
     const u = new URLSearchParams();
-    const merged = { c: selected, sort: sortKey, ...extra };
+    const merged = { c: selected, sort: sortKey, dim, ...extra };
     for (const [k, v] of Object.entries(merged)) if (v) u.set(k, v);
     return `?${u.toString()}`;
   };
@@ -117,10 +133,31 @@ async function Library({
                     {c.error ? ` · ${c.error}` : ""}
                   </span>
                 </Link>
+                {c.status === "completed" && (() => {
+                  const t = lastTagRun.get(c.id);
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-2 text-xs opacity-70">
+                      <span>
+                        {!t ? "Not labelled yet" : t.status === "completed" ? `Labelled ${t.tagged} of ${t.to_tag} new videos`
+                          : t.status === "running" || t.status === "pending" ? `Labelling… ${t.tagged}/${t.to_tag}`
+                          : `Labelling ${t.status}${t.error ? `: ${t.error}` : ""}`}
+                      </span>
+                      {(!t || t.status === "failed" || t.status === "blocked" || t.status === "completed") && (
+                        <ActionForm action={startTagging.bind(null, orgId, c.id)}>
+                          <button className="underline">{t?.status === "completed" ? "Label any new videos" : "Label videos"}</button>
+                        </ActionForm>
+                      )}
+                    </div>
+                  );
+                })()}
               </li>
             ))}
           </ul>
         </section>
+      )}
+
+      {(collections ?? []).length > 0 && (
+        <WhatWorks orgId={orgId} collectionId={selected} dim={dim} hrefFor={(d) => q({ dim: d })} />
       )}
 
       {(videos ?? []).length > 0 && (
@@ -154,6 +191,7 @@ async function Library({
                         {v.caption || "(no caption)"}
                       </Link>
                       <span className="mt-1 block text-xs opacity-60">
+                        {v.content_video_tags ? `${label("hook_type", v.content_video_tags.hook_type)} hook · ${label("format", v.content_video_tags.format)} · ` : ""}
                         {v.has_shop_product ? "🛍 Shop product · " : ""}{v.is_ad ? "Ad · " : ""}{v.transcript ? "Script ✓" : "No script"}
                       </span>
                     </td>
