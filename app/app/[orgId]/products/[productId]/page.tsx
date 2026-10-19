@@ -8,6 +8,7 @@ import { formatPrice, inputClass, buttonClass, SOURCE_LABELS } from "@/lib/ui";
 import { ScoreBadge } from "@/components/brand-tabs";
 import { productScore } from "@/lib/completeness";
 import { FactCheckPanel } from "./fact-check-panel";
+import { HypothesisPanel } from "./hypothesis-panel";
 
 export const metadata = { title: "Product · Meravo" };
 
@@ -81,6 +82,8 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
       </dl>
 
       <FactCheckPanel orgId={orgId} productId={productId} check={lastCheck} />
+
+      <HypothesisPanel orgId={orgId} productId={productId} />
 
       <section className="mt-12">
         <h2 className="text-xl font-semibold">Claims</h2>
