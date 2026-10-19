@@ -63,6 +63,9 @@ export async function workerSelfCheck() {
 /** Turn a connection error into a plain-English reason, without leaking secrets. */
 export function describeWorkerError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
+  const code = (err as { code?: string })?.code;
+  // Safe to log: error code + message never contain the password.
+  console.error("[worker-db]", code ?? "no-code", msg.replace(/postgres:\/\/[^\s]+/g, "[url]"));
   if (/not set/.test(msg)) return "Not connected yet (no key).";
   if (/ENOTFOUND|getaddrinfo/i.test(msg)) return "Wrong pantry address.";
   if (/tenant or user not found/i.test(msg)) return "Wrong pantry front desk (region).";
