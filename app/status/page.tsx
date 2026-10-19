@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { runs } from "@trigger.dev/sdk";
 
 export const metadata = { title: "Status · Meravo" };
 
@@ -24,11 +25,31 @@ async function checkDatabase(): Promise<Check> {
   }
 }
 
+async function checkKitchen(): Promise<Check> {
+  const name = "Trigger.dev (kitchen)";
+  if (!process.env.TRIGGER_SECRET_KEY) {
+    return { name, ok: false, detail: "Not connected yet (no key)." };
+  }
+  try {
+    // Read-only: asks the kitchen for its latest order. Never starts a job.
+    const page = await runs.list({ limit: 1 });
+    const latest = page.data[0];
+    return {
+      name,
+      ok: true,
+      detail: latest ? `Connected. Last order: ${latest.status.toLowerCase()}.` : "Connected. No orders yet.",
+    };
+  } catch {
+    return { name, ok: false, detail: "Could not be reached." };
+  }
+}
+
 async function Checks() {
   await connection(); // check live on every visit, not once at build time
   const checks: Check[] = [
     { name: "Website (dining room)", ok: true, detail: "You're looking at it." },
     await checkDatabase(),
+    await checkKitchen(),
   ];
   const allOk = checks.every((c) => c.ok);
 
