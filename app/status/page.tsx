@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { runs } from "@trigger.dev/sdk";
+import { workerSelfCheck, describeWorkerError } from "@/lib/db/worker";
 
 export const metadata = { title: "Status · Meravo" };
 
@@ -44,12 +45,25 @@ async function checkKitchen(): Promise<Check> {
   }
 }
 
+async function checkKitchenKey(): Promise<Check> {
+  const name = "Kitchen key (one brand only)";
+  try {
+    const r = await workerSelfCheck();
+    return r.ok
+      ? { name, ok: true, detail: "Works, and sees nothing without a brand." }
+      : { name, ok: false, detail: "Key works but is NOT locked down. Stop and fix." };
+  } catch (err) {
+    return { name, ok: false, detail: describeWorkerError(err) };
+  }
+}
+
 async function Checks() {
   await connection(); // check live on every visit, not once at build time
   const checks: Check[] = [
     { name: "Website (dining room)", ok: true, detail: "You're looking at it." },
     await checkDatabase(),
     await checkKitchen(),
+    await checkKitchenKey(),
   ];
   const allOk = checks.every((c) => c.ok);
 

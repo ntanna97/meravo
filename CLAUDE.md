@@ -55,8 +55,8 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 
 ## Security rules (non-negotiable)
 
-1. **The service-role key is only for migrations and admin scripts.** Background jobs act as a specific org, through a tenant-scoped database session, so RLS still applies.
-2. Every new table needs: `org_id`, RLS enabled, policies, and a row in the cross-tenant leakage test (`tests/tenancy/`).
+1. **The service-role key is only for migrations and admin scripts.** Background jobs act as a specific org, through a tenant-scoped database session, so RLS still applies. In practice: every Trigger.dev task that touches data uses `withOrg(orgId, tx => ...)` from `lib/db/worker.ts` (login `meravo_worker`, env `WORKER_DATABASE_URL`). Never import it into website pages or API routes (only `/status` uses its read-only self-check).
+2. Every new table needs: `org_id`, RLS enabled, policies for `authenticated` **and** `meravo_worker` (keyed on `private.worker_org()`), explicit grants, and checks in the cross-tenant leakage tests (`tests/tenancy/`). Tenancy tests are single `do $$` blocks that roll themselves back. Supabase cancels them over the connector, so ask Neil to run new ones in the SQL Editor.
 3. Audit history goes in append-only tables (insert only, no update/delete policies). We do **not** do full event sourcing.
 4. Order and spend tables are partitioned by month from day one.
 5. Secrets live in `.env.local` (never committed) and in Vercel/Trigger.dev environment settings. Never print them.
