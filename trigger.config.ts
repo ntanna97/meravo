@@ -9,6 +9,11 @@ export default defineConfig({
   logLevel: "log",
   // Longest any single task may run (seconds). Raise per task when needed.
   maxDuration: 300,
+  build: {
+    // apify-client loads proxy-agent with a dynamic import that breaks when bundled
+    // ("ProxyAgent is not a constructor"). Keep both as normal installed packages.
+    external: ["apify-client", "proxy-agent"],
+  },
   retries: {
     enabledInDev: false,
     default: {
