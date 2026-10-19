@@ -52,7 +52,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 **What we did:** We made the very first, empty version of the Meravo website and saved it on GitHub. Vercel now shows it at a real web address. It's one page that says "Meravo — coming soon."
 **Why:** Every later step needs a home to live in. Now each change we save shows up online by itself.
 **It's like…:** Unlocking the restaurant and putting a "coming soon" sign in the window. No tables or food yet, but the building is real and the lights are on.
-**How Neil can check it worked:** Open https://meravo-neil-fete.vercel.app. You should see the word "Meravo" and the line "Launch a product. Test how to sell it. Learn what really works."
+**How Neil can check it worked:** Open https://meravo.vercel.app. You should see the word "Meravo" and the line "Launch a product. Test how to sell it. Learn what really works."
 **Anything scary or important?** Nothing scary. It's free. To make room for Meravo's pantry, we paused the Overthink project in Supabase. Its data is safe, and it can be turned back on anytime.
 **Next step:** Build the pantry: make the Meravo project in Supabase and connect it to the website.
 
