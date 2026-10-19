@@ -60,6 +60,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-19 — The cloud kitchen proved its key works
+**What we did:** Neil made a brand-new kitchen password that only he has seen. He put it in Vercel (for the status page) and in Trigger.dev (for the kitchen). Then he ran the "pantry-check" job in the cloud kitchen. It reached the pantry, had no master powers, and saw zero brands without being told which brand to work for.
+**Why:** The first try failed because Vercel keeps secret settings locked away, and Trigger.dev can't copy locked ones. Putting the key straight into the kitchen's own settings fixed it.
+**It's like…:** The cook's key card was locked in the manager's safe, so the cook couldn't get it. The manager handed a copy to the kitchen directly.
+**How Neil can check it worked:** In Trigger.dev, go to Production, then Runs, and open the latest pantry-check run. It says "Locks hold." Also, https://meravo.vercel.app/status should show four green rows.
+**Anything scary or important?** The kitchen password now lives in two places on purpose. If we ever change it, both need updating. The old password, which Claude had briefly handled, no longer works.
+**Next step:** Build the first real kitchen job: importing products from a spreadsheet.
+
 ### 2026-10-19 — The kitchen got a key that only opens one cupboard at a time
 **What we did:** We gave the kitchen its own pantry key. It has no master powers. Every kitchen job has to say "I'm working for Brand X," and the locks then only let it open Brand X's cupboard. If a job forgets to say a brand, it can't see anything at all. The status page has a new row that checks this every time you open it.
 **Why:** Soon the kitchen will import products and run AI for many brands. One mistake must never let Brand A's data leak into Brand B's.
