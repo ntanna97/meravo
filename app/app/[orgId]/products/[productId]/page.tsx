@@ -7,6 +7,7 @@ import { addClaim, setClaimStatus } from "../actions";
 import { formatPrice, inputClass, buttonClass, SOURCE_LABELS } from "@/lib/ui";
 import { ScoreBadge } from "@/components/brand-tabs";
 import { productScore } from "@/lib/completeness";
+import { FactCheckPanel } from "./fact-check-panel";
 
 export const metadata = { title: "Product · Meravo" };
 
@@ -37,7 +38,7 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
     .maybeSingle();
   if (!product) notFound();
 
-  const [{ data: claims }, { data: history }] = await Promise.all([
+  const [{ data: claims }, { data: history }, { data: lastCheck }] = await Promise.all([
     supabase.from("product_claims").select("*").eq("product_id", productId).order("created_at"),
     supabase
       .from("audit_events")
@@ -45,6 +46,13 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
       .eq("org_id", orgId)
       .order("created_at", { ascending: false })
       .limit(10),
+    supabase
+      .from("fact_checks")
+      .select("id, status, summary, findings, cost_usd, error, created_at")
+      .eq("product_id", productId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const score = productScore({
@@ -71,6 +79,8 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
         <div className="sm:col-span-3"><Fact label="Ingredients" value={product.ingredients} /></div>
         <div className="sm:col-span-3"><Fact label="Description" value={product.description} /></div>
       </dl>
+
+      <FactCheckPanel orgId={orgId} productId={productId} check={lastCheck} />
 
       <section className="mt-12">
         <h2 className="text-xl font-semibold">Claims</h2>

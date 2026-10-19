@@ -30,10 +30,14 @@ async function BrandMemory({
   const saved = (await searchParams).saved === "1";
   const supabase = await createClient();
 
-  const [{ data: org }, { data: profile }] = await Promise.all([
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const [{ data: org }, { data: profile }, { data: costs }] = await Promise.all([
     supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle(),
     supabase.from("brand_profiles").select("*").eq("org_id", orgId).maybeSingle(),
+    supabase.from("cost_ledger").select("cost_usd").eq("org_id", orgId).gte("created_at", monthStart),
   ]);
+  const aiSpend = (costs ?? []).reduce((sum, r) => sum + Number(r.cost_usd), 0);
+  const aiCap = Number(process.env.AI_MONTHLY_CAP_USD ?? "5");
   if (!org) notFound();
 
   const p = profile as (BrandProfile & { notes: string | null; updated_at: string }) | null;
@@ -90,6 +94,10 @@ async function BrandMemory({
         </Field>
         <button className={`${buttonClass} w-full`}>Save brand memory</button>
       </ActionForm>
+      <p className="mt-8 rounded-lg border border-current/15 p-4 text-sm">
+        <span className="font-medium">AI spend this month:</span> ${aiSpend.toFixed(4)} of ${aiCap.toFixed(2)} budget
+        <span className="block opacity-60">Every AI call is recorded in the receipt book. Checks pause automatically if the budget runs out.</span>
+      </p>
       {p?.updated_at && (
         <p className="mt-4 text-sm opacity-50">
           Last saved {new Date(p.updated_at).toLocaleString("en-US", { timeZone: "America/New_York" })}. Every change is kept in the history.
