@@ -49,6 +49,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Kitchen key (worker login):** the kitchen's own pantry key. It works for one brand per job and never has master powers.
 - **CSV:** a plain spreadsheet file that almost every shop can export, like Shopify's product export.
 - **All-or-nothing:** if anything goes wrong halfway, nothing is saved. You never end up with half an import.
+- **Brand memory:** what Meravo knows about a brand's voice and rules. The AI reads it before every suggestion.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -61,6 +62,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — Meravo now remembers who each brand is
+**What we did:** Each brand has a new "Brand memory" page for its positioning, audience, tone of voice, words to avoid, channels and budget. Every brand and every product also shows a "% complete" score that lists exactly what's missing.
+**Why:** The AI chefs come next. They need to know the brand's voice and which words are off-limits before they suggest anything. The scores show brands what to fill in first.
+**It's like…:** A recipe card pinned to the kitchen wall that says "this customer likes it mild, and never use peanuts." Every chef reads it before cooking.
+**How Neil can check it worked:** Sign in at https://meravo.vercel.app, click your brand, then the "Brand memory" tab. Fill a few boxes and save, and the % complete goes up. On the Products tab, each product shows its own score.
+**Anything scary or important?** Nothing scary. Brand memory can't be deleted, and every change is saved in the history. The database records who made each change, so nobody can blame someone else. The kitchen can read brand memory but never change it. The lock test passed.
+**Next step:** Build the AI doorway and the receipt book, then the first AI job that checks a product's facts.
 
 ### 2026-10-19 — Brands can bring in lots of products at once from a spreadsheet
 **What we did:** We added an "Import from spreadsheet" button. A brand picks a file from Shopify, Amazon or anywhere else. Meravo guesses which column is the name, price, size and so on. The brand fixes any wrong guesses, checks a preview, then clicks Import. The kitchen does the importing in the background and reports back how many products were added and which rows were skipped, and why.
