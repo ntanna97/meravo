@@ -66,6 +66,7 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 ## How we work
 
 - Work on a git branch per feature. Open a pull request so Vercel makes a preview link Neil can click.
+- **Merge each step yourself** once the build passes, tenancy tests pass and the preview works (Neil, 2026-10-19). Don't wait for him to say "merge". Still explain the plan and wait for "go" before starting a step.
 - Run tests before saying something is done. Tenancy tests must always pass.
 - Database changes happen only through migration files in `supabase/migrations/`.
 - Keep `.env.example` up to date (names only, no values).
