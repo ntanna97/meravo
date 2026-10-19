@@ -50,6 +50,9 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **CSV:** a plain spreadsheet file that almost every shop can export, like Shopify's product export.
 - **All-or-nothing:** if anything goes wrong halfway, nothing is saved. You never end up with half an import.
 - **Brand memory:** what Meravo knows about a brand's voice and rules. The AI reads it before every suggestion.
+- **AI doorway:** the one door every AI request must walk through. It checks the budget, checks the answer and writes the receipt.
+- **Receipt book (cost ledger + Langfuse):** a record of every AI request, which brand it was for, and what it cost.
+- **Token:** the tiny pieces of words that AI companies charge for. Roughly 4 letters each.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -62,6 +65,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — The first AI chef started work, with a receipt for every dish
+**What we did:** We built one doorway that every AI request must go through. Before Claude does anything, the doorway checks the brand's monthly AI budget. It makes Claude answer in a strict format and writes a receipt for every request: which brand, which feature, and how much it cost. We also added the first AI job, "Fact-sheet check," on each product page. Claude reads the product's facts, claims and brand memory, then flags anything missing, any claim that's stronger than its proof, and anything that sounds medical. A simple rule also catches the brand's banned words.
+**Why:** The AI must never make up facts about a product, and we must always know what each brand's AI use costs us.
+**It's like…:** A new chef who's only allowed to taste and point out problems, never to change the recipe. The cashier writes a receipt for every taste.
+**How Neil can check it worked:** Open any product on https://meravo.vercel.app and click "Run fact-sheet check." In about 20 seconds you'll see findings and the cost. The Brand memory tab shows "AI spend this month."
+**Anything scary or important?** The AI keys live only in the kitchen's settings, never in code or chat. Each brand can spend at most $5 a month on AI for now; after that, checks pause instead of costing more. Claude only flags problems and never edits facts. Text from products is treated as information, never as instructions. The lock test passed.
+**Next step:** Use the fact sheet and brand memory to have Claude suggest the first creative ideas to test.
 
 ### 2026-10-19 — Meravo now remembers who each brand is
 **What we did:** Each brand has a new "Brand memory" page for its positioning, audience, tone of voice, words to avoid, channels and budget. Every brand and every product also shows a "% complete" score that lists exactly what's missing.
