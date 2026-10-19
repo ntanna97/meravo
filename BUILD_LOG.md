@@ -58,6 +58,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Label (tag):** a sticker the AI puts on a video, like "before/after" or "question hook," so we can group and count videos.
 - **Hook:** the first second or two of a video, the part that stops people from scrolling.
 - **Lift:** how much better a group of videos does than the library's usual video. A lift of 2× means twice as good.
+- **Reviewer / expert review:** a person the brand trusts, like an esthetician, who checks the AI's labels. Their answer beats the AI's.
+- **Rubric:** the cheat sheet that explains what each label means, so every reviewer judges the same way. It has a version number.
 - **Transcript / spoken script:** the words said out loud in a video, written down.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
@@ -71,6 +73,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — Real experts can now check the AI's homework
+**What we did:** We added an "Expert review" tab. A brand owner can mark people as reviewers, like an esthetician. Reviewers go through videos one by one, the ones the AI was least sure about first. They click "AI got it right", fix the labels, or mark the video "not usable." The "What works" panel now uses the expert's answer wherever there is one.
+**Why:** The AI only reads text, so it sometimes guesses wrong. Expert knowledge makes the patterns trustworthy, and that's what makes Meravo's advice better than a guess.
+**It's like…:** A head chef tasting each dish the new cook made. If it's wrong, the head chef's version goes on the menu. Every tasting is written in the diary, and nothing is rubbed out.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click the new "Expert review" tab. Add yourself as a reviewer. The queue fills up once we run a real collection.
+**Anything scary or important?** A brand's expert corrections are private to that brand. Other brands still see the AI's labels. Reviews can never be edited or deleted, only replaced by a newer one. The rules for what each label means are saved as "version 1," so we can change them later without mixing up old reviews. It costs no money. The lock test passed.
+**Next step:** Have the AI write creative ideas for a product, based on what works and on the brand's memory.
 
 ### 2026-10-19 — The AI now sorts every video and shows what works best
 **What we did:** After a collection finishes, an AI helper now reads each video's caption, spoken script and top comments. It gives the video simple labels, such as how it opens (the hook), what kind of video it is, how the product is shown, and what it asks viewers to do. The library has a new "What works" panel. It shows which labels get more engagement than usual, with the best example for each.
