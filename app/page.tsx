@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-24">
@@ -11,6 +13,12 @@ export default function Home() {
         <p className="mt-6 text-lg leading-relaxed opacity-80">
           Launch a product. Test how to sell it. Learn what really works.
         </p>
+        <Link
+          href="/login"
+          className="mt-10 inline-block rounded-lg bg-foreground px-5 py-3 font-medium text-background"
+        >
+          Sign in
+        </Link>
         <p className="mt-10 text-sm opacity-50">
           The AI growth platform for beauty brands on TikTok Shop.
         </p>
