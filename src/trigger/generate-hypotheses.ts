@@ -1,0 +1,166 @@
+import { logger, task } from "@trigger.dev/sdk";
+import { withOrg } from "../../lib/db/worker";
+import { AiBudgetError, callStructured } from "../../lib/ai";
+import { PATTERN_DIMENSIONS } from "../../lib/content/tags";
+import {
+  buildHypothesisPrompt,
+  guardHypothesis,
+  HYPOTHESIS_SYSTEM,
+  HypothesisBatchSchema,
+  selectPatterns,
+  type ClaimIn,
+  type ExampleIn,
+  type FeedbackIn,
+  type PatternIn,
+} from "../../lib/content/hypotheses";
+
+type Payload = { hypothesisRunId: string; orgId: string };
+
+// Claude writes 2–4 creative test ideas for one product from the fact sheet, brand memory and
+// this brand's "What works" patterns. A code guard then blocks or flags unsafe ideas.
+// Runs as the one-brand kitchen key; AI goes through lib/ai (budget + receipt + trace).
+export const generateHypotheses = task({
+  id: "generate-hypotheses",
+  maxDuration: 240,
+  concurrency: { perKey: 2 },
+  retry: { maxAttempts: 1 },
+  run: async ({ hypothesisRunId, orgId }: Payload, { ctx }) => {
+    // 1. Claim the job and gather the evidence (one transaction, as this brand only).
+    const input = await withOrg(orgId, async (tx) => {
+      const [run] = await tx`
+        select id, product_id, status from public.hypothesis_runs where id = ${hypothesisRunId} for update`;
+      if (!run) throw new Error("Request not found for this brand");
+      if (run.status !== "pending") return null;
+      await tx`update public.hypothesis_runs set status = 'running', run_id = ${ctx.run.id} where id = ${hypothesisRunId}`;
+
+      const [product] = await tx`
+        select name, category, price_cents, currency, size, ingredients, description
+        from public.products where id = ${run.product_id}`;
+      const claims = await tx`
+        select id, claim_text, status, source_type,
+               (coalesce(trim(source_url), '') <> '' or coalesce(trim(source_note), '') <> '') as has_source
+        from public.product_claims where product_id = ${run.product_id} order by created_at`;
+      const [brand] = await tx`
+        select positioning, target_audience, tone_of_voice, banned_phrases from public.brand_profiles limit 1`;
+
+      const patterns: PatternIn[] = [];
+      for (const dim of Object.keys(PATTERN_DIMENSIONS)) {
+        const rows = await tx`select * from public.what_works(${orgId}::uuid, ${dim}, null, false)`;
+        for (const r of rows)
+          patterns.push({
+            dimension: dim, value: r.value, videos: r.videos, expert_checked: r.expert_checked,
+            median_er: Number(r.median_er), lift_vs_library: r.lift_vs_library === null ? null : Number(r.lift_vs_library),
+          });
+      }
+
+      const examples = await tx`
+        select e.video_id as id, v.caption, t.hook_text, e.engagement_rate, e.views,
+               e.hook_type, e.format, e.demo_style, e.cta, (e.review_decision is not null) as expert_checked
+        from public.effective_tags(${orgId}::uuid, null) e
+        join public.content_videos v on v.id = e.video_id
+        left join public.content_video_tags t on t.video_id = e.video_id
+        where e.engagement_rate is not null and e.review_decision is distinct from 'unusable'
+          and coalesce(e.views, 0) >= 1000
+        order by (e.review_decision is not null) desc, e.engagement_rate desc
+        limit 12`;
+
+      const feedback = await tx`
+        select distinct on (h.id) coalesce(d.edited_title, h.title) as title,
+               coalesce(d.edited_hypothesis, h.hypothesis) as hypothesis, d.decision, d.note
+        from public.hypothesis_decisions d
+        join public.creative_hypotheses h on h.id = d.hypothesis_id
+        where h.product_id = ${run.product_id}
+        order by h.id, d.seq desc
+        limit 20`;
+      return { product, claims, brand, patterns, examples, feedback };
+    });
+    if (!input) return { skipped: "already handled" };
+
+    try {
+      // Only verified claims reach the AI (the product page promises this). Unverified ones are counted, not shown.
+      const allClaims = input.claims as unknown as ClaimIn[];
+      const claims = allClaims.filter((c) => c.status === "verified");
+      const unverifiedCount = allClaims.filter((c) => c.status === "unverified").length;
+      const banned: string[] = input.brand?.banned_phrases ?? [];
+      const patterns = selectPatterns(input.patterns);
+      const examples = (input.examples as unknown as ExampleIn[]).map((e) => ({ ...e, engagement_rate: e.engagement_rate === null ? null : Number(e.engagement_rate), views: e.views === null ? null : Number(e.views) }));
+      const p = input.product;
+      const user = buildHypothesisPrompt({
+        product: {
+          name: p.name, category: p.category, size: p.size, ingredients: p.ingredients, description: p.description,
+          price: p.price_cents === null ? null : `${(p.price_cents / 100).toFixed(2)} ${p.currency}`,
+        },
+        claims,
+        brand: input.brand
+          ? {
+              positioning: input.brand.positioning, target_audience: input.brand.target_audience,
+              tone_of_voice: input.brand.tone_of_voice, banned_phrases: banned,
+            }
+          : null,
+        patterns,
+        examples,
+        feedback: input.feedback as unknown as FeedbackIn[],
+        unverifiedCount,
+      });
+
+      const ai = await callStructured({
+        orgId,
+        feature: "creative_hypotheses",
+        model: "claude-sonnet-5-5",
+        system: HYPOTHESIS_SYSTEM,
+        user,
+        schema: HypothesisBatchSchema,
+        toolName: "propose_hypotheses",
+        toolDescription: "Propose 2-4 prioritized, falsifiable creative hypotheses for this product.",
+        maxTokens: 4000,
+        runId: ctx.run.id,
+      });
+
+      // 2. Guard each idea, map its references to real ids, save everything.
+      const rows = ai.data.hypotheses.map((h, i) => {
+        const g = guardHypothesis(h, { claims, banned, patternCount: patterns.length, exampleCount: examples.length });
+        return {
+          rank: i + 1,
+          h,
+          g,
+          evidence_patterns: g.patternIdx.map((n) => patterns[n - 1]),
+          evidence_video_ids: g.videoIdx.map((n) => examples[n - 1].id),
+        };
+      });
+
+      await withOrg(orgId, async (tx) => {
+        const [run] = await tx`select product_id from public.hypothesis_runs where id = ${hypothesisRunId}`;
+        for (const r of rows) {
+          await tx`
+            insert into public.creative_hypotheses (
+              org_id, product_id, hypothesis_run_id, rank, title, hypothesis, hook_type, format, demo_style, cta,
+              control, primary_metric, example_hook_line, creative_outline, rationale, confidence, uncertainty, risks,
+              claim_ids, evidence_patterns, evidence_video_ids, guard_status, guard_findings)
+            values (
+              ${orgId}, ${run.product_id}, ${hypothesisRunId}, ${r.rank}, ${r.h.title}, ${r.h.hypothesis},
+              ${r.h.treatment.hook_type}, ${r.h.treatment.format}, ${r.h.treatment.demo_style}, ${r.h.treatment.cta},
+              ${r.h.control}, ${r.h.primary_metric}, ${r.h.example_hook_line}, ${r.h.creative_outline}, ${r.h.rationale},
+              ${Math.round(r.h.confidence * 100) / 100}, ${r.h.uncertainty}, ${r.h.risks}::text[],
+              ${r.g.claimIds}::uuid[], ${tx.json(r.evidence_patterns as never)}, ${r.evidence_video_ids}::uuid[],
+              ${r.g.status}, ${tx.json(r.g.findings as never)})`;
+        }
+        await tx`
+          update public.hypothesis_runs
+          set status = 'completed', summary = ${ai.data.summary.slice(0, 1000)}, model = ${ai.model}, cost_usd = ${ai.costUsd},
+              evidence = ${tx.json({ patterns, example_video_ids: examples.map((e) => e.id) } as never)}, completed_at = now()
+          where id = ${hypothesisRunId}`;
+      });
+      logger.log("Hypotheses written", { count: rows.length, blocked: rows.filter((r) => r.g.status === "blocked").length, cost: ai.costUsd });
+      return { hypotheses: rows.length, costUsd: ai.costUsd };
+    } catch (err) {
+      const blocked = err instanceof AiBudgetError;
+      const message = (err instanceof Error ? err.message : "Unknown error").slice(0, 500);
+      await withOrg(orgId, (tx) => tx`
+        update public.hypothesis_runs
+        set status = ${blocked ? "blocked" : "failed"}, error = ${message}, completed_at = now()
+        where id = ${hypothesisRunId}`).catch(() => undefined);
+      if (blocked) return { blocked: message };
+      throw err;
+    }
+  },
+});

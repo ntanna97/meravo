@@ -60,6 +60,9 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Lift:** how much better a group of videos does than the library's usual video. A lift of 2× means twice as good.
 - **Reviewer / expert review:** a person the brand trusts, like an esthetician, who checks the AI's labels. Their answer beats the AI's.
 - **Rubric:** the cheat sheet that explains what each label means, so every reviewer judges the same way. It has a version number.
+- **Hypothesis (creative idea to test):** a guess we can prove right or wrong, like "videos that show the cream's texture will get more likes than talking-head reviews."
+- **Control:** the "normal" version we compare a new idea against, so we know if the new idea really won.
+- **Safety check (guard):** rules written in code that block risky ideas. The AI can't talk its way past them.
 - **Transcript / spoken script:** the words said out loud in a video, written down.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
@@ -73,6 +76,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — The AI now suggests video ideas to test for each product
+**What we did:** Each product page has a "Get creative ideas" button. The AI reads the product's checked facts, the brand's memory and what works in the video library. Then it writes 2 to 4 test ideas, best first. Each idea says what to try, what to compare it with, and the one number that tells us who won. A safety checker then stops any idea that uses a rejected claim, a made-up number, doctor-style words or a banned word. The brand approves, edits or rejects each idea.
+**Why:** Brands don't just need data. They need a clear "try this next" that is honest and safe. This is the first real advice Meravo gives.
+**It's like…:** The head chef suggests three new dishes based on what diners love most. A food-safety inspector checks every recipe before it can go on the menu, and the owner gets the final say.
+**How Neil can check it worked:** Open any product on https://meravo.vercel.app and scroll to "Creative ideas to test." You'll see the button and the explanation. (We aren't pressing it yet, to save money.)
+**Anything scary or important?** Each run costs about 2 to 5 cents of AI. It counts against the brand's monthly AI budget. The AI only sees claims marked "verified." Ideas the safety checker blocked can never be approved, even by mistake. Every decision is written in the diary. The lock test passed.
+**Next step:** Turn an approved idea into a ready-to-run test plan, with budget, time and setup steps for TikTok Ads.
 
 ### 2026-10-19 — Real experts can now check the AI's homework
 **What we did:** We added an "Expert review" tab. A brand owner can mark people as reviewers, like an esthetician. Reviewers go through videos one by one, the ones the AI was least sure about first. They click "AI got it right", fix the labels, or mark the video "not usable." The "What works" panel now uses the expert's answer wherever there is one.
