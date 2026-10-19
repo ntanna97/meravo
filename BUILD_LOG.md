@@ -1,0 +1,76 @@
+# Meravo Build Log (the simple version)
+
+This file tells the story of how Meravo gets built, in words a 5-year-old could follow. Claude Code adds a new entry at the top of the **Log** every time it works on the project. Newest entries go first.
+
+---
+
+## The big picture: Meravo is a restaurant
+
+| Part of the app | Tool | It's like… |
+|---|---|---|
+| What brands see and click | Next.js on **Vercel** | The **dining room**. It's where guests sit, read the menu and place orders. |
+| Login | **Supabase Auth** | The **host at the door** who checks your name before you sit down. |
+| Where all the information lives | **Supabase Postgres** | The **pantry**. Every brand gets its own locked cupboard. |
+| The locks on each cupboard | **Row-Level Security (RLS)** | A **lock with a name tag**. Brand A's key can never open Brand B's cupboard, even by accident. |
+| Where passwords to TikTok/Shopify are kept | **Supabase Vault** | A **safe inside the pantry**. Even the cooks only open it when they need to, and they lock it again right away. |
+| Photos and videos | **Supabase Storage** | The **freezer** for big stuff. |
+| Finding "things like this one" | **pgvector** | A **librarian** who can find examples that look or sound alike. |
+| Work that happens in the background | **Trigger.dev** | The **kitchen staff**. Guests don't see them, but they do the slow work: importing products, watching videos, crunching numbers. If someone drops a plate, they try again. |
+| The smart helpers | **Claude** and **Gemini** (AI) | **Two expert chefs.** Claude is great at thinking and writing. Gemini is great at watching videos. |
+| Writing down every AI request and its cost | **Langfuse** | The **receipt book**. We always know what each brand's meals cost us. |
+| Counting visits and clicks | **PostHog** | A **clicker counter** at the door. |
+| Telling us when something breaks | **Sentry** | The **smoke alarm**. |
+| Taking payment | **Stripe** | The **cash register**. Comes later. |
+| Big history for fancy math | **BigQuery** | A **giant warehouse down the road**. We only rent it much later. |
+| Our code's home and history | **GitHub** | A **recipe book with every version saved**, so we can always go back. |
+
+---
+
+## Words we use
+
+- **Repo (repository):** the folder that holds all our code, with its full history saved on GitHub.
+- **Branch:** a copy of the recipe book where we try a new dish without messing up the real menu.
+- **Pull request (PR):** asking "can we add this new dish to the real menu?" Vercel makes a **preview link** so you can taste it first.
+- **Deploy:** putting the newest version in the dining room for guests.
+- **Commit:** saving one page in the recipe book, with a note saying what changed.
+- **Push:** sending our saved pages up to GitHub so the copy online matches ours.
+- **Build:** turning our recipe into a real meal. Vercel does this every time we push. If the build fails, the old meal stays on the table.
+- **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
+- **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
+- **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
+- **OAuth:** the brand saying "yes, Meravo may use my TikTok/Shopify window." It gives us a key without ever telling us their password.
+- **Tenant / org:** one brand, meaning one customer with its own cupboard.
+- **Webhook:** a doorbell another service rings when something happens, such as "new order!"
+- **Queue:** the line of tickets waiting for the kitchen.
+- **Service-role key:** the master key to every cupboard. Only used to build shelves, never for everyday cooking.
+
+---
+
+## Log
+
+### 2026-10-19 — We opened the dining room
+**What we did:** We made the very first, empty version of the Meravo website and saved it on GitHub. Vercel now shows it at a real web address. It's one page that says "Meravo — coming soon."
+**Why:** Every later step needs a home to live in. Now each change we save shows up online by itself.
+**It's like…:** Unlocking the restaurant and putting a "coming soon" sign in the window. No tables or food yet, but the building is real and the lights are on.
+**How Neil can check it worked:** Open https://meravo-neil-fete.vercel.app. You should see the word "Meravo" and the line "Launch a product. Test how to sell it. Learn what really works."
+**Anything scary or important?** Nothing scary. It's free. To make room for Meravo's pantry, we paused the Overthink project in Supabase. Its data is safe, and it can be turned back on anytime.
+**Next step:** Build the pantry: make the Meravo project in Supabase and connect it to the website.
+
+### 2026-10-19 — We checked the plan and fixed the weak spots
+**What we did:** We read the Meravo plan (the PRD) and looked at which tools it wanted to use. Most of them were good. We fixed nine things and saved a new version of the plan (v4).
+**Why:** It's much cheaper to fix a drawing than to fix a building.
+**It's like…:** Checking the restaurant blueprint before pouring concrete. We found a back door with no lock, a safe that was really just a sealed envelope, and too many different delivery companies.
+**The nine fixes, simply:**
+1. The number-crunching part (Python) had no kitchen to work in. Now it works in the Trigger.dev kitchen, along with video work. That means one fewer company to pay.
+2. The kitchen staff had the master key to every cupboard. Now they only get the key for the brand they're cooking for, and we test that the locks hold.
+3. Brand passwords were going to be "signed," which is like sealing an envelope. Anyone can still open it. Now they're **locked in a safe** (Vault).
+4. We dropped a complicated way of recording history ("event sourcing"). Now we keep a simple diary you can only add to, never erase.
+5. We picked a giant warehouse (BigQuery) for later, and we're organizing the order shelves by month from day one so the move is easy.
+6. We picked which AI chef does what: Claude thinks and writes, Gemini watches videos.
+7. We added a receipt book (Langfuse) so we know what each brand costs us in AI.
+8. We stopped saying "this OR that." We chose Supabase Storage and Trigger.dev.
+9. Doorbells (webhooks) now just write down "someone rang" and hand it to the kitchen. One big brand can't hog the kitchen.
+
+**How Neil can check it worked:** Open `Commerce_Growth_PRD_v4.docx` in the Meravo Project and look at section 7. The table has the new choices.
+**Anything scary or important?** Nothing is built yet, so nothing can break. The biggest risk is still TikTok saying "yes" to API access. That's why the plan starts with CSV uploads.
+**Next step:** Set up your computer and accounts (Build Guide, Part 1).
