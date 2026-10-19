@@ -6,6 +6,7 @@ import { label, TAXONOMY } from "@/lib/content/tags";
 import { PRIMARY_METRICS, type GuardFinding, type PatternIn } from "@/lib/content/hypotheses";
 import { AutoRefresh } from "../import/[importId]/auto-refresh";
 import { decideHypothesis, requestHypotheses } from "./hypothesis-actions";
+import { createTestPlan } from "../../tests/actions";
 
 type Run = { id: string; status: string; summary: string | null; cost_usd: number | null; error: string | null; created_at: string };
 type Idea = {
@@ -29,11 +30,13 @@ const GUARD = {
 
 const when = (s: string) => new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
 
+type TestRef = { id: string; code: string; status: string };
+
 function IdeaCard({
-  orgId, productId, idea, history, claims, videos,
+  orgId, productId, idea, history, claims, videos, tests,
 }: {
   orgId: string; productId: string; idea: Idea; history: Decision[];
-  claims: Map<string, { claim_text: string; status: string }>; videos: Map<string, string | null>;
+  claims: Map<string, { claim_text: string; status: string }>; videos: Map<string, string | null>; tests: TestRef[];
 }) {
   const latest = history[0];
   const title = latest?.edited_title ?? idea.title;
@@ -53,6 +56,17 @@ function IdeaCard({
         </span>
       </div>
       <p className="mt-2">{statement}</p>
+
+      {latest?.decision === "approve" && idea.guard_status !== "blocked" && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm">
+          <ActionForm action={createTestPlan.bind(null, orgId, productId, idea.id)}>
+            <button className={`${buttonClass} text-sm`}>{tests.length ? "Plan another test" : "Plan a test"}</button>
+          </ActionForm>
+          {tests.map((t) => (
+            <Link key={t.id} href={`/app/${orgId}/tests/${t.id}`} className="underline">{t.code} ({t.status})</Link>
+          ))}
+        </div>
+      )}
 
       <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
         <div className="flex justify-between gap-3"><dt className="opacity-60">Measure</dt><dd className="text-right font-medium">{PRIMARY_METRICS[idea.primary_metric]}</dd></div>
@@ -163,12 +177,15 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
   const ideas = (ideasRaw ?? []) as Idea[];
   const ids = ideas.map((i) => i.id);
   const videoIds = Array.from(new Set(ideas.flatMap((i) => i.evidence_video_ids))).slice(0, 100);
-  const [{ data: decisions }, { data: vids }] = await Promise.all([
+  const [{ data: decisions }, { data: vids }, { data: testRows }] = await Promise.all([
     ids.length
       ? supabase.from("hypothesis_decisions").select("id, hypothesis_id, decision, edited_title, edited_hypothesis, note, created_at").in("hypothesis_id", ids).order("seq", { ascending: false })
       : Promise.resolve({ data: [] as Decision[] }),
     videoIds.length ? supabase.from("content_videos").select("id, caption").in("id", videoIds) : Promise.resolve({ data: [] as { id: string; caption: string | null }[] }),
+    supabase.from("experiments").select("id, code, status, hypothesis_id").eq("product_id", productId).order("created_at"),
   ]);
+  const testsOf = new Map<string, TestRef[]>();
+  for (const t of (testRows ?? []) as (TestRef & { hypothesis_id: string })[]) testsOf.set(t.hypothesis_id, [...(testsOf.get(t.hypothesis_id) ?? []), t]);
   const historyOf = new Map<string, Decision[]>();
   for (const d of (decisions ?? []) as Decision[]) historyOf.set(d.hypothesis_id, [...(historyOf.get(d.hypothesis_id) ?? []), d]);
   const claims = new Map((claimRows ?? []).map((c) => [c.id as string, c as { claim_text: string; status: string }]));
@@ -207,7 +224,7 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
               {latest.summary && <p className="text-sm">{latest.summary}</p>}
               <ul className="mt-4 space-y-4">
                 {byRun(latest.id).map((idea) => (
-                  <IdeaCard key={idea.id} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} />
+                  <IdeaCard key={idea.id} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} />
                 ))}
               </ul>
               <p className="mt-3 text-xs opacity-50">
@@ -223,7 +240,7 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
           <summary className="cursor-pointer text-sm font-medium">Approved ideas from earlier runs ({approvedEarlier.length})</summary>
           <ul className="mt-3 space-y-4">
             {approvedEarlier.map((idea) => (
-              <IdeaCard key={idea.id} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} />
+              <IdeaCard key={idea.id} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} />
             ))}
           </ul>
         </details>
