@@ -53,6 +53,9 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **AI doorway:** the one door every AI request must walk through. It checks the budget, checks the answer and writes the receipt.
 - **Receipt book (cost ledger + Langfuse):** a record of every AI request, which brand it was for, and what it cost.
 - **Token:** the tiny pieces of words that AI companies charge for. Roughly 4 letters each.
+- **Apify:** a service that collects public information from websites for us. We use it for public TikTok videos.
+- **Engagement rate:** how many people liked, commented, shared or saved, divided by how many watched. Higher means people cared more.
+- **Transcript / spoken script:** the words said out loud in a video, written down.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -65,6 +68,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — We built a library of real TikTok videos to learn from
+**What we did:** Each brand has a new "Content library" tab. A brand types hashtags or keywords. The kitchen asks Apify, a data-collecting service, to bring back public TikTok videos with their stats, captions, creators and spoken scripts. In "Deep" mode it also brings the top comments. Everything lands in a sortable table, so the best-performing videos rise to the top.
+**Why:** To suggest what content to make, Meravo first needs lots of examples of what's already working. This is the raw material for the "what works" engine.
+**It's like…:** Sending a shopper to every market in town to write down which dishes sell best, including what the cooks said and what diners said. The shopper never takes the actual food, just notes.
+**How Neil can check it worked:** Sign in at https://meravo.vercel.app, open a brand, then the "Content library" tab. You'll see the search form and a cost estimate. (We're not running real searches yet, to save money.)
+**Anything scary or important?** Collecting public TikTok data goes against TikTok's rules. Neil chose to do it anyway, and the plan now records that choice. We only keep text and numbers, never the videos. Commenters' names are dropped. Each brand has a $10-a-month collection budget. Videos go in one shared library, but a brand can only see what its own searches found. Nobody can tell what another brand searched for. The lock test passed.
+**Next step:** Have the AI label every video (hook, format, demo, claim, call to action) and show which labels perform best.
 
 ### 2026-10-19 — The first AI chef started work, with a receipt for every dish
 **What we did:** We built one doorway that every AI request must go through. Before Claude does anything, the doorway checks the brand's monthly AI budget. It makes Claude answer in a strict format and writes a receipt for every request: which brand, which feature, and how much it cost. We also added the first AI job, "Fact-sheet check," on each product page. Claude reads the product's facts, claims and brand memory, then flags anything missing, any claim that's stronger than its proof, and anything that sounds medical. A simple rule also catches the brand's banned words.
