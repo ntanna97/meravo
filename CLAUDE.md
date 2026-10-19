@@ -56,7 +56,7 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 ## Security rules (non-negotiable)
 
 1. **The service-role key is only for migrations and admin scripts.** Background jobs act as a specific org, through a tenant-scoped database session, so RLS still applies. In practice: every Trigger.dev task that touches data uses `withOrg(orgId, tx => ...)` from `lib/db/worker.ts` (login `meravo_worker`, env `WORKER_DATABASE_URL`). Never import it into website pages or API routes (only `/status` uses its read-only self-check).
-2. Every new table needs: `org_id`, RLS enabled, policies for `authenticated` **and** `meravo_worker` (keyed on `private.worker_org()`), explicit grants, and checks in the cross-tenant leakage tests (`tests/tenancy/`). Tenancy tests are single `do $$` blocks that roll themselves back. Supabase cancels them over the connector, so ask Neil to run new ones in the SQL Editor.
+2. Every new table needs (one documented exception: the shared `content_videos` library, see below): `org_id`, RLS enabled, policies for `authenticated` **and** `meravo_worker` (keyed on `private.worker_org()`), explicit grants, and checks in the cross-tenant leakage tests (`tests/tenancy/`). Tenancy tests are single `do $$` blocks that roll themselves back. Supabase cancels them over the connector, so ask Neil to run new ones in the SQL Editor.
 3. Audit history goes in append-only tables (insert only, no update/delete policies). We do **not** do full event sourcing.
 4. Order and spend tables are partitioned by month from day one.
 5. Secrets live in `.env.local` (never committed) and in Vercel/Trigger.dev environment settings. Never print them.
@@ -68,6 +68,7 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 - Work on a git branch per feature. Open a pull request so Vercel makes a preview link Neil can click.
 - **Merge each step yourself** once the build passes, tenancy tests pass and the preview works (Neil, 2026-10-19). Don't wait for him to say "merge". Still explain the plan and wait for "go" before starting a step.
 - Run tests before saying something is done. Tenancy tests must always pass.
+- **No spend-using tests until the full model is built** (Neil, 2026-10-19): don't ask Neil to run Apify collections, fact checks or other paid AI/scraping jobs. Verify with unit tests (mocked AI/Apify responses), builds, previews and free health checks (`ai-check`, `apify-check`, `pantry-check`).
 - Database changes happen only through migration files in `supabase/migrations/`.
 - Keep `.env.example` up to date (names only, no values).
 
@@ -84,3 +85,5 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 - AI doorway: `lib/ai/index.ts` `callStructured()` checks the brand's monthly budget (`AI_MONTHLY_CAP_USD`, default $5), forces a schema-validated tool answer, writes `cost_ledger` via `withOrg`, and traces to Langfuse. Prices live in `lib/ai/pricing.ts` (update when Anthropic changes them). Model IDs: `claude-sonnet-5-5`, `claude-haiku-5-5`. AI keys (`ANTHROPIC_API_KEY`, `LANGFUSE_*`) live only in Trigger.dev Production env vars, because AI runs only in the kitchen. Neil sets them; never ask for them in chat.
 - `cost_ledger` is intentionally not partitioned (AI calls, not ad spend). Revisit at ~1M rows.
 - Unit tests: `npm run test:unit` (Node, no network). Add one per pure helper.
+- **Deliberate PRD exception (Neil, 2026-10-19): public TikTok data via Apify.** The PRD lists automated TikTok scraping as a non-goal; Neil chose to collect public data anyway. Guardrails that must stay: text/metadata only (never download video files without asking Neil), `source = 'apify_public'` on every row, commenter identities dropped, per-brand monthly cap (`COLLECT_MONTHLY_CAP_USD`, default $10), costs in `cost_ledger` (provider `apify`). Actor: `clockworks/tiktok-scraper`. Token `APIFY_TOKEN` is in Trigger.dev Production only.
+- `content_videos` is a **shared** library with no `org_id` (public videos, deduplicated). Brands only see videos linked to their own collections (`private.can_see_video`); which brand searched what stays private. Only the kitchen writes it. Test: `tests/tenancy/007`.
