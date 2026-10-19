@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
 import { addProduct } from "./actions";
 import { formatPrice, inputClass, buttonClass } from "@/lib/ui";
+import { BrandTabs, ScoreBadge } from "@/components/brand-tabs";
+import { productScore } from "@/lib/completeness";
 
 export const metadata = { title: "Products · Meravo" };
 
@@ -17,16 +19,14 @@ async function ProductList({ params }: { params: Promise<{ orgId: string }> }) {
 
   const { data: products } = await supabase
     .from("products")
-    .select("id, name, category, price_cents, currency, product_claims(status)")
+    .select("id, name, category, price_cents, currency, size, ingredients, description, product_claims(status)")
     .eq("org_id", orgId)
     .order("created_at", { ascending: false });
 
   return (
     <>
-      <p className="text-sm opacity-60">
-        <Link href="/app" className="underline">Your brands</Link> / {org.name}
-      </p>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+      <BrandTabs orgId={orgId} orgName={org.name} active="products" />
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">Products</h1>
         <Link href={`/app/${orgId}/products/import`} className="rounded-lg border border-current/20 px-4 py-2 text-sm font-medium hover:bg-current/5">
           Import from spreadsheet
@@ -49,6 +49,12 @@ async function ProductList({ params }: { params: Promise<{ orgId: string }> }) {
                     {formatPrice(p.price_cents, p.currency)}
                     <br />
                     {verified}/{claims.length} claims verified
+                    <br />
+                    <ScoreBadge
+                      percent={
+                        productScore({ ...p, verified_claims: verified }).percent
+                      }
+                    />
                   </span>
                 </Link>
               </li>

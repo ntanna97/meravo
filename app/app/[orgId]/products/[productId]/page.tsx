@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
 import { addClaim, setClaimStatus } from "../actions";
 import { formatPrice, inputClass, buttonClass, SOURCE_LABELS } from "@/lib/ui";
+import { ScoreBadge } from "@/components/brand-tabs";
+import { productScore } from "@/lib/completeness";
 
 export const metadata = { title: "Product · Meravo" };
 
@@ -45,9 +47,10 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
       .limit(10),
   ]);
 
-  const missing = ["category", "price_cents", "size", "ingredients", "description"].filter(
-    (k) => product[k] === null,
-  ).length;
+  const score = productScore({
+    ...product,
+    verified_claims: (claims ?? []).filter((c) => c.status === "verified").length,
+  });
 
   return (
     <>
@@ -56,9 +59,10 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
         <Link href={`/app/${orgId}/products`} className="underline">{product.organizations?.name}</Link>
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">{product.name}</h1>
-      {missing > 0 && (
-        <p className="mt-2 text-sm text-amber-600">{missing} fact{missing > 1 ? "s" : ""} missing</p>
-      )}
+      <p className="mt-2 text-sm">
+        <ScoreBadge percent={score.percent} />
+        {score.missing.length > 0 && <span className="text-amber-600"> · Missing: {score.missing.join(", ")}</span>}
+      </p>
 
       <dl className="mt-8 grid gap-5 rounded-xl border border-current/15 p-5 sm:grid-cols-3">
         <Fact label="Category" value={product.category} />
