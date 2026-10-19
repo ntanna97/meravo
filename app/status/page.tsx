@@ -1,0 +1,65 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+
+export const metadata = { title: "Status · Meravo" };
+
+type Check = { name: string; ok: boolean; detail: string };
+
+async function checkDatabase(): Promise<Check> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) {
+    return { name: "Supabase (pantry)", ok: false, detail: "Settings are missing." };
+  }
+  try {
+    const res = await fetch(`${url}/auth/v1/health`, {
+      headers: { apikey: key },
+      cache: "no-store",
+    });
+    return res.ok
+      ? { name: "Supabase (pantry)", ok: true, detail: "Connected." }
+      : { name: "Supabase (pantry)", ok: false, detail: `Answered with an error (${res.status}).` };
+  } catch {
+    return { name: "Supabase (pantry)", ok: false, detail: "Could not be reached." };
+  }
+}
+
+async function Checks() {
+  await connection(); // check live on every visit, not once at build time
+  const checks: Check[] = [
+    { name: "Website (dining room)", ok: true, detail: "You're looking at it." },
+    await checkDatabase(),
+  ];
+  const allOk = checks.every((c) => c.ok);
+
+  return (
+    <>
+      <p className="mt-2 opacity-70">
+        {allOk ? "Everything is connected." : "Something isn't connected yet."}
+      </p>
+      <ul className="mt-8 divide-y divide-current/10 rounded-xl border border-current/15">
+        {checks.map((c) => (
+          <li key={c.name} className="flex items-center justify-between gap-4 px-5 py-4">
+            <span className="font-medium">{c.name}</span>
+            <span className={c.ok ? "text-emerald-600" : "text-red-600"}>
+              {c.ok ? "● " : "○ "}
+              {c.detail}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 text-sm opacity-50">Checked {new Date().toUTCString()}</p>
+    </>
+  );
+}
+
+export default function StatusPage() {
+  return (
+    <main className="mx-auto w-full max-w-xl flex-1 px-6 py-20">
+      <h1 className="text-3xl font-semibold tracking-tight">Meravo status</h1>
+      <Suspense fallback={<p className="mt-2 opacity-70">Checking…</p>}>
+        <Checks />
+      </Suspense>
+    </main>
+  );
+}

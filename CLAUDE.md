@@ -75,3 +75,6 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 - GitHub repo: `ntanna97/meravo` (private). Vercel team: `neil-fete`. Supabase org: "Neil's Deal" (free plan, 2 active projects max).
 - Next.js version is 16 — read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before writing Next.js code.
 - Live site: https://meravo.vercel.app (Vercel project `meravo`, deploys automatically on every push to `main`).
+- Supabase project: "Meravo", ref `eguppgeoumtdxzhdkumt`, region us-east-1. Overthink is paused to free the slot.
+- `/status` page checks live connections. Add a row there whenever a new service (Trigger.dev, Langfuse…) gets connected.
+- This workspace cannot reach outside sites, so `/status` shows red locally. Verify on the Vercel preview instead.

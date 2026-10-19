@@ -35,6 +35,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Commit:** saving one page in the recipe book, with a note saying what changed.
 - **Push:** sending our saved pages up to GitHub so the copy online matches ours.
 - **Build:** turning our recipe into a real meal. Vercel does this every time we push. If the build fails, the old meal stays on the table.
+- **Publishable key:** the pantry's street address sign. Anyone can see it. It gets you to the door, but the locks (RLS) decide what you can open.
+- **Status page:** a page that checks every part of the restaurant is switched on and shows green or red lights.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -47,6 +49,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — We built the pantry and plugged it in
+**What we did:** We made Meravo's own pantry (a Supabase project) and told the website where to find it. We added a page called "status" that checks, every time you open it, that the website and the pantry can talk.
+**Why:** Every brand's products, logins and results will live in the pantry. The website has to reach it before we can build anything useful.
+**It's like…:** Building the pantry next to the dining room and putting in an intercom. The status page is someone pressing the intercom button and hearing "yes, I'm here!"
+**How Neil can check it worked:** Open the preview link on pull request #1 on GitHub and add `/status` to the end. Both rows should be green. When you say "merge," it will also work at https://meravo.vercel.app/status.
+**Anything scary or important?** Nothing scary. The pantry is empty and free. The website uses the "publishable key," which is safe to show anyone. The master key (service-role key) is not used anywhere in the website.
+**Next step:** Add the host at the door: login, plus the first locked cupboard for each brand.
 
 ### 2026-10-19 — We opened the dining room
 **What we did:** We made the very first, empty version of the Meravo website and saved it on GitHub. Vercel now shows it at a real web address. It's one page that says "Meravo — coming soon."
