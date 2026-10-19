@@ -45,6 +45,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Audit history (the diary):** a list of every change, with who and when. You can only add to it, never rub anything out.
 - **Task (job):** one recipe the kitchen knows how to cook, like "import these products." You send it an order, and it cooks in the background.
 - **Development environment:** a practice kitchen on Neil's laptop. It only works while its Terminal window is open. The real kitchen (production) lives in the cloud.
+- **Deploy pipeline:** the conveyor belt that carries new code from GitHub to the live website and kitchen, automatically, every time we merge.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -57,6 +58,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — The kitchen moved to the cloud and never closes
+**What we did:** We connected Trigger.dev to GitHub and Vercel. Now, every time we save new code, the website and the kitchen update together, all by themselves. The secret key that lets the website send orders to the kitchen went straight into Vercel. It never passed through chat. The status page now has a third row that checks the kitchen.
+**Why:** The practice kitchen on Neil's laptop only worked while a window was open. The real kitchen has to be on all the time.
+**It's like…:** Moving from cooking in your home kitchen to renting a real restaurant kitchen with a staff that's always there.
+**How Neil can check it worked:** Open https://meravo.vercel.app/status. You should see three green rows: Website, Supabase and Trigger.dev.
+**Anything scary or important?** Nothing scary. The status check only reads the kitchen's order list and never starts a job, so it costs nothing. New website versions now wait a minute or two for the kitchen to finish building before going live, so the two never get out of step.
+**Next step:** Give the kitchen a key that only opens one brand's cupboard per job.
 
 ### 2026-10-19 — We opened the kitchen
 **What we did:** We connected Trigger.dev, which is Meravo's kitchen. We gave it its first tiny job, called "hello-kitchen." Neil started the kitchen on his laptop, sent it an order, and got back "Hello, Neil! The kitchen is open."
