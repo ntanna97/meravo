@@ -46,6 +46,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Task (job):** one recipe the kitchen knows how to cook, like "import these products." You send it an order, and it cooks in the background.
 - **Development environment:** a practice kitchen on Neil's laptop. It only works while its Terminal window is open. The real kitchen (production) lives in the cloud.
 - **Deploy pipeline:** the conveyor belt that carries new code from GitHub to the live website and kitchen, automatically, every time we merge.
+- **Kitchen key (worker login):** the kitchen's own pantry key. It works for one brand per job and never has master powers.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -58,6 +59,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — The kitchen got a key that only opens one cupboard at a time
+**What we did:** We gave the kitchen its own pantry key. It has no master powers. Every kitchen job has to say "I'm working for Brand X," and the locks then only let it open Brand X's cupboard. If a job forgets to say a brand, it can't see anything at all. The status page has a new row that checks this every time you open it.
+**Why:** Soon the kitchen will import products and run AI for many brands. One mistake must never let Brand A's data leak into Brand B's.
+**It's like…:** A cook gets a different key card for each order. The card for Brand A's order can't open Brand B's cupboard. A cook who forgets to pick up a card can't open any cupboard.
+**How Neil can check it worked:** Open https://meravo.vercel.app/status. The row "Kitchen key (one brand only)" should say "Works, and sees nothing without a brand."
+**Anything scary or important?** The kitchen's password is stored only in Vercel's secret settings. It was never shown in chat or saved in the code. The lock test passed. A job for Brand A could not see, add to, change, delete or move anything into Brand B. The kitchen also couldn't create brands, fake diary entries or read the user list.
+**Next step:** Use this key for the first real kitchen job: importing products from a spreadsheet.
 
 ### 2026-10-19 — The kitchen moved to the cloud and never closes
 **What we did:** We connected Trigger.dev to GitHub and Vercel. Now, every time we save new code, the website and the kitchen update together, all by themselves. The secret key that lets the website send orders to the kitchen went straight into Vercel. It never passed through chat. The status page now has a third row that checks the kitchen.

@@ -55,8 +55,8 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 
 ## Security rules (non-negotiable)
 
-1. **The service-role key is only for migrations and admin scripts.** Background jobs act as a specific org, through a tenant-scoped database session, so RLS still applies.
-2. Every new table needs: `org_id`, RLS enabled, policies, and a row in the cross-tenant leakage test (`tests/tenancy/`).
+1. **The service-role key is only for migrations and admin scripts.** Background jobs act as a specific org, through a tenant-scoped database session, so RLS still applies. In practice: every Trigger.dev task that touches data uses `withOrg(orgId, tx => ...)` from `lib/db/worker.ts` (login `meravo_worker`, env `WORKER_DATABASE_URL`). Never import it into website pages or API routes (only `/status` uses its read-only self-check).
+2. Every new table needs: `org_id`, RLS enabled, policies for `authenticated` **and** `meravo_worker` (keyed on `private.worker_org()`), explicit grants, and checks in the cross-tenant leakage tests (`tests/tenancy/`). Tenancy tests are single `do $$` blocks that roll themselves back. Supabase cancels them over the connector, so ask Neil to run new ones in the SQL Editor.
 3. Audit history goes in append-only tables (insert only, no update/delete policies). We do **not** do full event sourcing.
 4. Order and spend tables are partitioned by month from day one.
 5. Secrets live in `.env.local` (never committed) and in Vercel/Trigger.dev environment settings. Never print them.
@@ -80,3 +80,4 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 - `/status` page checks live connections. Add a row there whenever a new service (Trigger.dev, Langfuse…) gets connected.
 - This workspace cannot reach outside sites, so `/status` shows red locally. Verify on the Vercel preview instead.
 - Trigger.dev project: "Meravo", ref `proj_sbipyfnqyrxiipzqqqur` (org `meravo-7609`). Tasks live in `src/trigger/`. Production deploys automatically via the Trigger.dev GitHub + Vercel integrations on every merge to `main`. Vercel production waits for the matching Trigger.dev build (skew protection). `TRIGGER_SECRET_KEY` is synced into Vercel (production) by the integration. Never ask Neil to paste it. Dev runs on Neil's Mac only when needed (`npx trigger.dev@latest dev`). This workspace can't reach trigger.dev directly.
+- Worker DB login `meravo_worker` connects through the shared pooler `aws-0-us-east-1.pooler.supabase.com:6543` (transaction mode, user `meravo_worker.eguppgeoumtdxzhdkumt`). Its password lives only in Vercel env `WORKER_DATABASE_URL` (sensitive, prod + preview).
