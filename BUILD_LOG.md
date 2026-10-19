@@ -37,6 +37,10 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Build:** turning our recipe into a real meal. Vercel does this every time we push. If the build fails, the old meal stays on the table.
 - **Publishable key:** the pantry's street address sign. Anyone can see it. It gets you to the door, but the locks (RLS) decide what you can open.
 - **Status page:** a page that checks every part of the restaurant is switched on and shows green or red lights.
+- **Magic link:** a one-time door key sent to your email. Click it and you're in. No password to forget or steal.
+- **Session:** the wristband you get after signing in, so the host doesn't stop you at every door.
+- **Policy (RLS policy):** the rule written on a lock, like "only people on Brand A's list can open this."
+- **Tenancy test (lock test):** a pretend break-in we run on purpose. It must fail to get in every single time.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -49,6 +53,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — We hired the host and put locks on the first cupboards
+**What we did:** We made a sign-in page. You type your email, and we send you a magic link instead of asking for a password. We built the first two pantry shelves: one for brands and one for "who belongs to which brand." Both are locked from day one.
+**Why:** Before brands can store anything, we have to know who they are. Each brand's stuff must stay in its own cupboard.
+**It's like…:** The host checks your name at the door and hands you a key. That key only opens your own brand's cupboard, never anyone else's.
+**How Neil can check it worked:** Open the preview link on pull request #2 and click "Sign in." Type your email, open the link in the email, and create a brand. You should see your brand's name and "owner."
+**Anything scary or important?** We ran a lock test that pretends to be two different brands. Brand B could not see, join, change or delete Brand A. A stranger who isn't signed in couldn't see anything. The free email sender only sends a few sign-in emails per hour. We'll swap in a real one before launch.
+**Next step:** Build the first real shelf for products (the product fact sheet).
 
 ### 2026-10-19 — We built the pantry and plugged it in
 **What we did:** We made Meravo's own pantry (a Supabase project) and told the website where to find it. We added a page called "status" that checks, every time you open it, that the website and the pantry can talk.
