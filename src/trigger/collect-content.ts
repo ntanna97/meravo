@@ -1,4 +1,5 @@
 import { logger, task, wait } from "@trigger.dev/sdk";
+import { tagVideos } from "./tag-videos";
 import { ApifyClient } from "apify-client";
 import { withOrg } from "../../lib/db/worker";
 import {
@@ -172,6 +173,16 @@ export const collectContent = task({
         return { found: rows.length, added, transcripts: transcripts.size, cost };
       });
       logger.log("Collection saved", result);
+
+      // Queue AI labels for this collection (separate job; its own budget check and receipts).
+      if (result.found > 0) {
+        const [tr] = await withOrg(orgId, (tx) => tx`
+          insert into public.content_tag_runs (org_id, collection_id) values (${orgId}, ${collectionId}) returning id`);
+        await tagVideos.trigger(
+          { tagRunId: tr.id as string, orgId },
+          { concurrencyKey: orgId, idempotencyKey: `tag-${tr.id}`, tags: [`org_${orgId}`] },
+        );
+      }
       return result;
     } catch (err) {
       await fail("failed", err instanceof Error ? err.message : "Unknown error");

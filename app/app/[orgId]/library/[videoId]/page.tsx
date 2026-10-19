@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { label, TAXONOMY } from "@/lib/content/tags";
 
 export const metadata = { title: "Video · Meravo" };
 
@@ -19,7 +20,10 @@ function Stat({ label, value }: { label: string; value: string }) {
 async function VideoDetail({ params }: { params: Promise<{ orgId: string; videoId: string }> }) {
   const { orgId, videoId } = await params;
   const supabase = await createClient();
-  const { data: v } = await supabase.from("content_videos").select("*").eq("id", videoId).maybeSingle();
+  const [{ data: v }, { data: t }] = await Promise.all([
+    supabase.from("content_videos").select("*").eq("id", videoId).maybeSingle(),
+    supabase.from("content_video_tags").select("*").eq("video_id", videoId).maybeSingle(),
+  ]);
   if (!v) notFound(); // RLS: only videos this person's brands collected
   const comments = (v.top_comments ?? []) as { text: string; likes: number }[];
 
@@ -54,6 +58,37 @@ async function VideoDetail({ params }: { params: Promise<{ orgId: string; videoI
         {v.music_name && <span className="rounded-full border border-current/20 px-2 py-1">♪ {v.music_name}{v.music_original ? " (original)" : ""}</span>}
         {(v.hashtags ?? []).map((h: string) => <span key={h} className="rounded-full border border-current/20 px-2 py-1">#{h}</span>)}
       </div>
+
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold">AI labels</h2>
+        {!t ? (
+          <p className="mt-2 text-sm opacity-60">Not labelled yet.</p>
+        ) : (
+          <div className="mt-2 rounded-xl border border-current/15 p-4 text-sm">
+            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {(["hook_type", "format", "demo_style", "cta", "creator_type", "tone"] as const).map((d) => (
+                <div key={d} className="flex justify-between gap-3">
+                  <dt className="opacity-60">{{ hook_type: "Hook", format: "Format", demo_style: "Demo", cta: "Call to action", creator_type: "Creator", tone: "Tone" }[d]}</dt>
+                  <dd className="text-right font-medium">{label(d, t[d])}</dd>
+                </div>
+              ))}
+            </dl>
+            {t.hook_text && <p className="mt-3"><span className="opacity-60">Opening line:</span> &ldquo;{t.hook_text}&rdquo;</p>}
+            {(t.claims ?? []).length > 0 && (
+              <p className="mt-2"><span className="opacity-60">Claims:</span> {(t.claims as string[]).map((c) => `“${c}”`).join(", ")}
+                {(t.claim_types ?? []).length > 0 && <span className="opacity-60"> ({(t.claim_types as string[]).map((c) => (TAXONOMY.claim_types as Record<string, string>)[c] ?? c).join(", ")})</span>}
+              </p>
+            )}
+            {t.audience && <p className="mt-2"><span className="opacity-60">Audience:</span> {t.audience}</p>}
+            {(t.skin_concerns ?? []).length > 0 && <p className="mt-2"><span className="opacity-60">Skin concerns:</span> {(t.skin_concerns as string[]).join(", ")}</p>}
+            <p className="mt-2 opacity-60">
+              {t.mentions_price ? "Mentions price · " : ""}{t.has_discount ? "Mentions a discount · " : ""}
+              Confidence {Math.round(Number(t.confidence ?? 0) * 100)}% · based on text only · {t.model}
+            </p>
+            {t.evidence && <p className="mt-1 text-xs opacity-50">Why: {t.evidence}</p>}
+          </div>
+        )}
+      </section>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Spoken script</h2>
