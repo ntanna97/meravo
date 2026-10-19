@@ -29,7 +29,7 @@ async function Workspace() {
               <li key={b.id}>
                 <Link href={`/app/${b.id}/products`} className="flex items-center justify-between px-5 py-4 hover:bg-current/5">
                   <span className="font-medium">{b.name}</span>
-                  <span className="text-sm opacity-60">{b.memberships?.[0]?.role ?? "member"} · Products →</span>
+                  <span className="text-sm opacity-60">{b.memberships?.[0]?.role ?? "member"} · Open →</span>
                 </Link>
               </li>
             ))}
