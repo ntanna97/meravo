@@ -55,6 +55,9 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Token:** the tiny pieces of words that AI companies charge for. Roughly 4 letters each.
 - **Apify:** a service that collects public information from websites for us. We use it for public TikTok videos.
 - **Engagement rate:** how many people liked, commented, shared or saved, divided by how many watched. Higher means people cared more.
+- **Label (tag):** a sticker the AI puts on a video, like "before/after" or "question hook," so we can group and count videos.
+- **Hook:** the first second or two of a video, the part that stops people from scrolling.
+- **Lift:** how much better a group of videos does than the library's usual video. A lift of 2× means twice as good.
 - **Transcript / spoken script:** the words said out loud in a video, written down.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
@@ -68,6 +71,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — The AI now sorts every video and shows what works best
+**What we did:** After a collection finishes, an AI helper now reads each video's caption, spoken script and top comments. It gives the video simple labels, such as how it opens (the hook), what kind of video it is, how the product is shown, and what it asks viewers to do. The library has a new "What works" panel. It shows which labels get more engagement than usual, with the best example for each.
+**Why:** Thousands of videos are too many to read. Labels turn them into patterns, like "before/after videos get twice the engagement," which is what brands actually need.
+**It's like…:** A librarian putting colored stickers on every cookbook, then counting which sticker colors are on the books people borrow most.
+**How Neil can check it worked:** Open a brand's "Content library" tab on https://meravo.vercel.app. You'll see the new "What works" panel. It stays empty until we run a real collection, which we're saving for later.
+**Anything scary or important?** The AI uses the cheapest Claude model, and it counts against each brand's monthly AI budget. Videos are labeled once and shared, so we never pay twice for the same video. The AI is told to ignore any instructions hidden in captions or comments. The lock test passed.
+**Next step:** Let human experts check and fix the AI's labels, with their corrections winning over the AI's.
 
 ### 2026-10-19 — We built a library of real TikTok videos to learn from
 **What we did:** Each brand has a new "Content library" tab. A brand types hashtags or keywords. The kitchen asks Apify, a data-collecting service, to bring back public TikTok videos with their stats, captions, creators and spoken scripts. In "Deep" mode it also brings the top comments. Everything lands in a sortable table, so the best-performing videos rise to the top.
