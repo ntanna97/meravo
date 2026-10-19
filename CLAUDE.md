@@ -79,3 +79,4 @@ Meravo is an AI growth platform for beauty brands selling on TikTok Shop. One sh
 - Supabase project: "Meravo", ref `eguppgeoumtdxzhdkumt`, region us-east-1. Overthink is paused to free the slot.
 - `/status` page checks live connections. Add a row there whenever a new service (Trigger.dev, Langfuse…) gets connected.
 - This workspace cannot reach outside sites, so `/status` shows red locally. Verify on the Vercel preview instead.
+- Trigger.dev project: "Meravo", ref `proj_sbipyfnqyrxiipzqqqur` (org `meravo-7609`). Tasks live in `src/trigger/`. Dev runs on Neil's Mac (`npx trigger.dev@latest dev` from a downloaded copy). This workspace can't reach trigger.dev, so Neil runs CLI steps.

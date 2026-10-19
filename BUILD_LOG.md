@@ -43,6 +43,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Tenancy test (lock test):** a pretend break-in we run on purpose. It must fail to get in every single time.
 - **Claim:** something a brand says its product does, like "reduces redness." It needs a source before Meravo will use it.
 - **Audit history (the diary):** a list of every change, with who and when. You can only add to it, never rub anything out.
+- **Task (job):** one recipe the kitchen knows how to cook, like "import these products." You send it an order, and it cooks in the background.
+- **Development environment:** a practice kitchen on Neil's laptop. It only works while its Terminal window is open. The real kitchen (production) lives in the cloud.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -55,6 +57,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — We opened the kitchen
+**What we did:** We connected Trigger.dev, which is Meravo's kitchen. We gave it its first tiny job, called "hello-kitchen." Neil started the kitchen on his laptop, sent it an order, and got back "Hello, Neil! The kitchen is open."
+**Why:** Slow work, like importing hundreds of products or asking the AI chefs to think, must happen in the kitchen. If it ran in the dining room, guests would be stuck waiting.
+**It's like…:** Hiring the first cook and asking them to make toast. It's not a real meal yet, but now we know the stove turns on and orders reach the kitchen.
+**How Neil can check it worked:** Open the Trigger.dev dashboard, go to Development, then Runs. You'll see the hello-kitchen run with a green tick and the "Hello, Neil!" message.
+**Anything scary or important?** Right now the kitchen only works while the Terminal window on Neil's laptop is open. Next we'll move it to Trigger.dev's cloud so it's always on. The free plan is enough for now.
+**Next step:** Make the kitchen run in the cloud by itself every time we save new code.
 
 ### 2026-10-19 — We built the product shelf and the "where did you hear that?" rule
 **What we did:** Brands can now add their products: name, price, size, ingredients and description. They can also add claims like "hydrates for 24 hours." Every claim starts as "unverified." The pantry itself refuses to mark a claim "verified" unless it has a source. Every change is also written in a diary that nobody can erase.
