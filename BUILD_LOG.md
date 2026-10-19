@@ -41,6 +41,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Session:** the wristband you get after signing in, so the host doesn't stop you at every door.
 - **Policy (RLS policy):** the rule written on a lock, like "only people on Brand A's list can open this."
 - **Tenancy test (lock test):** a pretend break-in we run on purpose. It must fail to get in every single time.
+- **Claim:** something a brand says its product does, like "reduces redness." It needs a source before Meravo will use it.
+- **Audit history (the diary):** a list of every change, with who and when. You can only add to it, never rub anything out.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
 - **API:** a service window where one restaurant can politely ask another for ingredients, like TikTok handing us order data.
@@ -53,6 +55,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — We built the product shelf and the "where did you hear that?" rule
+**What we did:** Brands can now add their products: name, price, size, ingredients and description. They can also add claims like "hydrates for 24 hours." Every claim starts as "unverified." The pantry itself refuses to mark a claim "verified" unless it has a source. Every change is also written in a diary that nobody can erase.
+**Why:** Meravo's AI must never make up facts about a product. Starting now, every claim says where it came from.
+**It's like…:** A recipe card where every ingredient lists the shop it came from. If you can't say where it came from, the chef isn't allowed to use it.
+**How Neil can check it worked:** Sign in at https://meravo.vercel.app, click your brand, and add a product. Add a claim with no source and click "Mark verified." It should say you need a source first. Add a source link, and it works.
+**Anything scary or important?** Nothing scary. The lock test passed. Brand B could not see, add to, change or delete Brand A's products, claims or diary. Nobody, not even the brand owner, could erase or fake a diary entry.
+**Next step:** Let brands bring in many products at once from a spreadsheet (CSV upload).
 
 ### 2026-10-19 — We hired the host and put locks on the first cupboards
 **What we did:** We made a sign-in page. You type your email, and we send you a magic link instead of asking for a password. We built the first two pantry shelves: one for brands and one for "who belongs to which brand." Both are locked from day one.
