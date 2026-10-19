@@ -51,6 +51,7 @@ async function Library({
   const selected = typeof sp.c === "string" ? sp.c : null;
   const sortKey = (typeof sp.sort === "string" && sp.sort in SORTS ? sp.sort : "er") as keyof typeof SORTS;
   const dim = (typeof sp.dim === "string" && sp.dim in PATTERN_DIMENSIONS ? sp.dim : "hook_type") as keyof typeof PATTERN_DIMENSIONS;
+  const expertOnly = sp.expert === "1";
   const supabase = await createClient();
 
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
@@ -95,7 +96,7 @@ async function Library({
 
   const q = (extra: Record<string, string | null>) => {
     const u = new URLSearchParams();
-    const merged = { c: selected, sort: sortKey, dim, ...extra };
+    const merged = { c: selected, sort: sortKey, dim, expert: expertOnly ? "1" : null, ...extra };
     for (const [k, v] of Object.entries(merged)) if (v) u.set(k, v);
     return `?${u.toString()}`;
   };
@@ -157,7 +158,14 @@ async function Library({
       )}
 
       {(collections ?? []).length > 0 && (
-        <WhatWorks orgId={orgId} collectionId={selected} dim={dim} hrefFor={(d) => q({ dim: d })} />
+        <WhatWorks
+          orgId={orgId}
+          collectionId={selected}
+          dim={dim}
+          expertOnly={expertOnly}
+          hrefFor={(d) => q({ dim: d })}
+          expertHref={q({ expert: expertOnly ? null : "1" })}
+        />
       )}
 
       {(videos ?? []).length > 0 && (

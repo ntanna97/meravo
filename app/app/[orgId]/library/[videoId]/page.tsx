@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { label, TAXONOMY } from "@/lib/content/tags";
+import { ReviewForm, ReviewHistory, aiWas, type Labels, type ReviewRow } from "./review-panel";
 
 export const metadata = { title: "Video · Meravo" };
 
@@ -17,14 +18,42 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-async function VideoDetail({ params }: { params: Promise<{ orgId: string; videoId: string }> }) {
+const pickLabels = (x: Labels): Labels => ({
+  hook_type: x.hook_type, format: x.format, demo_style: x.demo_style, cta: x.cta, creator_type: x.creator_type,
+  tone: x.tone, claim_types: x.claim_types ?? [], mentions_price: x.mentions_price, has_discount: x.has_discount,
+});
+
+async function VideoDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ orgId: string; videoId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { orgId, videoId } = await params;
+  const sp = await searchParams;
   const supabase = await createClient();
-  const [{ data: v }, { data: t }] = await Promise.all([
+  const { data: auth } = await supabase.auth.getUser();
+  const [{ data: v }, { data: tRaw }, { data: reviewsRaw }, { data: me }, { data: inBrand }] = await Promise.all([
     supabase.from("content_videos").select("*").eq("id", videoId).maybeSingle(),
     supabase.from("content_video_tags").select("*").eq("video_id", videoId).maybeSingle(),
+    supabase
+      .from("content_tag_reviews")
+      .select("id, decision, reviewer_name, credential, rubric_version, changed_fields, note, created_at, hook_type, format, demo_style, cta, creator_type, tone, claim_types, mentions_price, has_discount")
+      .eq("org_id", orgId)
+      .eq("video_id", videoId)
+      .order("seq", { ascending: false })
+      .limit(50),
+    supabase.from("org_reviewers").select("active").eq("org_id", orgId).eq("user_id", auth.user?.id ?? "").maybeSingle(),
+    supabase.from("content_collection_items").select("video_id").eq("org_id", orgId).eq("video_id", videoId).limit(1),
   ]);
-  if (!v) notFound(); // RLS: only videos this person's brands collected
+  if (!v || !inBrand?.length) notFound(); // RLS + this brand's own collections only
+  const t = tRaw;
+  const reviews = (reviewsRaw ?? []) as ReviewRow[];
+  const latest = reviews[0] ?? null;
+  const ai: Labels | null = t ? pickLabels(t as Labels) : null;
+  const shown: Labels | null = latest && latest.decision !== "unusable" ? pickLabels(latest) : ai;
+  const amReviewer = !!me?.active;
   const comments = (v.top_comments ?? []) as { text: string; likes: number }[];
 
   return (
@@ -59,9 +88,25 @@ async function VideoDetail({ params }: { params: Promise<{ orgId: string; videoI
         {(v.hashtags ?? []).map((h: string) => <span key={h} className="rounded-full border border-current/20 px-2 py-1">#{h}</span>)}
       </div>
 
+      {sp.saved === "1" && (
+        <p className="mt-6 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm">Review saved. Thank you!</p>
+      )}
+
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">AI labels</h2>
-        {!t ? (
+        <h2 className="flex flex-wrap items-baseline gap-3 text-lg font-semibold">
+          Labels
+          {latest ? (
+            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700">
+              {latest.decision === "unusable" ? "Expert marked not usable" : `Expert-checked by ${latest.reviewer_name ?? "a reviewer"}`}
+            </span>
+          ) : t ? (
+            <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs font-medium opacity-70">AI guess, not checked yet</span>
+          ) : null}
+        </h2>
+        {latest?.decision === "unusable" && (
+          <p className="mt-2 text-sm opacity-70">This video is left out of &ldquo;What works&rdquo;. The AI&apos;s original labels are below.</p>
+        )}
+        {!t || !shown ? (
           <p className="mt-2 text-sm opacity-60">Not labelled yet.</p>
         ) : (
           <div className="mt-2 rounded-xl border border-current/15 p-4 text-sm">
@@ -69,25 +114,44 @@ async function VideoDetail({ params }: { params: Promise<{ orgId: string; videoI
               {(["hook_type", "format", "demo_style", "cta", "creator_type", "tone"] as const).map((d) => (
                 <div key={d} className="flex justify-between gap-3">
                   <dt className="opacity-60">{{ hook_type: "Hook", format: "Format", demo_style: "Demo", cta: "Call to action", creator_type: "Creator", tone: "Tone" }[d]}</dt>
-                  <dd className="text-right font-medium">{label(d, t[d])}</dd>
+                  <dd className="text-right font-medium">
+                    {label(d, shown[d])}
+                    {latest && aiWas(d, ai, shown) && <span className="block text-xs font-normal opacity-50 line-through">{aiWas(d, ai, shown)}</span>}
+                  </dd>
                 </div>
               ))}
             </dl>
             {t.hook_text && <p className="mt-3"><span className="opacity-60">Opening line:</span> &ldquo;{t.hook_text}&rdquo;</p>}
             {(t.claims ?? []).length > 0 && (
               <p className="mt-2"><span className="opacity-60">Claims:</span> {(t.claims as string[]).map((c) => `“${c}”`).join(", ")}
-                {(t.claim_types ?? []).length > 0 && <span className="opacity-60"> ({(t.claim_types as string[]).map((c) => (TAXONOMY.claim_types as Record<string, string>)[c] ?? c).join(", ")})</span>}
+                {shown.claim_types.length > 0 && <span className="opacity-60"> ({shown.claim_types.map((c) => (TAXONOMY.claim_types as Record<string, string>)[c] ?? c).join(", ")})</span>}
               </p>
             )}
             {t.audience && <p className="mt-2"><span className="opacity-60">Audience:</span> {t.audience}</p>}
             {(t.skin_concerns ?? []).length > 0 && <p className="mt-2"><span className="opacity-60">Skin concerns:</span> {(t.skin_concerns as string[]).join(", ")}</p>}
             <p className="mt-2 opacity-60">
-              {t.mentions_price ? "Mentions price · " : ""}{t.has_discount ? "Mentions a discount · " : ""}
-              Confidence {Math.round(Number(t.confidence ?? 0) * 100)}% · based on text only · {t.model}
+              {shown.mentions_price ? "Mentions price · " : ""}{shown.has_discount ? "Mentions a discount · " : ""}
+              AI confidence {Math.round(Number(t.confidence ?? 0) * 100)}% · AI used text only · {t.model}
             </p>
             {t.evidence && <p className="mt-1 text-xs opacity-50">Why: {t.evidence}</p>}
           </div>
         )}
+      </section>
+
+      <section className="mt-8" id="review">
+        <h2 className="text-lg font-semibold">Expert review</h2>
+        {amReviewer ? (
+          <details open={sp.review === "1" || !latest}>
+            <summary className="mt-2 cursor-pointer text-sm font-medium">{latest ? "Review again" : "Check these labels"}</summary>
+            <ReviewForm orgId={orgId} videoId={videoId} current={shown ?? ai} hasAi={!!t} goNext={sp.review === "1"} />
+          </details>
+        ) : (
+          <p className="mt-2 text-sm opacity-60">
+            Only reviewers can check labels. <Link href={`/app/${orgId}/review`} className="underline">See Expert review</Link>.
+          </p>
+        )}
+        <h3 className="mt-6 text-sm font-medium uppercase tracking-[0.15em] opacity-60">History</h3>
+        <ReviewHistory reviews={reviews} />
       </section>
 
       <section className="mt-8">
@@ -130,7 +194,7 @@ export default function VideoPage(props: PageProps<"/app/[orgId]/library/[videoI
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
       <Suspense fallback={<p className="opacity-70">Loading…</p>}>
-        <VideoDetail params={props.params} />
+        <VideoDetail params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>
   );
