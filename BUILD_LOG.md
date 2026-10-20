@@ -66,6 +66,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **A/B test:** showing two versions (A and B) to similar people at the same time, to see which one really does better.
 - **Locked plan / fingerprint:** once approved, the test's rules can't change. The fingerprint is a code that would change if anyone tried, so we'd notice.
 - **Inconclusive:** the test couldn't tell which version is better. That's an honest answer, not a failure.
+- **Partitioned by month:** a big table split into one drawer per month, so it stays fast and tidy as it grows.
+- **Likely range:** the span where the real number probably sits. A narrow range means we're more sure.
 - **Transcript / spoken script:** the words said out loud in a video, written down.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
@@ -79,6 +81,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — Meravo can now read test results and say who won
+**What we did:** Each approved test now has an "Upload the TikTok Ads report" button. The brand uploads the report file from TikTok Ads Manager. Meravo matches each row to version A or B and saves the daily numbers. Then it shows a clear answer: "B won," "A won," "Too close to call" or "Still running." The brand then picks what happens next, and that choice helps the AI suggest better ideas next time.
+**Why:** This closes the loop. Idea, then plan, then results, then a smarter next idea. It's the heart of "test how to sell it, learn what really works."
+**It's like…:** A referee who checks the scoreboard only after the final whistle, using the rules written down before the game, and never calls the winner at half-time.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click "Tests." Once there's an approved test, its page shows the upload button and the results card. A practice file is in docs/samples on GitHub.
+**Anything scary or important?** It costs nothing. There's no AI in this step. Ad spend numbers are stored in monthly drawers, like the rules say. We'll need to add new drawers before 2028. Every upload is kept, and only the newest one counts. The maths was checked against textbook answers. The lock test passed.
+**Next step:** Build the creator shortlist, so brands can find and contact the right creators for a winning idea.
 
 ### 2026-10-19 — Meravo can now plan a fair, locked A/B test
 **What we did:** Every approved idea now has a "Plan a test" button. Meravo plans a test with two versions: A is the brand's usual video, and B is the new idea. It works out whether the budget is big enough to tell them apart, and it writes down, before anything starts, how the winner will be picked. When the brand approves, the plan is locked forever and gets a fingerprint. Meravo also gives step-by-step setup instructions for TikTok Ads Manager. The lock test also found a small leak in how the database said "no" to other brands, and we fixed it.
