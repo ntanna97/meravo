@@ -86,6 +86,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
         <Link href={`/app/${orgId}/creators/samples`} className="secondary-button">Samples</Link>
         <Link href={`/app/${orgId}/creators/follow-ups`} className="secondary-button">Follow-ups</Link>
         <Link href={`/app/${orgId}/creators/results`} className="secondary-button">Creator results</Link>
+        <Link href={`/app/${orgId}/creators/email`} className="secondary-button">Email settings</Link>
       </p>
 
       <div className="metric-grid mt-6" aria-label="Creator partnerships at a glance">

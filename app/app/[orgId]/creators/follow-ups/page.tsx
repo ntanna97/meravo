@@ -6,17 +6,21 @@ import { BrandTabs } from "@/components/brand-tabs";
 import { AutoRefresh } from "../../products/import/[importId]/auto-refresh";
 import { loadFollowUps } from "../follow-up-data";
 import { FollowUpCard, type PairApproval } from "../follow-up-card";
+import type { ContactRow, EmailSendRow } from "../send-options";
 
 export const metadata = { title: "Follow-ups · Meravo" };
 
 async function FollowUps({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const supabase = await createClient();
-  const [{ data: org }, rows, { data: approvals }, { data: sentRows }] = await Promise.all([
+  const [{ data: org }, rows, { data: approvals }, { data: sentRows }, { data: contacts }, { data: settings }, { data: sends }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", orgId).maybeSingle(),
     loadFollowUps(supabase, orgId),
     supabase.from("creator_outreach_approvals").select("id, creator_id, product_id, message, created_at").eq("org_id", orgId).order("seq", { ascending: false }).limit(2000),
     supabase.from("creator_messages").select("approval_id").eq("org_id", orgId).not("approval_id", "is", null).limit(5000),
+    supabase.from("creator_contacts").select("id, creator_id, channel, value, retired_at").eq("org_id", orgId).limit(5000),
+    supabase.from("email_settings").select("enabled").eq("org_id", orgId).maybeSingle(),
+    supabase.from("email_sends").select("id, approval_id, status, error, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(3000),
   ]);
   if (!org) notFound();
   const nowMs = Date.parse(new Date().toISOString());
@@ -40,7 +44,8 @@ async function FollowUps({ params }: { params: Promise<{ orgId: string }> }) {
         <div className="mt-6 grid gap-3 lg:grid-cols-2">
           {visible.map((r) => (
             <FollowUpCard now={nowMs} key={`${r.creator_id}|${r.product_id}`} orgId={orgId} row={r} back={back} showCreator
-              approvals={(approvals ?? []) as PairApproval[]} sent={sent} />
+              approvals={(approvals ?? []) as PairApproval[]} sent={sent}
+              contacts={(contacts ?? []) as ContactRow[]} emailOn={!!settings?.enabled} sends={(sends ?? []) as EmailSendRow[]} />
           ))}
         </div>
       )}

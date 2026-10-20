@@ -7,7 +7,7 @@ import { inputClass } from "@/lib/ui";
 import { DIMENSIONS, STAGES, TIERS, tierOf, WEIGHTS, type Breakdown, type Dimension, type Stage } from "@/lib/creators/match";
 import { latest, nextAction, type PairEvent } from "@/lib/creators/crm";
 import { VERDICTS, type Verdict } from "@/lib/creators/compliance";
-import { addToCampaign, recordPayment, requestSample, updateRelationship } from "../../crm-actions";
+import { addContact, addToCampaign, recordPayment, requestSample, retireContact, updateRelationship } from "../../crm-actions";
 import { loadResults } from "../../results-data";
 import { ResultPanel } from "../../result-panel";
 import { SampleCard, type SampleEventRow, type SampleRow } from "../../sample-card";
@@ -16,6 +16,8 @@ import { OutreachWriter, type ApprovalRow, type DraftRow } from "./outreach-writ
 import { InboxSection, type InboundRow, type SuggestionRow } from "./inbox-section";
 import { loadFollowUps } from "../../follow-up-data";
 import { FollowUpCard, type PairApproval } from "../../follow-up-card";
+import type { ContactRow, EmailSendRow } from "../../send-options";
+import { CONTACT_CHANNELS } from "@/lib/email/email";
 
 export const metadata = { title: "Creator · Meravo" };
 
@@ -60,6 +62,14 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
     supabase.from("memberships").select("role").eq("org_id", orgId).eq("user_id", auth.user?.id ?? "").maybeSingle(),
   ]);
   const samples = (sampleRows ?? []) as SampleRow[];
+  const [{ data: contactRows }, { data: emailCfg }, { data: sendRows }] = await Promise.all([
+    supabase.from("creator_contacts").select("id, creator_id, channel, value, source, retired_at").eq("creator_id", creatorId).order("created_at"),
+    supabase.from("email_settings").select("enabled").eq("org_id", orgId).maybeSingle(),
+    supabase.from("email_sends").select("id, approval_id, status, error, created_at").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(200),
+  ]);
+  const contacts = (contactRows ?? []) as (ContactRow & { source: string })[];
+  const emailOn = !!emailCfg?.enabled;
+  const sends = (sendRows ?? []) as EmailSendRow[];
   const nowMs = Date.parse(new Date().toISOString());
   const results = tab === "performance" ? await loadResults(supabase, orgId, creatorId) : null;
   const { data: payRows } = tab === "performance"
@@ -197,6 +207,30 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
               </ActionForm>
             )}
 
+            <h2 className="mt-8 text-lg font-semibold">How to reach them</h2>
+            {contacts.filter((x) => !x.retired_at).length === 0 ? <p className="mt-1 text-sm opacity-80">No contact details yet.</p> : (
+              <ul className="mt-2 space-y-1 text-sm">
+                {contacts.filter((x) => !x.retired_at).map((x) => (
+                  <li key={x.id} className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{CONTACT_CHANNELS[x.channel]}:</span> {x.value}
+                    <span className="text-xs opacity-75">({x.source === "creator_bio" ? "from their bio" : x.source === "creator_shared" ? "they shared it" : "added by you"})</span>
+                    <ActionForm action={retireContact.bind(null, orgId, creatorId, x.id)}><button className="text-xs underline opacity-80">Remove</button></ActionForm>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ActionForm action={addContact.bind(null, orgId, creatorId)} className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+              <select name="channel" defaultValue="email" aria-label="Channel" className={inputClass}>
+                {Object.entries(CONTACT_CHANNELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              <input name="value" required maxLength={200} placeholder="maya@studio.com / @maya / +1 415…" aria-label="Contact" className={inputClass} />
+              <select name="source" defaultValue="creator_bio" aria-label="Where it came from" className={inputClass}>
+                <option value="creator_bio">From their bio</option><option value="creator_shared">They shared it</option><option value="brand_entered">Other (added by me)</option>
+              </select>
+              <div className="sm:col-span-3"><button className="secondary-button">Save contact</button>
+                <span className="ml-2 text-xs opacity-75">Only business contacts the creator made public or gave you.</span></div>
+            </ActionForm>
+
             <h2 className="mt-8 text-lg font-semibold">Relationship</h2>
             <ActionForm action={updateRelationship.bind(null, orgId, creatorId)} className="mt-2 space-y-3 text-sm">
               <label className="flex flex-col gap-1"><span className="font-medium">Status</span>
@@ -227,6 +261,7 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
             drafts={drafts} approvals={(approvals.data ?? []) as ApprovalRow[]}
             contacted={new Set(ev.filter((e) => ["invited", "replied", "accepted", "sample_sent", "sample_delivered", "posted", "measured"].includes(e.stage)).map((e) => e.product_id))}
             sentApprovals={new Set(msgs.filter((m) => m.approval_id).map((m) => m.approval_id as string))}
+            contacts={contacts} emailOn={emailOn} sends={sends}
           />
 
           {followUps.some((r) => r.suggestion || r.drafts.some((d) => !d.dismissed_at)) && (
@@ -237,7 +272,8 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
                 {followUps.map((r) => (
                   <FollowUpCard now={nowMs} key={r.product_id} orgId={orgId} row={r} back={`${base}?tab=conversation`} showCreator={false}
                     approvals={((approvals.data ?? []) as unknown as PairApproval[]).map((a) => ({ ...a, creator_id: creatorId }))}
-                    sent={new Set(msgs.filter((m) => m.approval_id).map((m) => m.approval_id as string))} />
+                    sent={new Set(msgs.filter((m) => m.approval_id).map((m) => m.approval_id as string))}
+                    contacts={contacts} emailOn={emailOn} sends={sends} />
                 ))}
               </div>
             </>

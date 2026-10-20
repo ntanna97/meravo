@@ -28,6 +28,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **Resend:** the service that sends and receives the brand's creator emails. Like the restaurant's delivery driver.
+- **DNS records:** little settings at your domain provider that prove an email really comes from you. Like a signed delivery note.
 - **Vault:** the locked safe where each brand’s TikTok access keys are encrypted.
 - **Callback:** the return door TikTok uses after a brand approves access.
 
@@ -96,6 +98,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-20 — Creator messages by email, Instagram or WhatsApp
+**What we did:** Each creator now has a "How to reach them" list (email, Instagram, WhatsApp, and where each came from). Once a message is approved, the brand can press "Send by email" and Meravo emails it from the brand's own domain, then brings the creator's email reply straight into the inbox. For Instagram and WhatsApp there are one-click buttons that open the chat with the message ready. A new "Email settings" page walks the brand through a 15-minute setup with Resend (the email-sending service).
+**Why:** Many creators answer email or Instagram faster than TikTok messages, and the brand shouldn't have to copy and paste every time.
+**It's like…:** A restaurant that takes orders by phone, by app and at the door, and puts them all on the same ticket rail.
+**How Neil can check it worked:** Open a creator, add an email on the Overview tab, approve a message, and you'll see "Send by email". Open "Email settings" from the Creators page to see the setup steps.
+**Anything scary or important?** Every email has the brand's postal address and an unsubscribe link (the law requires both). Unsubscribing or marking as spam puts the creator on do-not-contact automatically. There's a daily limit (40 by default) to stay out of spam folders. Instagram and WhatsApp are never sent automatically: their rules forbid automated cold messages, and breaking them can get the brand's account banned. SMS is left out because texting people who haven't opted in is illegal in the US. Two new secrets are needed: RESEND_API_KEY (Trigger.dev) and RESEND_WEBHOOK_SECRET (Vercel).
+**Next step:** Connect Shopify for products, stock and gifted sample orders.
 
 ### 2026-10-20 — Is each creator worth it? Meravo does the maths
 **What we did:** Each creator's "Performance" tab now adds up everything they cost (samples, shipping, fees, paid boosts and commission) and compares it with the sales from their videos, after product cost and TikTok Shop fees. It then suggests the next move: keep working together, renegotiate, try a new idea, stop, or wait. A new "Creator results" page ranks every creator and shows the big numbers, like how many active creators are profitable and the cost per creator who posts. Brands can now record what they paid each creator.
