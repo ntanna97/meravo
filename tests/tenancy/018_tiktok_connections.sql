@@ -110,6 +110,14 @@ begin
     assert not exists(select 1 from private.tiktok_credentials where org_id=org_a),'FAIL: credential survived disconnect';
     assert not exists(select 1 from private.tiktok_oauth_attempts where org_id=org_a),'FAIL: attempts survived disconnect';
     assert not exists(select 1 from public.audit_events where org_id=org_a and (coalesce(old_data::text,'') || coalesce(new_data::text,'')) ~ '(dummy-code|dummy-token|rotated-token|stale-token)'),'FAIL: audit leaked secrets';
+    -- The demo brand can never connect TikTok, even for its owner.
+    update public.organizations set is_demo=true where id=org_b;
+    perform set_config('role','authenticated',true);
+    perform set_config('request.jwt.claims',json_build_object('sub',user_b,'role','authenticated')::text,true);
+    blocked:=false;
+    begin perform public.begin_tiktok_connection(org_b,'ads',repeat('f',64)); exception when sqlstate 'P0D01' then blocked:=true; end;
+    assert blocked,'FAIL: the demo brand started a TikTok connection';
+    perform set_config('role',admin_role,true);
     perform set_config('role','anon',true);
     perform set_config('request.jwt.claims','{"role":"anon"}',true);
     blocked:=false;

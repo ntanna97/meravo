@@ -6,4 +6,4 @@ Each `.sql` file pretends to be two different brands and proves neither can see 
 
 **How to run:** paste a file into Supabase → SQL Editor → Run, or have Claude run it through the Supabase connector. It must end with `ALL TENANCY TESTS PASSED`. Any `FAIL:` message means a lock is broken. Stop and fix it before merging.
 
-`017_tiktok_connections.sql` also checks encrypted TikTok credentials, single-use approvals, owner-only controls, cancellation, stale jobs and disconnect. It ends with `ALL TIKTOK TENANCY TESTS PASSED`.
+`018_tiktok_connections.sql` also checks encrypted TikTok credentials, single-use approvals, owner-only controls, cancellation, stale jobs and disconnect. It ends with `ALL TIKTOK TENANCY TESTS PASSED`.

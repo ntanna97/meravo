@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Wordmark, Icon } from "@/components/identity";
+import { DemoButton } from "@/app/demo/demo-button";
 import campaign from "@/public/images/meravo-campaign-still-life.png";
 
 // Public page. Audience: the CMO / VP Marketing of a beauty or personal-care brand deciding
@@ -103,7 +104,7 @@ export default function Home() {
             </p>
             <div className="hero-actions">
               <Link href="/login" className="primary-button">Open your workspace <Icon name="arrow" /></Link>
-              <a href="#model" className="secondary-button">See how it works</a>
+              <DemoButton className="secondary-button" label="Try the demo brand" />
             </div>
             <p className="hero-assurance">Every listing, creator message and dollar of test budget waits for your sign-off.</p>
           </div>
@@ -189,7 +190,10 @@ export default function Home() {
         <section className="atelier-invitation">
           <h2>Plan your next TikTok Shop quarter on evidence.</h2>
           <p className="invitation-sub">Start with one hero SKU and your last 30 days of exports. Your first brief is ready the same day.</p>
-          <Link href="/login" className="invitation-link">Open your workspace <Icon name="arrow" /></Link>
+          <div className="invitation-actions">
+            <Link href="/login" className="invitation-link">Open your workspace <Icon name="arrow" /></Link>
+            <DemoButton className="invitation-link invitation-demo" label="Or explore the demo brand →" />
+          </div>
         </section>
       </main>
 

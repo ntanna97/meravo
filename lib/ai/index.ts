@@ -15,10 +15,16 @@ import { costUsd, monthlyCapUsd, PRICES } from "./pricing";
  */
 
 export class AiBudgetError extends Error {
-  constructor(spent: number, cap: number) {
-    super(`This brand has used $${spent.toFixed(2)} of its $${cap.toFixed(2)} monthly AI budget.`);
+  constructor(spent: number, cap: number, message?: string) {
+    super(message ?? `This brand has used $${spent.toFixed(2)} of its $${cap.toFixed(2)} monthly AI budget.`);
     this.name = "AiBudgetError";
   }
+}
+
+/** The shared demo brand never spends: AI and data collection are switched off for it. */
+export async function isDemoOrg(orgId: string): Promise<boolean> {
+  const [row] = await withOrg(orgId, (tx) => tx`select is_demo from public.organizations where id = ${orgId}`);
+  return Boolean(row?.is_demo);
 }
 
 let anthropic: Anthropic | null = null;
@@ -64,7 +70,8 @@ type StructuredCall<T extends z.ZodTypeAny> = {
 export async function callStructured<T extends z.ZodTypeAny>(
   c: StructuredCall<T>,
 ): Promise<{ data: z.infer<T>; costUsd: number; model: string; traceId: string | null }> {
-  // 1. Budget check before spending anything.
+  // 1. Budget check before spending anything (the demo brand has no budget at all).
+  if (await isDemoOrg(c.orgId)) throw new AiBudgetError(0, 0, "AI is switched off for the demo brand.");
   const cap = monthlyCapUsd();
   const spent = await monthSpendUsd(c.orgId);
   if (spent >= cap) throw new AiBudgetError(spent, cap);
