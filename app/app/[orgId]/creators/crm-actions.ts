@@ -294,3 +294,77 @@ export async function markStage(orgId: string, creatorId: string, productId: str
   if (error) return { error: error.code === "23514" ? error.message : "Couldn't save. Please try again." };
   redirect(conv(orgId, creatorId));
 }
+
+// ---------------------------------------------------------------------------
+// Samples (step 34)
+// ---------------------------------------------------------------------------
+const SYSTEMS = ["tiktok_shop", "shopify", "other"] as const;
+
+export async function requestSample(orgId: string, creatorId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(creatorId)) return { error: "Unknown creator." };
+  const productId = String(f.get("product_id") ?? "");
+  const campaignId = String(f.get("campaign_id") ?? "");
+  const path = String(f.get("path") ?? "");
+  if (!UUID.test(productId)) return { error: "Pick a product." };
+  if (!["tiktok_native", "gifted"].includes(path)) return { error: "Pick how the sample is sent." };
+  const cost = num(f, "product_cost_usd", 100_000), ship = num(f, "shipping_cost_usd", 100_000), qty = num(f, "quantity", 10);
+  if (cost === undefined || ship === undefined || qty === undefined) return { error: "Check the numbers." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("sample_requests").insert({
+    org_id: orgId, creator_id: creatorId, product_id: productId, campaign_id: UUID.test(campaignId) ? campaignId : null, path,
+    sku: String(f.get("sku") ?? "").trim().slice(0, 100) || null, quantity: Math.max(1, Math.round(qty ?? 1)),
+    product_cost_usd: cost ?? 0, shipping_cost_usd: ship ?? 0,
+    fulfillment_owner: String(f.get("fulfillment_owner") ?? "").trim().slice(0, 100) || null,
+    note: String(f.get("note") ?? "").trim().slice(0, 500) || null,
+  });
+  if (error) {
+    if (error.code === "23505") return { error: "This creator already has a sample of this product (live or delivered). No second shipment." };
+    if (error.code === "23514") return { error: error.message };
+    return { error: "Couldn't save the request. Please try again." };
+  }
+  redirect(`/app/${orgId}/creators/people/${creatorId}?tab=samples`);
+}
+
+/** Moves a sample to its next status (the database enforces the allowed moves, owner approval, cap and budget). */
+export async function moveSample(orgId: string, sampleId: string, back: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(sampleId)) return { error: "Unknown sample." };
+  if (!back.startsWith(`/app/${orgId}/creators`)) return { error: "Unknown page." };
+  const status = String(f.get("status") ?? "");
+  const order = String(f.get("external_order_id") ?? "").trim().replace(/^#/, "") || null;
+  const system = String(f.get("source_system") ?? "") || null;
+  if (system && !(SYSTEMS as readonly string[]).includes(system)) return { error: "Pick where the order lives." };
+  if (order && !/^[A-Za-z0-9_.\-]{3,64}$/.test(order)) return { error: "That order ID doesn't look right." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("sample_events").insert({
+    org_id: orgId, sample_id: sampleId, status, external_order_id: order, source_system: system,
+    tracking_ref: String(f.get("tracking_ref") ?? "").trim().slice(0, 100) || null,
+    note: String(f.get("note") ?? "").trim().slice(0, 500) || null,
+  });
+  if (error) {
+    if (error.code === "23514" || error.code === "42501") return { error: error.message };
+    if (error.code === "23505") return { error: "That order ID is already used by another sample." };
+    return { error: "Couldn't update. Please try again." };
+  }
+  redirect(back);
+}
+
+/** Applies a pasted status report ("order ID, status" per line) to samples with those order IDs. */
+export async function bulkSampleUpdate(orgId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId)) return { error: "Unknown brand." };
+  const { parseBulk } = await import("@/lib/creators/samples");
+  const { rows, errors } = parseBulk(String(f.get("report") ?? ""));
+  if (!rows.length) return { error: errors[0] ?? "Paste at least one line: order ID, status." };
+  const supabase = await createClient();
+  const { data: samples } = await supabase.from("sample_requests").select("id, external_order_id, status").eq("org_id", orgId)
+    .in("external_order_id", rows.map((r) => r.order_id));
+  const byOrder = new Map((samples ?? []).map((s) => [s.external_order_id as string, s]));
+  let applied = 0, unchanged = 0, unknown = 0, refused = 0;
+  for (const r of rows) {
+    const s = byOrder.get(r.order_id);
+    if (!s) { unknown++; continue; }
+    if (s.status === r.status) { unchanged++; continue; }
+    const { error } = await supabase.from("sample_events").insert({ org_id: orgId, sample_id: s.id, status: r.status, note: r.note ?? "From a pasted report" });
+    if (error) refused++; else { applied++; s.status = r.status; }
+  }
+  redirect(`/app/${orgId}/creators/samples?applied=${applied}&unchanged=${unchanged}&unknown=${unknown}&refused=${refused}&bad=${errors.length}`);
+}

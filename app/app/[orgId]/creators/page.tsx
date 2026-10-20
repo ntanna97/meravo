@@ -15,13 +15,13 @@ export const metadata = { title: "Creator partnerships · Meravo" };
 
 const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
 const short = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const ICON: Record<AttentionItem["icon"], string> = { send: "→", reply: "↩", box: "▢", truck: "⇢", chat: "…", video: "▶", alert: "!" };
+const ICON: Record<AttentionItem["icon"], string> = { send: "→", reply: "↩", box: "▢", truck: "⇢", chat: "…", video: "▶", alert: "!", check: "✓" };
 const REL: Record<string, string> = { prospect: "Prospect", active: "Active", paused: "Paused", do_not_contact: "Do not contact" };
 
 async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const supabase = await createClient();
-  const [org, events, approvals, posts, checks, rels, campaigns, members, creators, lists, products, ideas, decisions] = await Promise.all([
+  const [org, events, approvals, posts, checks, rels, campaigns, members, creators, lists, products, ideas, decisions, samples] = await Promise.all([
     supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle(),
     supabase.from("creator_pipeline_events").select("creator_id, product_id, stage, created_at").eq("org_id", orgId).order("seq", { ascending: false }).limit(5000),
     supabase.from("creator_outreach_approvals").select("creator_id, product_id").eq("org_id", orgId).limit(2000),
@@ -35,6 +35,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
     supabase.from("products").select("id, name").eq("org_id", orgId).order("name").limit(200),
     supabase.from("creative_hypotheses").select("id, title, product_id").eq("org_id", orgId).order("created_at", { ascending: false }).limit(300),
     supabase.from("hypothesis_decisions").select("hypothesis_id, decision").eq("org_id", orgId).order("seq", { ascending: false }).limit(2000),
+    supabase.from("sample_requests").select("creator_id, product_id, status").eq("org_id", orgId).limit(3000),
   ]);
   if (!org.data) notFound();
 
@@ -49,7 +50,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
   const items = attention({
     now: new Date().toISOString(), events: ev,
     approved: new Set((approvals.data ?? []).map((a) => `${a.creator_id}|${a.product_id}`)),
-    posts: new Set(pairOfPost.values()), checks: checkByPair, doNotContact: dnc,
+    posts: new Set(pairOfPost.values()), checks: checkByPair, doNotContact: dnc, samples: samples.data ?? [],
   });
   const f = funnel(ev);
   const h = headline(ev);
@@ -78,7 +79,10 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
         One record per creator, from first discovery to their tenth video. Meravo drafts and tracks; you approve and send. Nothing goes to a
         creator without you.
       </p>
-      <p className="mt-3 text-sm"><Link href={`/app/${orgId}/creators/inbox`} className="secondary-button">Open the creator inbox</Link></p>
+      <p className="mt-3 flex flex-wrap gap-2 text-sm">
+        <Link href={`/app/${orgId}/creators/inbox`} className="secondary-button">Creator inbox</Link>
+        <Link href={`/app/${orgId}/creators/samples`} className="secondary-button">Samples</Link>
+      </p>
 
       <div className="metric-grid mt-6" aria-label="Creator partnerships at a glance">
         {[
