@@ -36,7 +36,7 @@ function getAnthropic() {
   return anthropic;
 }
 
-function getLangfuse() {
+export function getLangfuse() {
   if (langfuse !== undefined) return langfuse;
   const { LANGFUSE_PUBLIC_KEY: publicKey, LANGFUSE_SECRET_KEY: secretKey } = process.env;
   langfuse =

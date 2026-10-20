@@ -87,11 +87,22 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Weekly brief:** a one-page filming plan: the idea, hook lines to try, the shots to film and the creator to hire.
 - **Anonymous sign-in:** a guest pass. The demo visitor gets in without an email or password, but only to the demo brand.
 - **Demo brand:** a pretend brand filled with sample numbers, for showing Meravo to people. Nothing in it is real.
+- **Teardown:** taking a video apart second by second to see exactly what makes it work.
+- **Still frame:** one picture taken from a moment in a video, like pausing it and taking a photo.
+- **Gemini:** Google's AI that can watch videos. Claude reads and writes; Gemini watches.
 - **Service-role key:** the master key to every cupboard. Only used to build shelves, never for everyday cooking.
 
 ---
 
 ## Log
+
+### 2026-10-20 — Meravo watches your best videos second by second
+**What we did:** We added a "Creative teardown" page. Meravo takes a brand's 15 best-selling TikTok Shop videos and 5 weaker ones, watches and listens to each, and writes down what happens every second. It checks six things: the hook, the structure, the editing pace, the sound, how "made for TikTok" it feels, and the filming style. Each has 6–9 small, measurable points, like "the product appears at 1.4 seconds". Then it compares the winners with the weaker videos, and those differences go straight into the weekly briefs.
+**Why:** "Use a problem hook" is too vague to film. "Show the bottle by 1.5 seconds and put text on screen in the first 2 seconds" is something a creator can actually do.
+**It's like…:** A football coach replaying the winning goals frame by frame, then telling the team exactly what to repeat.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click "Creative teardown" in the left menu. You'll see the page and the button. (Running it needs the Gemini key and the storage key first, and it spends a little money, so we're not pressing it yet.)
+**Anything scary or important?** Each video is downloaded, studied and deleted within minutes, everywhere it was copied. Only the written breakdown and a few still pictures are kept, in a locked folder only that brand can open. About 10 cents a video, inside the brand's monthly AI budget. The AI must point to the exact second for everything it claims, or that point is thrown away.
+**Next step:** Neil adds the Gemini key and the storage key in Trigger.dev, then we run one brand together.
 
 ### 2026-10-20 — One front door for TikTok
 **What we did:** Added a Connections page with one button to begin the TikTok approvals. It covers Shop, Ads, the brand’s own account, and seller affiliate access. Each area shows its own result.
