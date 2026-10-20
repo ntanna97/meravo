@@ -12,6 +12,7 @@ import {
   type ExampleIn,
   type FeedbackIn,
   type PatternIn,
+  type TestResultIn,
 } from "../../lib/content/hypotheses";
 
 type Payload = { hypothesisRunId: string; orgId: string };
@@ -72,7 +73,18 @@ export const generateHypotheses = task({
         where h.product_id = ${run.product_id}
         order by h.id, d.seq desc
         limit 20`;
-      return { product, claims, brand, patterns, examples, feedback };
+      const tests = await tx`
+        select coalesce(d.edited_title, h.title) as title, e.primary_metric as metric, r.verdict,
+               (r.readout ->> 'relativeLift')::float8 as lift, o.decision as next, o.note
+        from public.experiments e
+        join public.creative_hypotheses h on h.id = e.hypothesis_id
+        left join lateral (select * from public.hypothesis_decisions x where x.hypothesis_id = h.id order by x.seq desc limit 1) d on true
+        join lateral (select * from public.experiment_readouts x where x.experiment_id = e.id order by x.created_at desc limit 1) r on true
+        left join lateral (select * from public.experiment_outcomes x where x.experiment_id = e.id order by x.seq desc limit 1) o on true
+        where e.product_id = ${run.product_id}
+        order by r.created_at desc
+        limit 10`;
+      return { product, claims, brand, patterns, examples, feedback, tests };
     });
     if (!input) return { skipped: "already handled" };
 
@@ -101,6 +113,7 @@ export const generateHypotheses = task({
         examples,
         feedback: input.feedback as unknown as FeedbackIn[],
         unverifiedCount,
+        tests: input.tests as unknown as TestResultIn[],
       });
 
       const ai = await callStructured({
