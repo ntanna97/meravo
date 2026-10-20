@@ -6,6 +6,8 @@ import type { ActionResult } from "@/components/action-form";
 import { tasks } from "@trigger.dev/sdk";
 import type { draftOutreach } from "@/src/trigger/draft-outreach";
 import type { triageReply } from "@/src/trigger/triage-reply";
+import type { sendEmail } from "@/src/trigger/send-email";
+import { CONTACT_CHANNELS, normaliseContact } from "@/lib/email/email";
 import type { writeFollowUp } from "@/src/trigger/write-follow-up";
 import { KINDS, type FollowUpKind } from "@/lib/creators/followups";
 import { guardOutreach } from "@/lib/creators/outreach";
@@ -469,4 +471,74 @@ export async function recordPayment(orgId: string, creatorId: string, _p: Action
   });
   if (error) return { error: error.code === "23514" ? error.message : "Couldn't save. Please try again." };
   redirect(`/app/${orgId}/creators/people/${creatorId}?tab=performance&saved=1`);
+}
+
+// ---------------------------------------------------------------------------
+// Contacts + email (step 37)
+// ---------------------------------------------------------------------------
+export async function addContact(orgId: string, creatorId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(creatorId)) return { error: "Unknown creator." };
+  const channel = String(f.get("channel") ?? "") as keyof typeof CONTACT_CHANNELS;
+  const source = String(f.get("source") ?? "");
+  if (!(channel in CONTACT_CHANNELS)) return { error: "Pick a channel." };
+  if (!["creator_bio", "creator_shared", "brand_entered"].includes(source)) return { error: "Say where it came from." };
+  const value = normaliseContact(channel, String(f.get("value") ?? ""));
+  if (!value) return { error: channel === "whatsapp" ? "Use the full international number, like +1 415 555 0100." : channel === "email" ? "That email address doesn't look right." : "That Instagram username doesn't look right." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("creator_contacts").insert({ org_id: orgId, creator_id: creatorId, channel, value, source });
+  if (error) return { error: error.code === "23505" ? "Already saved." : "Couldn't save. Please try again." };
+  redirect(`/app/${orgId}/creators/people/${creatorId}?saved=1`);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function retireContact(orgId: string, creatorId: string, contactId: string, _p: ActionResult, _f: FormData): Promise<ActionResult> {
+  if (![orgId, creatorId, contactId].every((x) => UUID.test(x))) return { error: "Unknown contact." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("creator_contacts").update({ retired_at: new Date().toISOString() }).eq("id", contactId).eq("org_id", orgId);
+  if (error) return { error: "Couldn't remove it. Please try again." };
+  redirect(`/app/${orgId}/creators/people/${creatorId}`);
+}
+
+export async function saveEmailSettings(orgId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId)) return { error: "Unknown brand." };
+  const fromEmail = normaliseContact("email", String(f.get("from_email") ?? ""));
+  const replyDomain = String(f.get("reply_domain") ?? "").trim().toLowerCase().replace(/^@/, "");
+  const postal = String(f.get("postal_address") ?? "").trim();
+  const fromName = String(f.get("from_name") ?? "").trim().slice(0, 80);
+  const limit = Math.round(Number(f.get("daily_limit") ?? 40));
+  if (!fromName) return { error: "Add the sender name." };
+  if (!fromEmail) return { error: "Add the email address you'll send from (on your verified domain)." };
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(replyDomain)) return { error: "Add the reply domain from Resend (for example abc123.resend.app)." };
+  if (postal.length < 10) return { error: "Add your business postal address (the law requires it in every email)." };
+  if (!Number.isFinite(limit) || limit < 1 || limit > 500) return { error: "Daily limit must be between 1 and 500." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("email_settings").upsert({
+    org_id: orgId, from_name: fromName, from_email: fromEmail, reply_domain: replyDomain, postal_address: postal.slice(0, 300),
+    daily_limit: limit, enabled: f.get("enabled") === "on",
+  });
+  if (error) return { error: error.code === "42501" ? "Only a brand owner can change email settings." : error.code === "P0D01" ? "Switched off for the demo brand." : "Couldn't save. Please try again." };
+  redirect(`/app/${orgId}/creators/email?saved=1`);
+}
+
+/** Queues an approved message to be emailed by the kitchen. */
+export async function requestEmailSend(orgId: string, approvalId: string, kind: "invitation" | "follow_up" | "reply", back: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  const contactId = String(f.get("contact_id") ?? "");
+  if (![orgId, approvalId, contactId].every((x) => UUID.test(x)) || !["invitation", "follow_up", "reply"].includes(kind)) return { error: "Pick an email address." };
+  if (!process.env.TRIGGER_SECRET_KEY) return { error: "The kitchen isn't connected on this copy of the site (previews can't run it). Use meravo.vercel.app." };
+  const supabase = await createClient();
+  const subject = String(f.get("subject") ?? "").trim().slice(0, 120) || null;
+  const { data, error } = await supabase.from("email_sends").insert({ org_id: orgId, approval_id: approvalId, contact_id: contactId, kind, subject_hint: subject }).select("id").single();
+  if (error || !data) {
+    if (error?.code === "23505") return { error: "This message was already emailed to that address." };
+    if (error?.code === "23514") return { error: error.message };
+    if (error?.code === "P0D01") return { error: "Switched off for the demo brand." };
+    return { error: "Couldn't queue the email. Please try again." };
+  }
+  try {
+    await tasks.trigger<typeof sendEmail>("send-email", { sendId: data.id, orgId },
+      { concurrencyKey: orgId, idempotencyKey: `email-${data.id}`, tags: [`org_${orgId}`] });
+  } catch {
+    return { error: "Couldn't hand this to the kitchen. Please try again." };
+  }
+  redirect(safeBack(orgId, back));
 }

@@ -44,6 +44,19 @@ export async function withOrg<T>(orgId: string, fn: (tx: WorkerTx) => Promise<T>
   return result as T;
 }
 
+/**
+ * For webhook lookups only: no brand declared, so every table is invisible. Use it solely to call the
+ * narrow security-definer lookups (e.g. email_send_by_reply_token) that say which brand an event belongs to,
+ * then continue inside withOrg(thatBrand, ...).
+ */
+export async function withWorker<T>(fn: (tx: WorkerTx) => Promise<T>): Promise<T> {
+  const result = await getClient().begin(async (tx) => {
+    await tx`select set_config('app.org_id', '', true)`;
+    return fn(tx);
+  });
+  return result as T;
+}
+
 /** Read-only health check: proves the key works AND that it can't see anything unscoped. */
 export async function workerSelfCheck() {
   const rows = await getClient().begin(async (tx) => {

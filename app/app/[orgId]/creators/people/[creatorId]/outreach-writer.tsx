@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/action-form";
-import { CopyButton } from "@/components/copy-button";
 import { inputClass } from "@/lib/ui";
-import { approveInvitation, recordSent, requestInvitation } from "../../crm-actions";
+import { approveInvitation, requestInvitation } from "../../crm-actions";
+import { SendOptions, type ContactRow, type EmailSendRow } from "../../send-options";
 
 export type DraftRow = {
   id: string; campaign_id: string; status: string; message: string | null; fit_reason: string | null; brief_points: string[];
@@ -11,15 +11,14 @@ export type DraftRow = {
 export type ApprovalRow = { id: string; product_id: string; campaign_id: string | null; message: string; brief: string; created_at: string };
 type Campaign = { id: string; name: string; product_id: string; status: string };
 
-const CHANNELS: [string, string][] = [["tiktok_im", "TikTok message"], ["creator_marketplace", "TikTok Creator Marketplace"], ["email", "Email"], ["instagram", "Instagram"], ["other", "Other"]];
 const when = (s: string) => new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
 
 /** Per campaign: write → edit → approve → send yourself → record as sent. */
 export function OutreachWriter({
-  orgId, creatorId, handle, dnc, campaigns, drafts, approvals, contacted, sentApprovals,
+  orgId, creatorId, handle, dnc, campaigns, drafts, approvals, contacted, sentApprovals, contacts, emailOn, sends,
 }: {
   orgId: string; creatorId: string; handle: string; dnc: boolean; campaigns: Campaign[]; drafts: DraftRow[]; approvals: ApprovalRow[];
-  contacted: Set<string>; sentApprovals: Set<string>;
+  contacted: Set<string>; sentApprovals: Set<string>; contacts: ContactRow[]; emailOn: boolean; sends: EmailSendRow[];
 }) {
   if (dnc) return <p className="mt-4 rounded-lg border border-red-700/40 p-4 text-sm">@{handle} is on your do-not-contact list, so Meravo won&apos;t write to them.</p>;
   if (!campaigns.length) return <p className="mt-4 text-sm opacity-80">Add @{handle} to a campaign (Overview tab) to write an invitation.</p>;
@@ -75,19 +74,14 @@ export function OutreachWriter({
               <div className="mt-5 rounded-lg border border-[var(--accent)]/40 p-4 text-sm">
                 <p className="font-medium">Approved message · {when(a.created_at)}</p>
                 <p className="mt-2 whitespace-pre-wrap">{a.message}</p>
-                <div className="mt-3"><CopyButton text={a.message} label="Copy message" /></div>
                 {sentApprovals.has(a.id) ? (
                   <p className="mt-3 text-xs opacity-80">Recorded as sent.</p>
                 ) : (
-                  <ActionForm action={recordSent.bind(null, orgId, creatorId, a.id)} className="mt-3 flex flex-wrap items-end gap-2">
-                    <label className="flex flex-col gap-1"><span className="opacity-80">Where you sent it</span>
-                      <select name="channel" defaultValue="tiktok_im" className={inputClass}>{CHANNELS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-                    <input type="hidden" name="kind" value={already ? "follow_up" : "invitation"} />
-                    <button className="secondary-button">I sent it</button>
-                    <span className="basis-full text-xs opacity-75">
-                      Meravo never sends anything. Send it yourself, then press &ldquo;I sent it&rdquo;.{already ? " This counts as a follow-up: they were already contacted about this product." : " This marks them invited."}
-                    </span>
-                  </ActionForm>
+                  <>
+                    <SendOptions orgId={orgId} creatorId={creatorId} approvalId={a.id} message={a.message} kind={already ? "follow_up" : "invitation"}
+                      back={`/app/${orgId}/creators/people/${creatorId}?tab=conversation`} contacts={contacts} emailOn={emailOn} sends={sends} />
+                    <p className="mt-2 text-xs opacity-75">{already ? "This counts as a follow-up: they were already contacted about this product." : "Sending marks them invited."}</p>
+                  </>
                 )}
               </div>
             )}

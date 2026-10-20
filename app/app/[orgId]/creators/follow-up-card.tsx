@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
-import { CopyButton } from "@/components/copy-button";
 import { inputClass } from "@/lib/ui";
 import { KINDS, type FollowUpKind } from "@/lib/creators/followups";
-import { approveFollowUp, dismissFollowUp, recordSent, requestFollowUp } from "./crm-actions";
+import { approveFollowUp, dismissFollowUp, requestFollowUp } from "./crm-actions";
+import { SendOptions, type ContactRow, type EmailSendRow } from "./send-options";
 import type { FollowUpRow } from "./follow-up-data";
 
 export type PairApproval = { id: string; creator_id: string; product_id: string; message: string; created_at: string };
 
 /** One creator × product: the suggested follow-up (if any), the drafted message, approval and "I sent it". */
-export function FollowUpCard({ orgId, row, back, approvals, sent, showCreator, now }: {
+export function FollowUpCard({ orgId, row, back, approvals, sent, showCreator, now, contacts, emailOn, sends }: {
   orgId: string; row: FollowUpRow; back: string; approvals: PairApproval[]; sent: Set<string>; showCreator: boolean; now: number;
+  contacts: ContactRow[]; emailOn: boolean; sends: EmailSendRow[];
 }) {
   const s = row.suggestion;
   if (s && row.drafts.some((d) => d.trigger_key === s.trigger_key && d.dismissed_at)) return null; // dismissed for this event
@@ -54,16 +55,8 @@ export function FollowUpCard({ orgId, row, back, approvals, sent, showCreator, n
       {approved && (
         <div className="mt-3 rounded-lg border border-[var(--accent)]/40 p-3">
           <p className="whitespace-pre-wrap">{approved.message}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <CopyButton text={approved.message} label="Copy" />
-            <ActionForm action={recordSent.bind(null, orgId, row.creator_id, approved.id)} className="flex items-center gap-2">
-              <input type="hidden" name="kind" value="follow_up" />
-              <select name="channel" defaultValue="tiktok_im" aria-label="Where you sent it" className="rounded-lg border border-current/20 bg-transparent px-2 py-1.5">
-                <option value="tiktok_im">TikTok message</option><option value="creator_marketplace">Creator Marketplace</option><option value="email">Email</option><option value="instagram">Instagram</option><option value="other">Other</option>
-              </select>
-              <button className="secondary-button">I sent it</button>
-            </ActionForm>
-          </div>
+          <SendOptions orgId={orgId} creatorId={row.creator_id} approvalId={approved.id} message={approved.message} kind="follow_up"
+            back={back} contacts={contacts} emailOn={emailOn} sends={sends} />
         </div>
       )}
     </article>
