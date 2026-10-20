@@ -167,7 +167,7 @@ async function Shortlist({
                     {Object.entries(STAGES).filter(([k]) => k !== stage).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                 </label>
-                <input name="note" maxLength={1000} placeholder="Note (optional)" className={`${inputClass} max-w-xs`} />
+                <input name="note" maxLength={1000} aria-label="Note (optional)" placeholder="Note (optional)" className={`${inputClass} max-w-xs`} />
                 <button className="rounded-lg border border-current/30 px-4 py-2.5 font-medium">Save</button>
               </ActionForm>
               {history.length > 0 && (
@@ -185,7 +185,7 @@ async function Shortlist({
 
 export default function ShortlistPage(props: PageProps<"/app/[orgId]/creators/[shortlistId]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-16">
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
       <Suspense fallback={<p className="opacity-70">Loading creators…</p>}>
         <Shortlist params={props.params} searchParams={props.searchParams} />
       </Suspense>

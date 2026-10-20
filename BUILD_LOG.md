@@ -86,6 +86,15 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-19 — A new front door and a clearer home for every brand
+**What we did:** Gave Meravo a new look with warm paper colors, deep green, and clear menus. Added a helpful first-day checklist, real activity counts, clearer forms, a phone menu, and a way to try again when a page cannot load. Kept the pantry locks, recipes, and kitchen jobs in place.
+**Why:** People should see what matters and know their next step. A new brand should get guidance instead of a blank room.
+**It's like…:** Giving the restaurant a calm new dining room, signs to every table, and a menu that is easy to read.
+**How Neil can check it worked:** Open the pull request's preview link. Sign in, open a brand, and visit Today, Products, Brand memory, Content library, Expert review, Experiments, Creators, and Economics. Try the phone menu with a narrow window.
+**Anything scary or important?** No pantry recipes or customer records changed. All 12 small code checks and all 14 live lock checks passed; lock checks clean up after themselves. The website build passed. Protected Vercel preview access needs the Vercel connection to allow the neil-fete team before final preview verification. The existing tool packages have security advisories, including one critical issue in tar; these packages were not changed by the new look.
+**Next step:** Verify the protected preview with the right Vercel access, then release the reviewed change.
+
+
 ### 2026-10-19 — One "Today" page shows everything waiting for a yes or no
 **What we did:** Each brand now opens on a "Today" page. It lists everything that needs a person, most urgent first. That includes ideas to approve, test plans to lock, results to upload, decisions to make, creators to message or send samples to, videos to review, missing product costs, and anything that failed. Every item has one button that takes you straight to the right spot.
 **Why:** Meravo never acts on its own, so people must never miss what's waiting for them. One list makes the whole loop easy to run every day.

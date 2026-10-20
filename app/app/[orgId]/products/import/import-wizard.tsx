@@ -100,7 +100,7 @@ export function ImportWizard({ orgId }: { orgId: string }) {
           A CSV file from Shopify, Amazon or anywhere else. The first row should be column names. Up to {MAX_IMPORT_ROWS} rows.
         </p>
         <input
-          type="file"
+          aria-label="Product catalog CSV file" type="file"
           accept=".csv,text/csv"
           onChange={(e) => onFile(e.target.files?.[0])}
           className="mt-4 block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-foreground file:px-4 file:py-2 file:text-background"

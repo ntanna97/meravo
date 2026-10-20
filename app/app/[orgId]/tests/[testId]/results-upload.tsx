@@ -98,7 +98,7 @@ export function ResultsUpload({ orgId, testId, code, neededField }: { orgId: str
           {neededField ? ` Make sure it includes the "${neededField}" column.` : ""}
         </p>
         <input
-          type="file"
+          aria-label="TikTok Ads experiment results CSV file" type="file"
           accept=".csv,text/csv"
           onChange={(e) => onFile(e.target.files?.[0])}
           className="mt-3 block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-foreground file:px-4 file:py-2 file:text-background"

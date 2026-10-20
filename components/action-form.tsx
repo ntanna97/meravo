@@ -20,8 +20,13 @@ export function ActionForm({
       <fieldset disabled={pending} className="contents">
         {children}
       </fieldset>
+      {pending && (
+        <p className="basis-full action-pending" role="status">
+          Saving your request…
+        </p>
+      )}
       {state?.error && (
-        <p role="alert" className="basis-full text-sm text-red-600">
+        <p role="alert" className="basis-full text-sm action-error">
           {state.error}
         </p>
       )}

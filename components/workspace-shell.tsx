@@ -1,0 +1,163 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { Wordmark, Icon } from "./identity";
+import { signOut } from "@/app/app/actions";
+
+const groups = [
+  {
+    label: "Workspace",
+    links: [
+      ["today", "Today"],
+      ["products", "Products"],
+      ["brand", "Brand memory"],
+    ],
+  },
+  {
+    label: "Discover & activate",
+    links: [
+      ["library", "Content library"],
+      ["review", "Expert review"],
+      ["tests", "Experiments"],
+      ["creators", "Creators"],
+    ],
+  },
+  { label: "Measure", links: [["economics", "Economics"]] },
+];
+
+export function WorkspaceShell({
+  orgId,
+  orgName,
+  children,
+}: {
+  orgId: string;
+  orgName: string;
+  children: ReactNode;
+}) {
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 701px)");
+    const closeOnDesktop = () => { if (desktop.matches) drawer.current?.close(); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+  const pathname = usePathname();
+  const active = pathname.split("/")[3] ?? "today";
+  const current =
+    groups.flatMap((g) => g.links).find(([key]) => key === active)?.[1] ??
+    "Workspace";
+  const navigation = (
+    <>
+      <div className="sidebar-logo">
+        <Wordmark />
+        <button
+          className="mobile-close"
+          aria-label="Close navigation"
+          onClick={() => drawer.current?.close()}
+        >
+          ×
+        </button>
+      </div>
+      <Link
+        href="/app"
+        className="brand-switch"
+        onClick={() => drawer.current?.close()}
+      >
+        <span className="brand-avatar">
+          {orgName.slice(0, 1).toUpperCase()}
+        </span>
+        <span>
+          <strong>{orgName}</strong>
+          <small>Brand workspace</small>
+        </span>
+        <span aria-hidden="true">⌄</span>
+      </Link>
+      <nav aria-label="Main navigation">
+        {groups.map((group) => (
+          <div className="nav-group" key={group.label}>
+            <p>{group.label}</p>
+            {group.links.map(([key, label]) => (
+              <Link
+                key={key}
+                href={`/app/${orgId}/${key}`}
+                aria-current={active === key ? "page" : undefined}
+                onClick={() => drawer.current?.close()}
+              >
+                <Icon name={key} />
+                <span>{label}</span>
+                {active === key && <span className="nav-dot" />}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="approval-note">
+          <Icon name="review" />
+          <span>
+            Your brand. Your call.
+            <small>Every activation needs your approval.</small>
+          </span>
+        </div>
+        <div className="sidebar-footer">
+          <Link href="/app" onClick={() => drawer.current?.close()}>
+            Switch brand
+          </Link>
+          <form action={signOut}>
+            <button>Sign out</button>
+          </form>
+        </div>
+      </div>
+    </>
+  );
+  return (
+    <div className="workspace">
+      <a className="skip-link" href="#workspace-content">
+        Skip to content
+      </a>
+      <aside className="sidebar" aria-label="Workspace sidebar">
+        {navigation}
+      </aside>
+      <dialog
+        ref={drawer}
+        className="mobile-drawer"
+        aria-label="Workspace navigation"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) drawer.current?.close();
+        }}
+      >
+        <div className="drawer-content">{navigation}</div>
+      </dialog>
+      <div className="workspace-body">
+        <header className="workspace-topbar">
+          <div className="topbar-location">
+            <button
+              className="mobile-menu"
+              aria-haspopup="dialog"
+              aria-label="Open navigation"
+              onClick={() => drawer.current?.showModal()}
+            >
+              ☰
+            </button>
+            <span>{orgName}</span>
+            <span aria-hidden="true">/</span>
+            <strong>{current}</strong>
+          </div>
+          <Link
+            className="topbar-action"
+            href={`/app/${orgId}/products/import`}
+          >
+            Import products <Icon name="arrow" />
+          </Link>
+        </header>
+        {children}
+        <footer className="workspace-footer">
+          <span>MERAVO / GROWTH, WITH EVIDENCE.</span>
+          <span>Intelligence → Experiments → Outcomes</span>
+        </footer>
+      </div>
+    </div>
+  );
+}

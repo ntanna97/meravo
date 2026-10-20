@@ -263,7 +263,7 @@ async function TestPlan({
                   </label>
                 ))}
               </div>
-              <input name="note" maxLength={1000} className={inputClass} placeholder="Why? (optional, the AI reads this when suggesting new ideas)" />
+              <input name="note" maxLength={1000} className={inputClass} aria-label="Why? (optional, the AI reads this when suggesting new ideas)" placeholder="Why? (optional, the AI reads this when suggesting new ideas)" />
               <button className={buttonClass}>Save decision</button>
             </ActionForm>
           )}
@@ -302,7 +302,7 @@ async function TestPlan({
 
 export default function TestPlanPage(props: PageProps<"/app/[orgId]/tests/[testId]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-16">
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
       <Suspense fallback={<p className="opacity-70">Loading test plan…</p>}>
         <TestPlan params={props.params} searchParams={props.searchParams} />
       </Suspense>

@@ -108,7 +108,7 @@ export function CommerceUpload({ orgId }: { orgId: string }) {
           ? "Seller Center → Orders → Export (CSV). Only the order number, date, status, product, quantity and money columns are read. Shoppers' names, phones and addresses never leave your browser, and the file itself isn't stored."
           : "Ads Manager → Campaigns → pick a date range → break down by day → Export (CSV)."}
       </p>
-      <input type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])}
+      <input aria-label="Orders or ad spend CSV file" type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])}
         className="block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-foreground file:px-4 file:py-2 file:text-background" />
 
       {parsed && (
