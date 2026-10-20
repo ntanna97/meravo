@@ -14,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Beat = { start: number; end: number; visual: string; spoken: string | null; on_screen_text: string | null; sound: string | null; key_frame: boolean };
 type Row = {
-  id: string; tiktok_id: string; creator: string | null; caption: string | null; views: number; gmv_usd: number; engagement_rate: number | null; cohort: "top" | "weak";
+  id: string; tiktok_id: string; creator: string | null; caption: string | null; views: number; gmv_usd: number; engagement_rate: number | null; cohort: "top" | "weak"; competitor_id: string | null;
   status: string; error: string | null; duration_s: number | null; transcript: string | null; beats: Beat[];
   themes: Record<ThemeKey, ThemeResult>; summary: string | null; copy_this: string[]; created_at: string;
 };
@@ -25,7 +25,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
   const supabase = await createClient();
   const [{ data: org }, { data: t }, { data: frames }] = await Promise.all([
     supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle(),
-    supabase.from("creative_teardowns").select("id, tiktok_id, creator, caption, views, gmv_usd, engagement_rate, cohort, status, error, duration_s, transcript, beats, themes, summary, copy_this, created_at").eq("id", teardownId).eq("org_id", orgId).maybeSingle(),
+    supabase.from("creative_teardowns").select("id, tiktok_id, competitor_id, creator, caption, views, gmv_usd, engagement_rate, cohort, status, error, duration_s, transcript, beats, themes, summary, copy_this, created_at").eq("id", teardownId).eq("org_id", orgId).maybeSingle(),
     supabase.from("teardown_frames").select("n, at_s, storage_path").eq("teardown_id", teardownId).order("n"),
   ]);
   if (!org || !t) notFound();
@@ -47,7 +47,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
       <p className="mt-4 text-sm"><Link href={`/app/${orgId}/teardown`} className="underline">← All teardowns</Link></p>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${row.cohort === "top" ? "text-emerald-800" : "opacity-60"}`}>{publicMode ? (row.cohort === "top" ? "Most engaging" : "Least engaging") : row.cohort === "top" ? "Best seller" : "Weaker video"}</p>
+          <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${row.cohort === "top" ? "text-emerald-800" : "opacity-60"}`}>{row.competitor_id ? "Competitor video" : publicMode ? (row.cohort === "top" ? "Most engaging" : "Least engaging") : row.cohort === "top" ? "Best seller" : "Weaker video"}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">{row.creator ? `@${row.creator}` : "Unknown creator"}</h1>
           {row.caption && <p className="mt-1 max-w-3xl text-sm opacity-70">{row.caption}</p>}
           <p className="mt-2 text-sm tabular-nums">

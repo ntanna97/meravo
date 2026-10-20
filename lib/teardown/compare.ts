@@ -5,7 +5,16 @@ import { THEMES, type Attr, type ThemeKey, type ThemeResult, fmtSec } from "./sc
 export type VideoSales = { video_ref: string; tiktok_id: string | null; creator: string | null; caption: string | null; views: number; gmv_usd: number };
 export type Cohort = "top" | "weak";
 
-export const SELECT = { top: 15, weak: 5, minViews: 1000, refreshDays: 30, minSalesVideos: 5 } as const;
+export const SELECT = { top: 15, weak: 5, minViews: 1000, refreshDays: 30, minSalesVideos: 5, competitorTop: 8 } as const;
+
+/** Competitor runs: their best videos ("top") against the brand's own best ("weak" slot), so findings read
+ *  "what their winners do that yours don't". */
+export function competitorCohorts(theirs: string[], ours: string[]): Map<string, Cohort> {
+  const m = new Map<string, Cohort>();
+  for (const r of ours) m.set(r, "weak");
+  for (const r of theirs) m.set(r, "top");
+  return m;
+}
 
 /** What a run ranks videos by: real sales (TikTok Shop export) or, without one, public reach + engagement. */
 export type Basis = "sales" | "engagement";
@@ -32,7 +41,7 @@ const per1k = (v: VideoSales) => (v.views > 0 ? (v.gmv_usd / v.views) * 1000 : 0
 
 /** Splits the brand's videos into best sellers (highest sales) and weaker ones
  *  (lowest sales per 1,000 views among videos that still got real reach). */
-export function cohorts(videos: VideoSales[], top = SELECT.top, weak = SELECT.weak): Map<string, Cohort> {
+export function cohorts(videos: VideoSales[], top: number = SELECT.top, weak: number = SELECT.weak): Map<string, Cohort> {
   const pool = videos.filter((v) => v.tiktok_id && v.views >= SELECT.minViews);
   const out = new Map<string, Cohort>();
   // With a small pool, keep about a third back as the weaker group so there's always something to compare.
@@ -50,8 +59,8 @@ export function cohorts(videos: VideoSales[], top = SELECT.top, weak = SELECT.we
 }
 
 /** Which videos to break down now: the current cohorts, minus ones already broken down recently. */
-export function pickVideos(videos: VideoSales[], recentlyDone: Set<string>, limit = SELECT.top + SELECT.weak) {
-  const c = cohorts(videos);
+export function pickVideos(videos: VideoSales[], recentlyDone: Set<string>, limit = SELECT.top + SELECT.weak, top: number = SELECT.top, weak: number = SELECT.weak) {
+  const c = cohorts(videos, top, weak);
   return videos
     .filter((v) => c.has(v.video_ref) && !recentlyDone.has(v.video_ref))
     .sort((a, b) => (c.get(a.video_ref) === c.get(b.video_ref) ? b.gmv_usd - a.gmv_usd : c.get(a.video_ref) === "top" ? -1 : 1))
