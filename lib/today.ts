@@ -9,7 +9,9 @@ export type Facts = {
   today: string; // YYYY-MM-DD
   ideas: { id: string; product_id: string; product: string; title: string; guard: "ok" | "flagged" | "blocked"; created_at: string; decision: "approve" | "reject" | null; hasTest: boolean; hasShortlist: boolean; source?: string }[];
   tests: { id: string; code: string; title: string; status: string; start_date: string | null; days: number; uploads: number; latestVerdict: string | null; latestReadoutId: string | null; decidedReadoutIds: string[]; created_at: string }[];
-  creators: { creator_id: string; product_id: string; handle: string; product: string; stage: string | null; stage_at: string | null; hasApproval: boolean; shortlist_id: string | null }[];
+  creators: { creator_id: string; product_id: string; handle: string; product: string; stage: string | null; stage_at: string | null; hasApproval: boolean; shortlist_id: string | null;
+    /** Posted-video check: whether a link was added, and the newest check (any post) for this creator × product. */
+    hasPost?: boolean; latestCheck?: { status: string; verdict: string | null; at: string } }[];
   reviewQueue: number | null; // null = not a reviewer
   missingCostProducts: { id: string; name: string; units: number }[];
   unmatchedSalesNames: number;
@@ -92,6 +94,15 @@ export function buildFeed(f: Facts): FeedItem[] {
       items.push({ key: `cr-sample-${c.creator_id}-${c.product_id}`, priority: 2, group: "do", title: `Send a sample to @${c.handle}`, detail: `${c.product} · they accepted`, href, cta: "Open" });
     else if (stage === "sample_sent" && c.stage_at && c.stage_at.slice(0, 10) <= addDays(f.today, -14))
       items.push({ key: `cr-posted-${c.creator_id}-${c.product_id}`, priority: 3, group: "do", title: `Check whether @${c.handle} has posted`, detail: `${c.product} · sample sent over 2 weeks ago`, href, cta: "Open" });
+    else if (stage === "posted" && !c.hasPost)
+      items.push({ key: `cr-link-${c.creator_id}-${c.product_id}`, priority: 2, group: "do", title: `Paste @${c.handle}'s video link to check it`, detail: `${c.product} · checks wording and the #ad label`, href, cta: "Open" });
+    const v = c.latestCheck?.status === "completed" ? c.latestCheck.verdict : null;
+    if (v === "take_down" || v === "fix")
+      items.push({
+        key: `cr-check-${c.creator_id}-${c.product_id}`, priority: 1, group: "fix",
+        title: v === "take_down" ? `Ask @${c.handle} to take their video down and re-post` : `Ask @${c.handle} to fix their video`,
+        detail: `${c.product} · the post check found a problem`, href, cta: "See what", at: c.latestCheck!.at,
+      });
   }
 
   if (f.weekly?.hasProducts) {

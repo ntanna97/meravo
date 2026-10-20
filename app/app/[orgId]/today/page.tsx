@@ -411,6 +411,21 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
     });
   }
 
+  // Posted-video checks: newest check per creator × product.
+  const [{ data: postRows }, { data: checkRows }] = await Promise.all([
+    supabase.from("creator_posts").select("id, creator_id, product_id").eq("org_id", orgId).limit(1000),
+    supabase.from("post_checks").select("post_id, status, verdict, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(1000),
+  ]);
+  const postOf = new Map((postRows ?? []).map((p) => [p.id as string, `${p.creator_id}|${p.product_id}`]));
+  for (const p of postRows ?? []) {
+    const c = creatorMap.get(`${p.creator_id}|${p.product_id}`);
+    if (c) c.hasPost = true;
+  }
+  for (const ch of checkRows ?? []) {
+    const c = creatorMap.get(postOf.get(ch.post_id) ?? "");
+    if (c && c.latestCheck === undefined) c.latestCheck = { status: ch.status, verdict: ch.verdict, at: ch.created_at };
+  }
+
   const [{ data: weeklyRuns }, { data: videoUploads }] = await Promise.all([
     supabase.from("hypothesis_runs").select("id").eq("org_id", orgId).eq("kind", "weekly_brief").eq("week_of", weekOf(new Date())).limit(1),
     supabase.from("commerce_uploads").select("created_at").eq("org_id", orgId).eq("kind", "shop_videos").eq("status", "completed").order("created_at", { ascending: false }).limit(1),

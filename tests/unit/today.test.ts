@@ -78,3 +78,13 @@ assert.equal(buildFeed({...empty,tiktok:{...tiktok,needsAttention:true}})[0].key
 assert.equal(buildFeed({...empty,tiktok:{...tiktok,canManage:false}}).length,0);
 assert.equal(buildFeed({...empty,tiktok:{...tiktok,available:false}}).length,0);
 assert.equal(buildFeed({...empty,tiktok:{...tiktok,missing:0}}).length,0);
+
+// Posted-video checks.
+const cr = { creator_id: "c9", product_id: "p1", handle: "glow", product: "Dew", stage: "posted", stage_at: "2026-11-19", hasApproval: true, shortlist_id: "s1" };
+assert.ok(buildFeed({ ...empty, creators: [cr] }).some((i) => i.key === "cr-link-c9-p1"));
+assert.ok(!buildFeed({ ...empty, creators: [{ ...cr, hasPost: true }] }).length);
+const bad = buildFeed({ ...empty, creators: [{ ...cr, hasPost: true, latestCheck: { status: "completed", verdict: "take_down", at: "2026-11-20" } }] });
+assert.equal(bad[0].key, "cr-check-c9-p1");
+assert.equal(bad[0].priority, 1);
+assert.ok(!buildFeed({ ...empty, creators: [{ ...cr, hasPost: true, latestCheck: { status: "completed", verdict: "pass", at: "2026-11-20" } }] }).length);
+console.log("ALL POST CHECK FEED TESTS PASSED");
