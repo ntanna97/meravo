@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/identity";
 import { BrandTabs } from "@/components/brand-tabs";
 import { buildFeed, type Facts, type FeedItem } from "@/lib/today";
+import { weekOf } from "@/lib/briefs/briefs";
 
 export const metadata = { title: "Today · Meravo" };
 
@@ -49,7 +50,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
       .maybeSingle(),
     supabase
       .from("creative_hypotheses")
-      .select("id, product_id, title, guard_status, created_at, products(name)")
+      .select("id, product_id, title, guard_status, created_at, source, products(name)")
       .eq("org_id", orgId)
       .order("created_at", { ascending: false })
       .limit(200),
@@ -375,8 +376,18 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
     latestListing.set(d.product_id, { draft_id: d.id, product_id: d.product_id, product: prod?.name ?? "a product", status: d.status, guard: d.guard_status, approved: approvedDrafts.has(d.id), created_at: d.created_at });
   }
 
+  const [{ data: weeklyRuns }, { data: videoUploads }] = await Promise.all([
+    supabase.from("hypothesis_runs").select("id").eq("org_id", orgId).eq("kind", "weekly_brief").eq("week_of", weekOf(new Date())).limit(1),
+    supabase.from("commerce_uploads").select("created_at").eq("org_id", orgId).eq("kind", "shop_videos").eq("status", "completed").order("created_at", { ascending: false }).limit(1),
+  ]);
+
   const feed = buildFeed({
     listings: [...latestListing.values()],
+    weekly: {
+      hasProducts: (productCount ?? 0) > 0,
+      briefsThisWeek: (weeklyRuns ?? []).length > 0,
+      lastVideoUpload: videoUploads?.[0]?.created_at ?? null,
+    },
     orgId,
     today,
     ideas: (ideas ?? []).map((i) => ({
@@ -389,6 +400,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
       decision: latestDecision.get(i.id) ?? null,
       hasTest: testedIdeas.has(i.id),
       hasShortlist: shortlistedIdeas.has(i.id),
+      source: i.source,
     })),
     tests: (tests ?? []).map((t) => {
       const r = latestReadout.get(t.id);

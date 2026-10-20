@@ -25,6 +25,7 @@ const groups = [
   {
     label: "Grow",
     links: [
+      ["briefs", "Weekly briefs"],
       ["creators", "Creators"],
       ["tests", "Experiments"],
     ],

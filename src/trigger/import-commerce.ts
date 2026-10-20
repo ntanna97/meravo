@@ -1,10 +1,12 @@
 import { logger, task } from "@trigger.dev/sdk";
 import { withOrg } from "../../lib/db/worker";
 import { matchProduct, validAdDays, validOrderLines } from "../../lib/commerce/imports";
+import { validShopVideos } from "../../lib/briefs/videos";
+import { labelShopVideos } from "./label-shop-videos";
 
 type Payload = { uploadId: string; orgId: string };
 
-// Saves one TikTok Shop orders export or TikTok Ads spend export for the economics dashboard.
+// Saves one TikTok Shop orders export, TikTok Ads spend export or TikTok Shop video performance export.
 // Runs as the one-brand kitchen key; all-or-nothing in one transaction. No AI, no spend.
 export const importCommerce = task({
   id: "import-commerce",
@@ -13,7 +15,7 @@ export const importCommerce = task({
   retry: { maxAttempts: 2 },
   run: async ({ uploadId, orgId }: Payload, { ctx }) => {
     try {
-      return await withOrg(orgId, async (tx) => {
+      const result = await withOrg(orgId, async (tx) => {
         const [up] = await tx`select id, kind, status, rows from public.commerce_uploads where id = ${uploadId} for update`;
         if (!up) throw new Error("Upload not found for this brand");
         if (up.status === "completed") return { alreadyDone: true };
@@ -42,6 +44,25 @@ export const importCommerce = task({
               "quantity", "net_sales_usd", "refund_usd")} on conflict do nothing`;
           }
           saved = rows.length;
+        } else if (up.kind === "shop_videos") {
+          const vids = validShopVideos(up.rows);
+          if (!vids.length) throw new Error("No usable video rows in this upload.");
+          const products = (await tx`select id, name from public.products`) as unknown as { id: string; name: string }[];
+          const rows = vids.map((v) => {
+            if (v.posted_on) span(v.posted_on);
+            return {
+              org_id: orgId, upload_id: uploadId, video_ref: v.video_ref, tiktok_id: v.tiktok_id ?? null, creator: v.creator ?? null,
+              posted_on: v.posted_on ?? null, caption: v.caption ?? null, product_name: v.product_name ?? null,
+              product_id: v.product_name ? matchProduct(v.product_name, products) : null,
+              views: v.views, gmv_usd: v.gmv, orders: v.orders ?? null,
+            };
+          });
+          for (let i = 0; i < rows.length; i += 500) {
+            await tx`insert into public.shop_videos ${tx(rows.slice(i, i + 500),
+              "org_id", "upload_id", "video_ref", "tiktok_id", "creator", "posted_on", "caption", "product_name", "product_id",
+              "views", "gmv_usd", "orders")} on conflict do nothing`;
+          }
+          saved = rows.length;
         } else {
           const days = validAdDays(up.rows);
           if (!days.length) throw new Error("No usable ad rows in this upload.");
@@ -64,8 +85,13 @@ export const importCommerce = task({
           set status = 'completed', saved_rows = ${saved}, period_start = ${start}, period_end = ${end}, completed_at = now()
           where id = ${uploadId}`;
         logger.log("Commerce upload saved", { kind: up.kind, saved });
-        return { saved };
+        return { saved, kind: up.kind as string };
       });
+      // Video exports: label the new videos next (separate job, so a labelling hiccup never loses the upload).
+      if ("kind" in result && result.kind === "shop_videos") {
+        await labelShopVideos.trigger({ orgId }, { concurrencyKey: orgId, idempotencyKey: `label-videos-${uploadId}`, tags: [`org_${orgId}`] });
+      }
+      return result;
     } catch (err) {
       const message = (err instanceof Error ? err.message : "Unknown error").slice(0, 500);
       await withOrg(orgId, (tx) => tx`

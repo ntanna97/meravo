@@ -14,6 +14,9 @@ import {
   type PatternIn,
   type TestResultIn,
 } from "../../lib/content/hypotheses";
+import { buildSalesBlock, guardBrief, WEEKLY_BRIEF_SYSTEM, WeeklyBriefBatchSchema, type SalesPattern, type TopSeller } from "../../lib/briefs/briefs";
+
+const SALES_DIMENSIONS = ["hook_type", "format", "demo_style", "cta", "creator_type", "tone"] as const;
 
 type Payload = { hypothesisRunId: string; orgId: string };
 
@@ -29,7 +32,7 @@ export const generateHypotheses = task({
     // 1. Claim the job and gather the evidence (one transaction, as this brand only).
     const input = await withOrg(orgId, async (tx) => {
       const [run] = await tx`
-        select id, product_id, status from public.hypothesis_runs where id = ${hypothesisRunId} for update`;
+        select id, product_id, status, kind from public.hypothesis_runs where id = ${hypothesisRunId} for update`;
       if (!run) throw new Error("Request not found for this brand");
       if (run.status !== "pending") return null;
       await tx`update public.hypothesis_runs set status = 'running', run_id = ${ctx.run.id} where id = ${hypothesisRunId}`;
@@ -84,7 +87,27 @@ export const generateHypotheses = task({
         where e.product_id = ${run.product_id}
         order by r.created_at desc
         limit 10`;
-      return { product, claims, brand, patterns, examples, feedback, tests };
+      // Weekly briefs: what actually SOLD (sales per 1,000 views) for this product, or brand-wide if it has too little.
+      let sales: { overall: number | null; totalViews: number; totalGmv: number; patterns: SalesPattern[]; topSellers: TopSeller[] } | null = null;
+      if (run.kind === "weekly_brief") {
+        const [own] = await tx`select count(*)::int as n from public.shop_videos_latest(${orgId}::uuid, ${run.product_id}::uuid) where views > 0`;
+        const scope = own.n >= 10 ? run.product_id : null;
+        const [tot] = await tx`
+          select coalesce(sum(views), 0)::float8 as views, coalesce(sum(gmv_usd), 0)::float8 as gmv
+          from public.shop_videos_latest(${orgId}::uuid, ${scope}::uuid) where views > 0`;
+        const sp: SalesPattern[] = [];
+        for (const dim of SALES_DIMENSIONS) {
+          const rows = await tx`select * from public.sales_patterns(${orgId}::uuid, ${dim}, ${scope}::uuid)`;
+          for (const r of rows.slice(0, 5))
+            sp.push({ dimension: dim, value: r.value, videos: r.videos, views: Number(r.views), gmv: Number(r.gmv), gmv_per_1k: r.gmv_per_1k === null ? null : Number(r.gmv_per_1k), lift: r.lift === null ? null : Number(r.lift) });
+        }
+        const top = await tx`select * from public.top_sellers(${orgId}::uuid, ${scope}::uuid, 10)`;
+        sales = {
+          overall: tot.views > 0 ? (tot.gmv / tot.views) * 1000 : null, totalViews: tot.views, totalGmv: tot.gmv, patterns: sp,
+          topSellers: top.map((t) => ({ ref: t.video_ref, creator: t.creator, caption: t.caption, views: Number(t.views), gmv: Number(t.gmv_usd), gmv_per_1k: t.gmv_per_1k === null ? null : Number(t.gmv_per_1k), hook_type: t.hook_type, format: t.format, demo_style: t.demo_style })),
+        };
+      }
+      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales };
     });
     if (!input) return { skipped: "already handled" };
 
@@ -116,22 +139,37 @@ export const generateHypotheses = task({
         tests: input.tests as unknown as TestResultIn[],
       });
 
-      const ai = await callStructured({
-        orgId,
-        feature: "creative_hypotheses",
-        model: "claude-sonnet-5-5",
-        system: HYPOTHESIS_SYSTEM,
-        user,
-        schema: HypothesisBatchSchema,
-        toolName: "propose_hypotheses",
-        toolDescription: "Propose 2-4 prioritized, falsifiable creative hypotheses for this product.",
-        maxTokens: 4000,
-        runId: ctx.run.id,
-      });
+      const weekly = input.kind === "weekly_brief" && input.sales !== null;
+      const ai = weekly
+        ? await callStructured({
+            orgId,
+            feature: "weekly_briefs",
+            model: "claude-sonnet-5-5",
+            system: WEEKLY_BRIEF_SYSTEM,
+            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}`,
+            schema: WeeklyBriefBatchSchema,
+            toolName: "write_weekly_briefs",
+            toolDescription: "Write 3 ready-to-film weekly briefs, best first, grounded in what sold.",
+            maxTokens: 6000,
+            runId: ctx.run.id,
+          })
+        : await callStructured({
+            orgId,
+            feature: "creative_hypotheses",
+            model: "claude-sonnet-5-5",
+            system: HYPOTHESIS_SYSTEM,
+            user,
+            schema: HypothesisBatchSchema,
+            toolName: "propose_hypotheses",
+            toolDescription: "Propose 2-4 prioritized, falsifiable creative hypotheses for this product.",
+            maxTokens: 4000,
+            runId: ctx.run.id,
+          });
 
       // 2. Guard each idea, map its references to real ids, save everything.
       const rows = ai.data.hypotheses.map((h, i) => {
-        const g = guardHypothesis(h, { claims, banned, patternCount: patterns.length, exampleCount: examples.length });
+        const gctx = { claims, banned, patternCount: patterns.length, exampleCount: examples.length };
+        const g = "brief" in h && h.brief ? guardBrief(h as Parameters<typeof guardBrief>[0], gctx) : guardHypothesis(h, gctx);
         return {
           rank: i + 1,
           h,
@@ -148,19 +186,20 @@ export const generateHypotheses = task({
             insert into public.creative_hypotheses (
               org_id, product_id, hypothesis_run_id, rank, title, hypothesis, hook_type, format, demo_style, cta,
               control, primary_metric, example_hook_line, creative_outline, rationale, confidence, uncertainty, risks,
-              claim_ids, evidence_patterns, evidence_video_ids, guard_status, guard_findings)
+              claim_ids, evidence_patterns, evidence_video_ids, guard_status, guard_findings, source, brief)
             values (
               ${orgId}, ${run.product_id}, ${hypothesisRunId}, ${r.rank}, ${r.h.title}, ${r.h.hypothesis},
               ${r.h.treatment.hook_type}, ${r.h.treatment.format}, ${r.h.treatment.demo_style}, ${r.h.treatment.cta},
               ${r.h.control}, ${r.h.primary_metric}, ${r.h.example_hook_line}, ${r.h.creative_outline}, ${r.h.rationale},
               ${Math.round(r.h.confidence * 100) / 100}, ${r.h.uncertainty}, ${r.h.risks}::text[],
               ${r.g.claimIds}::uuid[], ${tx.json(r.evidence_patterns as never)}, ${r.evidence_video_ids}::uuid[],
-              ${r.g.status}, ${tx.json(r.g.findings as never)})`;
+              ${r.g.status}, ${tx.json(r.g.findings as never)}, ${weekly ? "weekly_brief" : "ideas"},
+              ${"brief" in r.h && r.h.brief ? tx.json({ ...(r.h.brief as object), sales_evidence: { overall_gmv_per_1k: input.sales?.overall ?? null, top: input.sales?.topSellers.slice(0, 3) ?? [] } } as never) : null})`;
         }
         await tx`
           update public.hypothesis_runs
           set status = 'completed', summary = ${ai.data.summary.slice(0, 1000)}, model = ${ai.model}, cost_usd = ${ai.costUsd},
-              evidence = ${tx.json({ patterns, example_video_ids: examples.map((e) => e.id) } as never)}, completed_at = now()
+              evidence = ${tx.json({ patterns, example_video_ids: examples.map((e) => e.id), sales: input.sales } as never)}, completed_at = now()
           where id = ${hypothesisRunId}`;
       });
       logger.log("Hypotheses written", { count: rows.length, blocked: rows.filter((r) => r.g.status === "blocked").length, cost: ai.costUsd });

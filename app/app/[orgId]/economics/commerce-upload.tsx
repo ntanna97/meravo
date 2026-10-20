@@ -8,20 +8,28 @@ import {
   AD_FIELDS, MAX_COMMERCE_FILE_BYTES, MAX_COMMERCE_ROWS, ORDER_FIELDS, guessColumns, normalizeAds, normalizeOrders,
   type ColumnMap, type Kind,
 } from "@/lib/commerce/imports";
+import { VIDEO_FIELDS, guessVideoColumns, normalizeVideos } from "@/lib/briefs/videos";
+
+type UploadKind = Kind | "shop_videos";
+const KIND_LABEL: Record<UploadKind, string> = {
+  shop_orders: "TikTok Shop orders",
+  ad_spend: "TikTok Ads spend",
+  shop_videos: "TikTok Shop video performance",
+};
 import { buttonClass, inputClass } from "@/lib/ui";
 import { startCommerceImport } from "./actions";
 
 type Parsed = { file: File; headers: string[]; records: Record<string, string>[] };
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 
-export function CommerceUpload({ orgId }: { orgId: string }) {
+export function CommerceUpload({ orgId, kinds = ["shop_orders", "ad_spend"] }: { orgId: string; kinds?: UploadKind[] }) {
   const router = useRouter();
-  const [kind, setKind] = useState<Kind>("shop_orders");
+  const [kind, setKind] = useState<UploadKind>(kinds[0]);
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [map, setMap] = useState<ColumnMap>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fields = kind === "shop_orders" ? ORDER_FIELDS : AD_FIELDS;
+  const fields: readonly { key: string; label: string; required: boolean }[] = kind === "shop_orders" ? ORDER_FIELDS : kind === "shop_videos" ? VIDEO_FIELDS : AD_FIELDS;
 
   function onFile(file: File | undefined) {
     setError(null);
@@ -36,7 +44,7 @@ export function CommerceUpload({ orgId }: { orgId: string }) {
         if (!headers.length || !res.data.length) return setError("We couldn't find any rows. Is the first line a header row?");
         if (res.data.length > MAX_COMMERCE_ROWS) return setError(`That file has ${res.data.length} rows. The limit is ${MAX_COMMERCE_ROWS}. Export a shorter date range.`);
         setParsed({ file, headers, records: res.data });
-        setMap(guessColumns(headers, kind));
+        setMap(kind === "shop_videos" ? (guessVideoColumns(headers) as ColumnMap) : guessColumns(headers, kind));
       },
       error: () => setError("We couldn't read that file. Is it a CSV?"),
     });
@@ -52,6 +60,17 @@ export function CommerceUpload({ orgId }: { orgId: string }) {
         rows: o.lines as unknown[], skipped: o.skipped,
         summary: `${new Set(o.lines.map((l) => l.order_ref)).size} orders · ${live.reduce((s, l) => s + l.quantity, 0)} units · ${money(live.reduce((s, l) => s + l.net_sales, 0))} sales (cancelled orders left out)`,
         range: o.lines.length ? `${o.lines.reduce((a, l) => (l.order_date < a ? l.order_date : a), "9999")} to ${o.lines.reduce((a, l) => (l.order_date > a ? l.order_date : a), "0000")}` : "",
+      };
+    }
+    if (kind === "shop_videos") {
+      const v = normalizeVideos(parsed.records, map);
+      const views = v.videos.reduce((s, x) => s + x.views, 0);
+      const gmv = v.videos.reduce((s, x) => s + x.gmv, 0);
+      const days = v.videos.map((x) => x.posted_on).filter((d): d is string => !!d).sort();
+      return {
+        rows: v.videos as unknown[], skipped: v.skipped,
+        summary: `${v.videos.length} videos · ${views.toLocaleString("en-US")} views · ${money(gmv)} sales${views ? ` · ${money((gmv / views) * 1000)} per 1,000 views` : ""}`,
+        range: days.length ? `posted ${days[0]} to ${days[days.length - 1]}` : "",
       };
     }
     const a = normalizeAds(parsed.records, map);
@@ -96,19 +115,21 @@ export function CommerceUpload({ orgId }: { orgId: string }) {
   return (
     <div className="space-y-4 text-sm">
       <div className="flex flex-wrap gap-2">
-        {(["shop_orders", "ad_spend"] as const).map((k) => (
+        {kinds.map((k) => (
           <button key={k} type="button" onClick={() => { setKind(k); setParsed(null); setError(null); }}
             className={`rounded-lg border px-3 py-2 ${kind === k ? "border-current font-semibold" : "border-current/20 opacity-70"}`}>
-            {k === "shop_orders" ? "TikTok Shop orders" : "TikTok Ads spend"}
+            {KIND_LABEL[k]}
           </button>
         ))}
       </div>
       <p className="opacity-70">
         {kind === "shop_orders"
           ? "Seller Center → Orders → Export (CSV). Only the order number, date, status, product, quantity and money columns are read. Shoppers' names, phones and addresses never leave your browser, and the file itself isn't stored."
-          : "Ads Manager → Campaigns → pick a date range → break down by day → Export (CSV)."}
+          : kind === "shop_videos"
+            ? "Seller Center → Analytics → video performance (your own and affiliate videos) → Export (CSV). Each row is a video with its views, orders and sales. Export the last 30–90 days."
+            : "Ads Manager → Campaigns → pick a date range → break down by day → Export (CSV)."}
       </p>
-      <input aria-label="Orders or ad spend CSV file" type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])}
+      <input aria-label="CSV export file" type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])}
         className="block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-foreground file:px-4 file:py-2 file:text-background" />
 
       {parsed && (
