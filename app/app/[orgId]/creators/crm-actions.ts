@@ -6,6 +6,8 @@ import type { ActionResult } from "@/components/action-form";
 import { tasks } from "@trigger.dev/sdk";
 import type { draftOutreach } from "@/src/trigger/draft-outreach";
 import type { triageReply } from "@/src/trigger/triage-reply";
+import type { writeFollowUp } from "@/src/trigger/write-follow-up";
+import { KINDS, type FollowUpKind } from "@/lib/creators/followups";
 import { guardOutreach } from "@/lib/creators/outreach";
 import type { ClaimIn } from "@/lib/content/hypotheses";
 
@@ -367,4 +369,78 @@ export async function bulkSampleUpdate(orgId: string, _p: ActionResult, f: FormD
     if (error) refused++; else { applied++; s.status = r.status; }
   }
   redirect(`/app/${orgId}/creators/samples?applied=${applied}&unchanged=${unchanged}&unknown=${unknown}&refused=${refused}&bad=${errors.length}`);
+}
+
+// ---------------------------------------------------------------------------
+// Follow-ups (step 35)
+// ---------------------------------------------------------------------------
+
+const safeBack = (orgId: string, back: string) => (back.startsWith(`/app/${orgId}/creators`) ? back : `/app/${orgId}/creators`);
+
+/** Asks the kitchen to word the suggested follow-up for one event. */
+export async function requestFollowUp(
+  orgId: string, creatorId: string, productId: string, campaignId: string | null, kind: FollowUpKind, triggerKey: string, why: string, back: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _p: ActionResult, _f: FormData,
+): Promise<ActionResult> {
+  if (![orgId, creatorId, productId].every((x) => UUID.test(x)) || (campaignId !== null && !UUID.test(campaignId)) || !(kind in KINDS)) return { error: "Unknown follow-up." };
+  if (!process.env.TRIGGER_SECRET_KEY) return { error: "The kitchen isn't connected on this copy of the site (previews can't run it). Use meravo.vercel.app." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("follow_up_drafts").insert({
+    org_id: orgId, creator_id: creatorId, product_id: productId, campaign_id: campaignId, kind, trigger_key: triggerKey.slice(0, 200), why: why.slice(0, 300),
+  }).select("id").single();
+  if (error || !data) {
+    if (error?.code === "23505") return { error: "A follow-up for this event was already written." };
+    if (error?.code === "P0D01") return { error: "This is the demo brand, so the AI writer is switched off." };
+    if (error?.code === "23514") return { error: error.message };
+    return { error: "Couldn't start. Please try again." };
+  }
+  try {
+    await tasks.trigger<typeof writeFollowUp>("write-follow-up", { draftId: data.id, orgId },
+      { concurrencyKey: orgId, idempotencyKey: `follow-up-${data.id}`, tags: [`org_${orgId}`] });
+  } catch {
+    return { error: "Couldn't hand this to the kitchen. Please try again." };
+  }
+  redirect(safeBack(orgId, back));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function dismissFollowUp(orgId: string, draftId: string, back: string, _p: ActionResult, _f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(draftId)) return { error: "Unknown follow-up." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("follow_up_drafts").update({ dismissed_at: new Date().toISOString() }).eq("id", draftId).eq("org_id", orgId);
+  if (error) return { error: "Couldn't dismiss. Please try again." };
+  redirect(safeBack(orgId, back));
+}
+
+/** Approves the (edited) follow-up, unless the creator has written since (their reply cancels it). */
+export async function approveFollowUp(orgId: string, draftId: string, back: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(draftId)) return { error: "Unknown follow-up." };
+  const message = String(f.get("message") ?? "").trim();
+  if (!message || message.length > 4000) return { error: "Write the message (up to 4,000 characters)." };
+  const supabase = await createClient();
+  const { data: d } = await supabase.from("follow_up_drafts").select("creator_id, product_id, campaign_id, created_at, dismissed_at").eq("id", draftId).eq("org_id", orgId).maybeSingle();
+  if (!d || d.dismissed_at) return { error: "This follow-up was dismissed." };
+  const [{ data: newer }, { data: rel }, { data: camp }, { data: claims }, { data: brand }] = await Promise.all([
+    supabase.from("creator_messages").select("id").eq("creator_id", d.creator_id).eq("product_id", d.product_id).eq("direction", "in").gt("sent_at", d.created_at).limit(1),
+    supabase.from("creator_relationships").select("status").eq("creator_id", d.creator_id).maybeSingle(),
+    d.campaign_id ? supabase.from("affiliate_campaigns").select("hypothesis_id, commission_pct, max_commission_pct, flat_fee_usd, max_flat_fee_usd").eq("id", d.campaign_id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("product_claims").select("id, claim_text, status, source_type").eq("product_id", d.product_id),
+    supabase.from("brand_profiles").select("banned_phrases").eq("org_id", orgId).maybeSingle(),
+  ]);
+  if ((newer ?? []).length) return { error: "They've written since this was suggested, so it's cancelled. Answer them in the inbox instead." };
+  if (rel?.status === "do_not_contact") return { error: "This creator is on your do-not-contact list." };
+  const n = (x: unknown) => (x === null || x === undefined ? null : Number(x));
+  const g = guardOutreach(message, {
+    terms: { commission_pct: n(camp?.commission_pct), max_commission_pct: n(camp?.max_commission_pct), flat_fee_usd: n(camp?.flat_fee_usd), max_flat_fee_usd: n(camp?.max_flat_fee_usd) },
+    claims: ((claims ?? []) as Omit<ClaimIn, "has_source">[]).map((c) => ({ ...c, has_source: true })), banned: brand?.banned_phrases ?? [],
+  });
+  const block = g.findings.find((x) => x.level === "block");
+  if (block) return { error: `Not approved: ${block.message}` };
+  const { error } = await supabase.from("creator_outreach_approvals").insert({
+    org_id: orgId, creator_id: d.creator_id, product_id: d.product_id, hypothesis_id: camp?.hypothesis_id ?? null, campaign_id: d.campaign_id,
+    message, brief: "Follow-up in an ongoing conversation.",
+  });
+  if (error) return { error: "Couldn't save the approval. Please try again." };
+  redirect(safeBack(orgId, back));
 }

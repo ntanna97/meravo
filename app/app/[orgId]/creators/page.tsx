@@ -10,6 +10,7 @@ import { inputClass } from "@/lib/ui";
 import { STAGES, type Stage } from "@/lib/creators/match";
 import { attention, FUNNEL, funnel, headline, latest, type AttentionItem, type PairEvent } from "@/lib/creators/crm";
 import { createCampaign } from "./crm-actions";
+import { loadFollowUps } from "./follow-up-data";
 
 export const metadata = { title: "Creator partnerships · Meravo" };
 
@@ -38,6 +39,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
     supabase.from("sample_requests").select("creator_id, product_id, status").eq("org_id", orgId).limit(3000),
   ]);
   if (!org.data) notFound();
+  const followUps = (await loadFollowUps(supabase, orgId)).filter((r) => r.suggestion && !r.drafts.some((d) => d.trigger_key === r.suggestion!.trigger_key)).length;
 
   const ev = (events.data ?? []) as PairEvent[];
   const pairOfPost = new Map((posts.data ?? []).map((p) => [p.id as string, `${p.creator_id}|${p.product_id}`]));
@@ -82,6 +84,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
       <p className="mt-3 flex flex-wrap gap-2 text-sm">
         <Link href={`/app/${orgId}/creators/inbox`} className="secondary-button">Creator inbox</Link>
         <Link href={`/app/${orgId}/creators/samples`} className="secondary-button">Samples</Link>
+        <Link href={`/app/${orgId}/creators/follow-ups`} className="secondary-button">Follow-ups</Link>
       </p>
 
       <div className="metric-grid mt-6" aria-label="Creator partnerships at a glance">
@@ -124,7 +127,10 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
 
         <section aria-labelledby="attention-h">
           <h2 id="attention-h" className="text-lg font-semibold">Requires attention</h2>
-          {items.length === 0 ? (
+          {followUps > 0 && (
+            <p className="mt-2 text-sm"><Link className="font-medium underline" href={`/app/${orgId}/creators/follow-ups`}>{followUps} follow-up{followUps === 1 ? "" : "s"} suggested</Link> <span className="opacity-80">· from real events like deliveries and new posts</span></p>
+          )}
+          {items.length === 0 && followUps === 0 ? (
             <p className="mt-3 text-sm opacity-80">Nothing waiting on you.</p>
           ) : (
             <ul className="mt-3 divide-y divide-current/10">
