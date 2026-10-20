@@ -14,6 +14,7 @@ begin
     insert into auth.users (id, email, aud, role) values
       (user_a, 'tenancy-test-a@example.com', 'authenticated', 'authenticated'),
       (user_b, 'tenancy-test-b@example.com', 'authenticated', 'authenticated');
+    update public.account_approvals set status = 'approved' where email like '%@example.com'; -- test users count as approved (rolled back)
 
     -- ---- A: brand, import request, spreadsheet upload ------------------------
     perform set_config('role', 'authenticated', true);
