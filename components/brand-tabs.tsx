@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const labels = {
   today: "Overview",
+  connections: "Brand connections",
   products: "Product intelligence",
   brand: "Brand foundation",
   library: "Creative intelligence",

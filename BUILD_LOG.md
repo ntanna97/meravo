@@ -28,6 +28,9 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **Vault:** the locked safe where each brand’s TikTok access keys are encrypted.
+- **Callback:** the return door TikTok uses after a brand approves access.
+
 - **Repo (repository):** the folder that holds all our code, with its full history saved on GitHub.
 - **Branch:** a copy of the recipe book where we try a new dish without messing up the real menu.
 - **Pull request (PR):** asking "can we add this new dish to the real menu?" Vercel makes a **preview link** so you can taste it first.
@@ -85,6 +88,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-20 — One front door for TikTok
+**What we did:** Added a Connections page with one button to begin the TikTok approvals. It covers Shop, Ads, the brand’s own account, and seller affiliate access. Each area shows its own result.
+**Why:** Clients should not have to find four different places or share their passwords with us.
+**It's like…:** one front desk that walks you to three locked rooms; one room holds two of your tools.
+**How Neil can check it worked:** Open Meravo, choose a brand, and choose Connections in the sidebar. The page explains which TikTok setup is still needed.
+**Anything scary or important?** The feature stays off until Meravo’s TikTok apps are approved and their keys are added securely. No real TikTok account has been connected in this release. Access keys are encrypted in Vault. This step checks access; it does not import past reports, send messages, publish, or spend money. Builds, offline tests and all 15 database lock-test suites passed. A real TikTok approval still needs checking after setup.
+**Next step:** Finish the TikTok developer approvals and secure settings, then test one real brand before inviting clients.
 
 ### 2026-10-19 — A beauty-magazine look made just for Meravo
 **What we did:** Made a new look with deep berry, soft pink, butter yellow, and warm ivory. Added special lettering, a flower-shaped mark, original beauty artwork, and a Daily Edit that uses each brand's own name and first letter. Gave the welcome page, menus, forms, tables, and phone layouts the same look.

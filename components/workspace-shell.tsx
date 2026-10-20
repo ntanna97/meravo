@@ -13,6 +13,7 @@ const groups = [
       ["today", "Today"],
       ["products", "Products"],
       ["brand", "Brand memory"],
+      ["connections", "Connections"],
     ],
   },
   {

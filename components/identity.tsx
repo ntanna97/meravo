@@ -33,6 +33,14 @@ export function Icon({
   className?: string;
 }) {
   const paths: Record<string, React.ReactNode> = {
+    connections: (
+      <>
+        <path
+          d="m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M16 8l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"
+          transform="translate(0 0) scale(.92)"
+        />
+      </>
+    ),
     today: (
       <>
         <rect x="3" y="3" width="7" height="7" rx="1.5" />

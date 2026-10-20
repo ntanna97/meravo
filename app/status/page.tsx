@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { availableProviders } from "@/lib/tiktok/config";
 import { runs } from "@trigger.dev/sdk";
 import { workerSelfCheck, describeWorkerError } from "@/lib/db/worker";
 
@@ -96,6 +97,7 @@ async function Checks() {
     await checkKitchenKey(),
     await checkAi(),
     await checkApify(),
+    { name: "TikTok client connections", ok: availableProviders().length === 3 && Boolean(process.env.TRIGGER_SECRET_KEY), detail: availableProviders().length === 3 ? "App settings present. Verify each brand in Connections." : "Awaiting approved TikTok apps and secure configuration." },
   ];
   const allOk = checks.every((c) => c.ok);
 

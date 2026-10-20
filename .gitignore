@@ -45,3 +45,6 @@ next-env.d.ts
 
 # trigger.dev
 .trigger
+
+# Supabase CLI scratch state
+/supabase/.temp/
