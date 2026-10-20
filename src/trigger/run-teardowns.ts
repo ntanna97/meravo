@@ -7,7 +7,7 @@ import { callVideoStructured } from "../../lib/ai/video";
 import { monthlyCapUsd } from "../../lib/ai/pricing";
 import { APIFY_ACTOR, collectMonthlyCapUsd } from "../../lib/content/apify";
 import { cleanTeardown, frameTimes, TEARDOWN_PROMPT, TEARDOWN_SYSTEM, TEARDOWN_VERSION, TeardownSchema, THEME_KEYS } from "../../lib/teardown/schema";
-import { cohorts, compare, pickVideos, SELECT, tiktokUrl, type TeardownForCompare, type VideoSales } from "../../lib/teardown/compare";
+import { chooseBasis, cohorts, compare, libraryAsVideos, pickVideos, SELECT, tiktokUrl, type Basis, type LibraryVideo, type TeardownForCompare, type VideoSales } from "../../lib/teardown/compare";
 import { cleanup, cutFrames, download, saveFrame, workDir } from "../../lib/teardown/media";
 
 type Payload = { teardownRunId: string; orgId: string };
@@ -42,20 +42,36 @@ export const runTeardowns = task({
       const videos = (await tx`
         select video_ref, tiktok_id, creator, caption, product_id, views::float8 as views, gmv_usd::float8 as gmv_usd
         from public.shop_videos_latest(${orgId}::uuid, null)`) as unknown as (VideoSales & { product_id: string | null })[];
+      // Public mode source: the brand's Content library (public videos its collections found). Slideshows can't be watched.
+      const library = (await tx`
+        select distinct on (v.id) v.external_id, v.author_handle, v.caption, coalesce(v.views, 0)::float8 as views,
+          (coalesce(v.likes, 0) + coalesce(v.comments, 0) + coalesce(v.shares, 0) + coalesce(v.saves, 0))::float8 as engagements,
+          v.engagement_rate::float8 as engagement_rate
+        from public.content_collection_items i join public.content_videos v on v.id = i.video_id
+        where coalesce(v.is_slideshow, false) = false`) as unknown as LibraryVideo[];
       const recent = await tx`
         select distinct video_ref from public.creative_teardowns
         where status = 'completed' and version = ${TEARDOWN_VERSION} and created_at > now() - make_interval(days => ${SELECT.refreshDays})`;
       const [{ apify }] = await tx`
         select coalesce(sum(cost_usd), 0)::float8 as apify from public.cost_ledger
         where provider = 'apify' and created_at >= date_trunc('month', now())`;
-      return { videos, recent: new Set(recent.map((x) => x.video_ref as string)), apifySpent: Number(apify) };
+      return { videos, library, recent: new Set(recent.map((x) => x.video_ref as string)), apifySpent: Number(apify) };
     });
     if (!claimed) return { skipped: "already handled" };
     if (await isDemoOrg(orgId)) { await fail("blocked", "Teardowns are switched off for the demo brand."); return { blocked: true }; }
 
-    let picks = pickVideos(claimed.videos, claimed.recent);
+    // Rank by sales when the brand has a TikTok Shop export; otherwise by public reach + engagement.
+    const libraryVideos = libraryAsVideos(claimed.library);
+    const basis: Basis | null = chooseBasis(claimed.videos, libraryVideos);
+    if (!basis) {
+      await fail("blocked", "Not enough videos yet. Upload your TikTok Shop video export (Weekly briefs), or collect public videos in the Content library first.");
+      return { blocked: true };
+    }
+    const pool: (VideoSales & { product_id?: string | null; engagement_rate?: number | null })[] = basis === "sales" ? claimed.videos : libraryVideos;
+    await withOrg(orgId, (tx) => tx`update public.teardown_runs set basis = ${basis} where id = ${teardownRunId}`);
+    let picks = pickVideos(pool, claimed.recent);
     if (!picks.length) {
-      await finish(orgId, teardownRunId, claimed.videos, 0, 0, 0);
+      await finish(orgId, teardownRunId, pool, 0, 0, 0);
       return { analysed: 0, note: "Nothing new to break down" };
     }
     // Fit the run inside both monthly budgets (AI and data collection).
@@ -104,9 +120,11 @@ export const runTeardowns = task({
       // 3. One video at a time: download → Gemini → frames → save → delete the file.
       for (const p of picks) {
         const [row] = await withOrg(orgId, (tx) => tx`
-          insert into public.creative_teardowns (org_id, run_id, video_ref, tiktok_id, creator, caption, product_id, views, gmv_usd, cohort, version, model)
-          values (${orgId}, ${teardownRunId}, ${p.video_ref}, ${p.tiktok_id}, ${p.creator}, ${p.caption ? p.caption.slice(0, 1000) : null},
-                  ${(p as { product_id?: string | null }).product_id ?? null}, ${Math.round(p.views)}, ${p.gmv_usd}, ${p.cohort}, ${TEARDOWN_VERSION}, ${MODEL})
+          insert into public.creative_teardowns (org_id, run_id, video_ref, tiktok_id, creator, caption, product_id, views, gmv_usd, engagement_rate, cohort, version, model)
+          values (${orgId}, ${teardownRunId}, ${p.video_ref}, ${p.tiktok_id}, ${p.creator ? p.creator.slice(0, 100) : null}, ${p.caption ? p.caption.slice(0, 1000) : null},
+                  ${basis === "sales" ? (p as { product_id?: string | null }).product_id ?? null : null}, ${Math.round(p.views)},
+                  ${basis === "sales" ? p.gmv_usd : 0}, ${basis === "engagement" ? (p as { engagement_rate?: number | null }).engagement_rate ?? null : null},
+                  ${p.cohort}, ${TEARDOWN_VERSION}, ${MODEL})
           returning id`);
         const teardownId = row.id as string;
         const dir = await workDir();
@@ -122,7 +140,7 @@ export const runTeardowns = task({
 
           const ai = await callVideoStructured({
             orgId, feature: "creative_teardown", model: MODEL, system: TEARDOWN_SYSTEM,
-            prompt: TEARDOWN_PROMPT({ views: p.views, gmv: p.gmv_usd, creator: p.creator, caption: p.caption }),
+            prompt: TEARDOWN_PROMPT({ views: p.views, gmv: basis === "sales" ? p.gmv_usd : null, creator: p.creator, caption: p.caption }),
             videoPath: file, mimeType: "video/mp4", fps: seconds && seconds <= 90 ? 2 : 1, schema: TeardownSchema, runId: ctx.run.id,
           });
           cost += ai.costUsd;
@@ -162,7 +180,7 @@ export const runTeardowns = task({
       if (datasetId) await client.dataset(datasetId).delete().catch(() => undefined);
     }
 
-    await finish(orgId, teardownRunId, claimed.videos, done, failed, cost);
+    await finish(orgId, teardownRunId, pool, done, failed, cost);
     logger.log("Teardowns done", { done, failed, cost });
     return { done, failed, costUsd: cost };
   },

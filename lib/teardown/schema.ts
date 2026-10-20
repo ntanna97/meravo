@@ -192,13 +192,13 @@ Rules:
 - Describe what you see and hear. Don't judge whether the product works, and don't repeat health or medical claims as facts.
 - Beats must be in order, cover the whole video and not overlap.`;
 
-export const TEARDOWN_PROMPT = (facts: { views: number; gmv: number; creator: string | null; caption: string | null }) =>
+export const TEARDOWN_PROMPT = (facts: { views: number; gmv: number | null; creator: string | null; caption: string | null }) =>
   `Write the teardown for this video.
 
 <video_facts>
 Creator: ${facts.creator ?? "unknown"}
 Caption: ${facts.caption ? facts.caption.slice(0, 400) : "none"}
-Views: ${facts.views}. Sales: $${facts.gmv.toFixed(2)}.
+Views: ${facts.views}.${facts.gmv === null ? "" : ` Sales: $${facts.gmv.toFixed(2)}.`}
 </video_facts>
 
 Work through the six themes: hook, structure, stimulation, sound, TikTok-first and production. Fill every point you can prove with a moment in the video.`;

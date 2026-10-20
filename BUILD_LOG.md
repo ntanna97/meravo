@@ -96,6 +96,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Teardowns work even before a brand shares its sales
+**What we did:** If a brand hasn't uploaded its TikTok Shop sales file yet, the Creative teardown now uses the public videos in its Content library. It ranks them by views and likes instead of sales, and says so clearly on the page.
+**Why:** So we can test with a brand like Liquid I.V. using only public TikTok videos, and so new brands get value on day one.
+**It's like…:** Judging a bakery by its queue before you've seen its till receipts. Useful, but the receipts are better, and the page says which one it used.
+**How Neil can check it worked:** Create the "Liquid I.V. (test)" brand, collect "liquid iv" in Content library, then open Creative teardown. The button appears even without a sales file.
+**Anything scary or important?** Neil asked for one real paid test run (about $2–3) on public data only. No private or internal Liquid I.V. numbers are used.
+**Next step:** Run the Liquid I.V. test together and fix whatever the first real run shows.
+
 ### 2026-10-20 — The demo brand now shows teardowns with pictures
 **What we did:** The demo brand now has 10 sample video breakdowns: 6 best sellers and 4 weaker videos, each with 4–6 still pictures, a second-by-second timeline and the six themes filled in. The pictures are drawings, labelled "Sample illustration", so no real person's video is used.
 **Why:** So people can see how the teardown works in a meeting, before any brand connects its own videos.
