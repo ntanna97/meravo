@@ -1,0 +1,98 @@
+// The Today feed: everything waiting for a person, in one list. Pure code (no database,
+// no AI): the page gathers the facts through RLS, this decides what to show and in what order.
+
+export type Priority = 1 | 2 | 3; // 1 = decide now, 2 = do soon, 3 = worth doing
+export type FeedItem = { key: string; priority: Priority; group: "decide" | "do" | "improve" | "fix"; title: string; detail?: string; href: string; cta: string; at?: string };
+
+export type Facts = {
+  orgId: string;
+  today: string; // YYYY-MM-DD
+  ideas: { id: string; product_id: string; product: string; title: string; guard: "ok" | "flagged" | "blocked"; created_at: string; decision: "approve" | "reject" | null; hasTest: boolean; hasShortlist: boolean }[];
+  tests: { id: string; code: string; title: string; status: string; start_date: string | null; days: number; uploads: number; latestVerdict: string | null; latestReadoutId: string | null; decidedReadoutIds: string[]; created_at: string }[];
+  creators: { creator_id: string; product_id: string; handle: string; product: string; stage: string | null; stage_at: string | null; hasApproval: boolean; shortlist_id: string | null }[];
+  reviewQueue: number | null; // null = not a reviewer
+  missingCostProducts: { id: string; name: string; units: number }[];
+  unmatchedSalesNames: number;
+  feeMissingWithOrders: boolean;
+  unverifiedClaims: { product_id: string; product: string; count: number }[];
+  failures: { what: string; error: string | null; href: string; at: string }[];
+};
+
+const addDays = (day: string, n: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const VERDICT: Record<string, string> = {
+  b_wins: "the new idea won", a_wins: "the new idea lost", inconclusive: "too close to call", not_enough_data: "not enough data",
+};
+
+export function buildFeed(f: Facts): FeedItem[] {
+  const base = `/app/${f.orgId}`;
+  const items: FeedItem[] = [];
+
+  for (const x of f.failures)
+    items.push({ key: `fail-${x.href}-${x.at}`, priority: 1, group: "fix", title: `${x.what} didn't finish`, detail: x.error ?? undefined, href: x.href, cta: "Look", at: x.at });
+
+  for (const i of f.ideas) {
+    if (i.decision === null && i.guard !== "blocked")
+      items.push({
+        key: `idea-${i.id}`, priority: 1, group: "decide", title: `Approve or reject the idea “${i.title}”`,
+        detail: `${i.product}${i.guard === "flagged" ? " · has a safety warning to check" : ""}`, href: `${base}/products/${i.product_id}#idea-${i.id}`, cta: "Decide", at: i.created_at,
+      });
+    else if (i.decision === "approve" && !i.hasTest && !i.hasShortlist)
+      items.push({
+        key: `idea-next-${i.id}`, priority: 3, group: "improve", title: `Plan a test or find creators for “${i.title}”`,
+        detail: i.product, href: `${base}/products/${i.product_id}#idea-${i.id}`, cta: "Open", at: i.created_at,
+      });
+  }
+
+  for (const t of f.tests) {
+    const href = `${base}/tests/${t.id}`;
+    if (t.status === "draft") {
+      items.push({ key: `test-draft-${t.id}`, priority: 1, group: "decide", title: `Approve the test plan ${t.code}`, detail: t.title, href, cta: "Review plan", at: t.created_at });
+      continue;
+    }
+    if (!["approved", "running", "completed"].includes(t.status)) continue;
+    const ends = t.start_date ? addDays(t.start_date, t.days - 1) : null;
+    const ended = ends !== null && ends < f.today;
+    if (t.latestReadoutId && t.latestVerdict && t.latestVerdict !== "too_early" && !t.decidedReadoutIds.includes(t.latestReadoutId)) {
+      items.push({ key: `test-decide-${t.id}`, priority: 1, group: "decide", title: `Pick the next move for ${t.code}: ${VERDICT[t.latestVerdict] ?? t.latestVerdict}`, detail: t.title, href: `${href}#result`, cta: "Decide" });
+    } else if (ended && (!t.latestVerdict || t.latestVerdict === "too_early")) {
+      items.push({ key: `test-upload-${t.id}`, priority: 1, group: "do", title: `Upload the final results for ${t.code}`, detail: `${t.title} · the test window ended ${ends}`, href: `${href}#result`, cta: "Upload" });
+    } else if (t.uploads === 0 && t.status === "approved") {
+      const late = t.start_date !== null && t.start_date <= f.today;
+      items.push({
+        key: `test-setup-${t.id}`, priority: late ? 1 : 2, group: "do",
+        title: late ? `${t.code} should have started: set it up in TikTok Ads Manager` : `Set up ${t.code} in TikTok Ads Manager`,
+        detail: `${t.title}${t.start_date ? ` · starts ${t.start_date}` : " · no start date yet"}`, href, cta: "See steps",
+      });
+    }
+  }
+
+  for (const c of f.creators) {
+    const href = c.shortlist_id ? `${base}/creators/${c.shortlist_id}#c-${c.creator_id}` : `${base}/creators`;
+    const stage = c.stage ?? "found";
+    if (c.hasApproval && (stage === "found" || stage === "reviewed"))
+      items.push({ key: `cr-send-${c.creator_id}-${c.product_id}`, priority: 2, group: "do", title: `Send your approved message to @${c.handle}, then mark them invited`, detail: c.product, href, cta: "Open" });
+    else if (stage === "accepted")
+      items.push({ key: `cr-sample-${c.creator_id}-${c.product_id}`, priority: 2, group: "do", title: `Send a sample to @${c.handle}`, detail: `${c.product} · they accepted`, href, cta: "Open" });
+    else if (stage === "sample_sent" && c.stage_at && c.stage_at.slice(0, 10) <= addDays(f.today, -14))
+      items.push({ key: `cr-posted-${c.creator_id}-${c.product_id}`, priority: 3, group: "do", title: `Check whether @${c.handle} has posted`, detail: `${c.product} · sample sent over 2 weeks ago`, href, cta: "Open" });
+  }
+
+  if (f.reviewQueue)
+    items.push({ key: "review", priority: 2, group: "do", title: `${f.reviewQueue}${f.reviewQueue >= 200 ? "+" : ""} video label${f.reviewQueue === 1 ? "" : "s"} to check`, detail: "Expert answers make “What works” and the AI's ideas more trustworthy.", href: `${base}/review`, cta: "Review" });
+
+  if (f.feeMissingWithOrders)
+    items.push({ key: "fee", priority: 2, group: "improve", title: "Set your TikTok Shop fee %", detail: "Profit counts fees as $0 until you do.", href: `${base}/economics`, cta: "Set fee" });
+  for (const p of f.missingCostProducts)
+    items.push({ key: `cost-${p.id}`, priority: 2, group: "improve", title: `Add the unit cost for ${p.name}`, detail: `${p.units} units sold recently have no cost, so profit is overstated.`, href: `${base}/economics`, cta: "Add cost" });
+  if (f.unmatchedSalesNames > 0)
+    items.push({ key: "unmatched", priority: 3, group: "improve", title: `${f.unmatchedSalesNames} product name${f.unmatchedSalesNames === 1 ? "" : "s"} in your orders don't match a Meravo product`, detail: "Add those products so their sales and costs line up.", href: `${base}/economics`, cta: "See which" });
+  for (const u of f.unverifiedClaims)
+    items.push({ key: `claims-${u.product_id}`, priority: 3, group: "improve", title: `Verify ${u.count} claim${u.count === 1 ? "" : "s"} on ${u.product}`, detail: "The AI only uses verified claims (each needs a source).", href: `${base}/products/${u.product_id}`, cta: "Verify" });
+
+  const order = { decide: 0, fix: 1, do: 2, improve: 3 } as const;
+  return items.sort((a, b) => a.priority - b.priority || order[a.group] - order[b.group] || (b.at ?? "").localeCompare(a.at ?? ""));
+}

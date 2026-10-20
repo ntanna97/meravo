@@ -27,7 +27,7 @@ async function Workspace() {
           <ul className="mt-3 divide-y divide-current/10 rounded-xl border border-current/15">
             {brands.map((b) => (
               <li key={b.id}>
-                <Link href={`/app/${b.id}/products`} className="flex items-center justify-between px-5 py-4 hover:bg-current/5">
+                <Link href={`/app/${b.id}/today`} className="flex items-center justify-between px-5 py-4 hover:bg-current/5">
                   <span className="font-medium">{b.name}</span>
                   <span className="text-sm opacity-60">{b.memberships?.[0]?.role ?? "member"} · Open →</span>
                 </Link>

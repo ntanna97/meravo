@@ -86,6 +86,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-19 — One "Today" page shows everything waiting for a yes or no
+**What we did:** Each brand now opens on a "Today" page. It lists everything that needs a person, most urgent first. That includes ideas to approve, test plans to lock, results to upload, decisions to make, creators to message or send samples to, videos to review, missing product costs, and anything that failed. Every item has one button that takes you straight to the right spot.
+**Why:** Meravo never acts on its own, so people must never miss what's waiting for them. One list makes the whole loop easy to run every day.
+**It's like…:** The order spike in a kitchen. Every ticket waiting for the chef is in one place, with the most urgent at the front.
+**How Neil can check it worked:** Open any brand on https://meravo.vercel.app. It now lands on "Today." With nothing waiting, it says "You're all caught up."
+**Anything scary or important?** Nothing scary. It only reads information the brand can already see, behind the same locks. It costs nothing. This finishes the list of MVP pieces in the plan.
+**Next step:** Run the whole loop once for real with one brand and one product (this needs a little AI and Apify spend, with Neil's OK).
+
 ### 2026-10-19 — Meravo now shows how much money a brand really makes
 **What we did:** We added an "Economics" tab. Brands upload two files: their TikTok Shop orders and their TikTok Ads spend. They type in what each product costs them and their TikTok fee. Meravo then shows sales, refunds, fees, product costs, ad spend and the profit left over. You can see it day by day and product by product.
 **Why:** Sales numbers alone can fool you. A brand needs to know what's left after every cost, to decide where the next dollar should go.
