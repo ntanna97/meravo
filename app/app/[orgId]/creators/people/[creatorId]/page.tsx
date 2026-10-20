@@ -1,0 +1,280 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { ActionForm } from "@/components/action-form";
+import { inputClass } from "@/lib/ui";
+import { DIMENSIONS, STAGES, TIERS, tierOf, WEIGHTS, type Breakdown, type Dimension, type Stage } from "@/lib/creators/match";
+import { latest, nextAction, type PairEvent } from "@/lib/creators/crm";
+import { VERDICTS, type Verdict } from "@/lib/creators/compliance";
+import { addToCampaign, updateRelationship } from "../../crm-actions";
+
+export const metadata = { title: "Creator · Meravo" };
+
+const TABS = [
+  ["overview", "Overview"], ["conversation", "Conversation"], ["samples", "Products & samples"], ["briefs", "Creative briefs"], ["performance", "Performance"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+const REL: Record<string, string> = { prospect: "Prospect", active: "Active", paused: "Paused", do_not_contact: "Do not contact" };
+const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
+const when = (s: string) => new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
+const fmt = (n: number | null) => (n === null ? "–" : new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n));
+const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+
+async function Creator({ params, searchParams }: { params: Promise<{ orgId: string; creatorId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { orgId, creatorId } = await params;
+  const sp = await searchParams;
+  const tab: Tab = (TABS.map((t) => t[0]) as string[]).includes(String(sp.tab)) ? (sp.tab as Tab) : "overview";
+  const supabase = await createClient();
+  const { data: c } = await supabase.from("brand_creators")
+    .select("id, handle, display_name, followers, verified, is_seller, bio, first_found_at")
+    .eq("id", creatorId).eq("org_id", orgId).maybeSingle();
+  if (!c) notFound();
+
+  const [rel, member, campaigns, matches, events, approvals, posts, products, sold] = await Promise.all([
+    supabase.from("creator_relationships").select("status, preferences, restrictions, dnc_reason, updated_at").eq("org_id", orgId).eq("creator_id", creatorId).maybeSingle(),
+    supabase.from("campaign_creators").select("campaign_id, created_at").eq("creator_id", creatorId),
+    supabase.from("affiliate_campaigns").select("id, name, status, product_id, commission_pct").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
+    supabase.from("creator_matches").select("score, reasons, breakdown, evidence_video_ids, created_at, creator_shortlists(products(name))").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(10),
+    supabase.from("creator_pipeline_events").select("creator_id, product_id, stage, note, created_at").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(500),
+    supabase.from("creator_outreach_approvals").select("product_id, message, brief, created_at").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(50),
+    supabase.from("creator_posts").select("id, product_id, url, created_at").eq("creator_id", creatorId).order("created_at", { ascending: false }),
+    supabase.from("products").select("id, name").eq("org_id", orgId).limit(500),
+    supabase.rpc("shop_videos_latest", { p_org: orgId, p_product: null }).limit(5000),
+  ]);
+  const postIds = (posts.data ?? []).map((p) => p.id as string);
+  const { data: checks } = postIds.length
+    ? await supabase.from("post_checks").select("post_id, status, verdict, created_at").in("post_id", postIds).order("created_at", { ascending: false })
+    : { data: [] as { post_id: string; status: string; verdict: Verdict | null; created_at: string }[] };
+
+  const productName = new Map((products.data ?? []).map((p) => [p.id as string, p.name as string]));
+  const status = rel.data?.status ?? "prospect";
+  const dnc = status === "do_not_contact";
+  const memberOf = new Set((member.data ?? []).map((m) => m.campaign_id as string));
+  const myCampaigns = (campaigns.data ?? []).filter((x) => memberOf.has(x.id));
+  const otherCampaigns = (campaigns.data ?? []).filter((x) => !memberOf.has(x.id) && x.status === "active");
+  const ev = (events.data ?? []) as (PairEvent & { note: string | null })[];
+  const cur = latest(ev);
+  const approvedProducts = new Set((approvals.data ?? []).map((a) => a.product_id as string));
+  const postedProducts = new Set((posts.data ?? []).map((p) => p.product_id as string));
+  const latestCheck = new Map<string, Verdict>();
+  for (const ch of checks ?? []) {
+    const p = (posts.data ?? []).find((x) => x.id === ch.post_id);
+    if (p && ch.status === "completed" && ch.verdict && !latestCheck.has(p.product_id)) latestCheck.set(p.product_id, ch.verdict as Verdict);
+  }
+  // One line per product this creator is involved with (campaigns, events, approvals).
+  const productIds = new Set<string>([...myCampaigns.map((x) => x.product_id as string), ...ev.map((e) => e.product_id), ...approvedProducts]);
+  const now = new Date().toISOString();
+  const actions = [...productIds].map((pid) => {
+    const e = cur.get(`${creatorId}|${pid}`) ?? null;
+    return {
+      pid, stage: (e?.stage as Stage) ?? null, at: e?.created_at ?? null,
+      next: nextAction({
+        doNotContact: dnc, stage: (e?.stage as Stage) ?? null, stageAt: e?.created_at ?? null, now, hasApproval: approvedProducts.has(pid),
+        hasPost: postedProducts.has(pid), check: latestCheck.get(pid) ?? null, inCampaign: myCampaigns.some((x) => x.product_id === pid),
+      }),
+    };
+  }).sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+  const sales = ((sold.data ?? []) as { creator: string | null; views: number; gmv_usd: number; caption: string | null; video_ref: string; tiktok_id: string | null }[])
+    .filter((s) => s.creator && s.creator.replace(/^@/, "").toLowerCase() === c.handle.toLowerCase());
+  const totalGmv = sales.reduce((a, s) => a + Number(s.gmv_usd), 0);
+  const totalViews = sales.reduce((a, s) => a + Number(s.views), 0);
+  const m0 = (matches.data ?? [])[0] ?? null;
+  const breakdown = (m0?.breakdown ?? null) as Breakdown | null;
+  const base = `/app/${orgId}/creators/people/${creatorId}`;
+
+  return (
+    <>
+      <p className="text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">← Affiliate operations</Link></p>
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            @{c.handle}{c.verified && <span aria-label="verified"> ✓</span>}
+          </h1>
+          <p className="mt-1 text-sm opacity-80">
+            {c.display_name ? `${c.display_name} · ` : ""}{fmt(c.followers)} followers · {TIERS[tierOf(c.followers)]}
+            {c.is_seller ? " · sells on TikTok Shop" : ""} ·{" "}
+            <a className="underline" href={`https://www.tiktok.com/@${encodeURIComponent(c.handle)}`} target="_blank" rel="noopener noreferrer nofollow">TikTok profile</a>
+          </p>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${dnc ? "bg-red-700 text-white" : "bg-current/10"}`}>{REL[status]}</span>
+      </div>
+      {sp.saved === "1" && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Saved.</p>}
+      {sp.added && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Added to the campaign.</p>}
+
+      <section className="mt-6 rounded-xl border-2 border-[var(--accent)] p-5" aria-labelledby="next-h">
+        <h2 id="next-h" className="text-sm font-semibold uppercase tracking-[0.12em]">Next action</h2>
+        {dnc ? (
+          <p className="mt-2"><span className="font-semibold">Don&apos;t contact.</span> {rel.data?.dnc_reason ? `Reason: ${rel.data.dnc_reason}. ` : ""}Only a brand owner can lift this.</p>
+        ) : actions.length === 0 ? (
+          <p className="mt-2"><span className="font-semibold">Add to a campaign.</span> Pick the product and offer before reaching out.</p>
+        ) : (
+          <ul className="mt-2 space-y-2">
+            {actions.slice(0, 4).map((a) => (
+              <li key={a.pid}><span className="font-semibold">{a.next.title}</span> <span className="opacity-80">· {productName.get(a.pid) ?? "product"}{a.stage ? ` (${STAGES[a.stage]})` : ""}</span><span className="block text-sm opacity-80">{a.next.detail}</span></li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <nav aria-label="Creator record" className="mt-6 flex flex-wrap gap-2 text-sm">
+        {TABS.map(([key, label]) => (
+          <Link key={key} href={`${base}?tab=${key}`} aria-current={key === tab ? "page" : undefined}
+            className={`rounded-full border px-4 py-1.5 ${key === tab ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-current/20 hover:bg-current/5"}`}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "overview" && (
+        <div className="mt-6 grid gap-8 lg:grid-cols-2">
+          <section>
+            <h2 className="text-lg font-semibold">Why they fit</h2>
+            {m0 ? (
+              <>
+                <p className="mt-1 text-sm opacity-80">
+                  Latest match: {m0.score}/100 for {one((one(m0.creator_shortlists as unknown as { products: unknown } | null)?.products ?? null) as { name: string } | null)?.name ?? "a product"}
+                </p>
+                {breakdown && (
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {(Object.keys(WEIGHTS) as Dimension[]).map((d) => (
+                      <li key={d} className="grid grid-cols-[11rem_1fr_3.5rem] items-center gap-3">
+                        <span>{DIMENSIONS[d]}</span>
+                        <span className="h-2 rounded-full bg-current/10" aria-hidden="true"><span className="block h-2 rounded-full bg-[var(--accent)]" style={{ width: `${((breakdown[d] ?? 0) / WEIGHTS[d]) * 100}%` }} /></span>
+                        <span className="text-right tabular-nums">{breakdown[d] ?? 0}/{WEIGHTS[d]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <ul className="mt-3 list-disc space-y-0.5 pl-5 text-sm">{(m0.reasons as string[]).map((r, i) => <li key={i}>{r}</li>)}</ul>
+              </>
+            ) : <p className="mt-2 text-sm opacity-80">Not ranked for a product yet.</p>}
+            {c.bio && <p className="mt-4 text-sm"><span className="opacity-80">Bio (their words): </span>{c.bio}</p>}
+          </section>
+          <section>
+            <h2 className="text-lg font-semibold">Campaigns</h2>
+            {myCampaigns.length ? (
+              <ul className="mt-2 space-y-1 text-sm">{myCampaigns.map((x) => <li key={x.id}><Link className="underline" href={`/app/${orgId}/creators/campaigns/${x.id}`}>{x.name}</Link> <span className="opacity-75">· {productName.get(x.product_id)} · {x.status}</span></li>)}</ul>
+            ) : <p className="mt-2 text-sm opacity-80">Not in a campaign yet.</p>}
+            {!dnc && otherCampaigns.length > 0 && (
+              <ActionForm action={addToCampaign.bind(null, orgId, base)} className="mt-3 flex flex-wrap items-end gap-2 text-sm">
+                <input type="hidden" name="creator_id" value={creatorId} />
+                <select name="campaign_id" required defaultValue="" aria-label="Campaign" className={`${inputClass} max-w-xs`}>
+                  <option value="" disabled>Add to campaign…</option>
+                  {otherCampaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+                <button className="secondary-button">Add</button>
+              </ActionForm>
+            )}
+
+            <h2 className="mt-8 text-lg font-semibold">Relationship</h2>
+            <ActionForm action={updateRelationship.bind(null, orgId, creatorId)} className="mt-2 space-y-3 text-sm">
+              <label className="flex flex-col gap-1"><span className="font-medium">Status</span>
+                <select name="status" defaultValue={status} className={inputClass}>
+                  {Object.entries(REL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select></label>
+              <label className="flex flex-col gap-1"><span className="font-medium">Do-not-contact reason (if that status)</span>
+                <input name="dnc_reason" maxLength={500} defaultValue={rel.data?.dnc_reason ?? ""} placeholder="Asked us not to contact them" className={inputClass} /></label>
+              <label className="flex flex-col gap-1"><span className="font-medium">Preferences they told you</span>
+                <textarea name="preferences" rows={2} maxLength={2000} defaultValue={rel.data?.preferences ?? ""} placeholder="Prefers flat fee; films on weekends" className={inputClass} /></label>
+              <label className="flex flex-col gap-1"><span className="font-medium">Restrictions</span>
+                <textarea name="restrictions" rows={2} maxLength={2000} defaultValue={rel.data?.restrictions ?? ""} placeholder="Allergic to fragrance; no contact by email" className={inputClass} /></label>
+              <p className="text-xs opacity-75">Only write what the creator actually shared. Only a brand owner can lift do-not-contact.</p>
+              <button className="primary-button">Save</button>
+            </ActionForm>
+          </section>
+        </div>
+      )}
+
+      {tab === "conversation" && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Conversation</h2>
+          <p className="mt-1 text-sm opacity-80">Approved messages and every recorded step. The full inbox (their replies and suggested answers) comes in the next step.</p>
+          <ol className="mt-4 space-y-3 text-sm">
+            {[
+              ...(approvals.data ?? []).map((a) => ({ at: a.created_at as string, kind: "message" as const, product: a.product_id as string, text: a.message as string })),
+              ...ev.map((e) => ({ at: e.created_at, kind: "step" as const, product: e.product_id, text: `${STAGES[e.stage as Stage]}${e.note ? ` · “${e.note}”` : ""}` })),
+            ].sort((a, b) => b.at.localeCompare(a.at)).map((x, i) => (
+              <li key={i} className={`rounded-lg border p-3 ${x.kind === "message" ? "border-[var(--accent)]/40" : "border-current/15"}`}>
+                <p className="text-xs opacity-75">{when(x.at)} · {productName.get(x.product) ?? "product"} · {x.kind === "message" ? "Approved message" : "Step"}</p>
+                <p className="mt-1 whitespace-pre-wrap">{x.text}</p>
+              </li>
+            ))}
+          </ol>
+          {(approvals.data ?? []).length === 0 && ev.length === 0 && <p className="mt-3 text-sm opacity-80">Nothing yet.</p>}
+        </section>
+      )}
+
+      {tab === "samples" && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Products & samples</h2>
+          <p className="mt-1 text-sm opacity-80">Sample steps recorded so far. Full sample requests, approvals and shipment tracking come in a later step.</p>
+          <ul className="mt-4 space-y-2 text-sm">
+            {ev.filter((e) => ["accepted", "sample_sent", "sample_delivered"].includes(e.stage)).map((e, i) => (
+              <li key={i} className="rounded-lg border border-current/15 p-3">{STAGES[e.stage as Stage]} · {productName.get(e.product_id)} · {when(e.created_at)}{e.note ? ` · “${e.note}”` : ""}</li>
+            ))}
+          </ul>
+          {!ev.some((e) => ["accepted", "sample_sent", "sample_delivered"].includes(e.stage)) && <p className="mt-3 text-sm opacity-80">No samples yet.</p>}
+        </section>
+      )}
+
+      {tab === "briefs" && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Creative briefs</h2>
+          {(approvals.data ?? []).length === 0 ? <p className="mt-2 text-sm opacity-80">No approved brief yet. Approve a message and brief on a shortlist.</p> : (
+            <ul className="mt-3 space-y-4 text-sm">
+              {(approvals.data ?? []).filter((a, i, all) => all.findIndex((b) => b.product_id === a.product_id) === i).map((a) => (
+                <li key={a.product_id} className="rounded-lg border border-current/15 p-4">
+                  <p className="font-medium">{productName.get(a.product_id)}</p>
+                  <p className="text-xs opacity-75">Approved {when(a.created_at)}</p>
+                  <pre className="mt-2 whitespace-pre-wrap font-sans">{a.brief}</pre>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {tab === "performance" && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Performance</h2>
+          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+            <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Sales from their videos</dt><dd className="mt-1 text-xl font-semibold">{usd(totalGmv)}</dd></div>
+            <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Views</dt><dd className="mt-1 text-xl font-semibold">{fmt(totalViews)}</dd></div>
+            <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Sales per 1,000 views</dt><dd className="mt-1 text-xl font-semibold">{totalViews ? `$${((totalGmv / totalViews) * 1000).toFixed(2)}` : "–"}</dd></div>
+          </dl>
+          <p className="mt-2 text-xs opacity-75">From your latest TikTok Shop video export, matched by their username. Costs and profit per creator come in a later step.</p>
+          <h3 className="mt-6 font-semibold">Posted videos</h3>
+          {(posts.data ?? []).length === 0 ? <p className="mt-1 text-sm opacity-80">No posted links yet.</p> : (
+            <ul className="mt-2 space-y-1 text-sm">
+              {(posts.data ?? []).map((p) => {
+                const ch = (checks ?? []).find((x) => x.post_id === p.id && x.status === "completed");
+                return <li key={p.id}><a className="break-all underline" href={p.url} target="_blank" rel="noopener noreferrer nofollow">{p.url}</a> <span className="opacity-80">· {productName.get(p.product_id)}{ch?.verdict ? ` · check: ${VERDICTS[ch.verdict as Verdict].label}` : ""}</span></li>;
+              })}
+            </ul>
+          )}
+          {sales.length > 0 && (
+            <>
+              <h3 className="mt-6 font-semibold">Their videos in your sales export</h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {sales.sort((a, b) => Number(b.gmv_usd) - Number(a.gmv_usd)).slice(0, 20).map((s) => (
+                  <li key={s.video_ref}>{usd(Number(s.gmv_usd))} · {fmt(Number(s.views))} views <span className="opacity-75">· {(s.caption ?? "").slice(0, 80)}</span></li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+export default function CreatorPage(props: PageProps<"/app/[orgId]/creators/people/[creatorId]">) {
+  return (
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
+      <Suspense fallback={<p className="opacity-70">Loading creator…</p>}>
+        <Creator params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+    </main>
+  );
+}

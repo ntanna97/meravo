@@ -88,3 +88,6 @@ assert.equal(bad[0].key, "cr-check-c9-p1");
 assert.equal(bad[0].priority, 1);
 assert.ok(!buildFeed({ ...empty, creators: [{ ...cr, hasPost: true, latestCheck: { status: "completed", verdict: "pass", at: "2026-11-20" } }] }).length);
 console.log("ALL POST CHECK FEED TESTS PASSED");
+assert.equal(buildFeed({ ...empty, creators: [{ ...cr, stage: "replied" }] })[0].key, "cr-reply-c9-p1");
+assert.ok(buildFeed({ ...empty, creators: [{ ...cr, stage: "sample_delivered", stage_at: "2026-10-01" }] }).some((i) => i.key === "cr-checkin-c9-p1"));
+console.log("ALL CRM FEED TESTS PASSED");
