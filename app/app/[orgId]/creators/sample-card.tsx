@@ -18,8 +18,10 @@ export const STATUS_TONE = (s: SampleStatus) =>
     : ["rejected", "cancelled", "duplicate"].includes(s) ? "bg-current/10 line-through" : "bg-current/10";
 
 /** One sample: details, history and the allowed next steps. */
-export function SampleCard({ orgId, sample, events, back, title, isOwner }: {
+export function SampleCard({ orgId, sample, events, back, title, isOwner, stock }: {
   orgId: string; sample: SampleRow; events: SampleEventRow[]; back: string; title: string; isOwner: boolean;
+  /** Units in stock in Shopify for this product (null = not connected / not linked). */
+  stock?: number | null;
 }) {
   const next = TRANSITIONS[sample.status].filter((s) => s !== "approved" || isOwner);
   return (
@@ -34,6 +36,11 @@ export function SampleCard({ orgId, sample, events, back, title, isOwner }: {
         {sample.fulfillment_owner ? ` · shipped by ${sample.fulfillment_owner}` : ""}
       </p>
       {sample.note && <p className="mt-1 opacity-80">Note: {sample.note}</p>}
+      {sample.path === "gifted" && stock !== undefined && stock !== null && ["awaiting_approval", "approved", "out_of_stock"].includes(sample.status) && (
+        <p className={`mt-1 ${stock <= 0 ? "font-semibold text-red-800" : stock < sample.quantity * 3 ? "text-amber-900" : "opacity-80"}`}>
+          Shopify stock: {stock <= 0 ? "out of stock" : `${stock} left`}
+        </p>
+      )}
       {events.length > 0 && (
         <ol className="mt-2 space-y-0.5 text-xs opacity-80">
           {events.map((e, i) => <li key={i}>{when(e.created_at)} · {SAMPLE_STATUSES[e.status]}{e.tracking_ref ? ` · tracking ${e.tracking_ref}` : ""}{e.note ? ` · “${e.note}”` : ""}</li>)}

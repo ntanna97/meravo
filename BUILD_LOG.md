@@ -28,6 +28,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **Shopify Partner app:** Meravo's one official "key-card design" that every brand's store can say yes to.
 - **Resend:** the service that sends and receives the brand's creator emails. Like the restaurant's delivery driver.
 - **DNS records:** little settings at your domain provider that prove an email really comes from you. Like a signed delivery note.
 - **Vault:** the locked safe where each brand’s TikTok access keys are encrypted.
@@ -98,6 +99,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-20 — Brands can connect their Shopify store
+**What we did:** The Connections page has a new Shopify section. A brand owner types their store address, approves Meravo inside Shopify, and Meravo reads their products, prices and stock. Gifted sample cards now show "Shopify stock: 12 left" or "out of stock" before anyone approves a sample.
+**Why:** So brands don't promise a sample they can't ship, and so the next step can create sample orders right in their store.
+**It's like…:** Giving the restaurant a window into the storeroom, so the host knows what's on the shelves before promising a dish.
+**How Neil can check it worked:** After the one-time setup in docs/integrations/shopify.md, open a test brand → Connections → Shopify → Connect.
+**Anything scary or important?** Shopify's access key is locked in the Vault, and only that brand's own background jobs can use it. Meravo only asks to read products, stock and orders, and to create draft orders. It never sees creators' addresses. Neil needs to create the Meravo app in Shopify and add four settings (see the setup doc).
+**Next step:** Create gifted sample orders in Shopify and track their delivery automatically.
 
 ### 2026-10-20 — Creator messages by email, Instagram or WhatsApp
 **What we did:** Each creator now has a "How to reach them" list (email, Instagram, WhatsApp, and where each came from). Once a message is approved, the brand can press "Send by email" and Meravo emails it from the brand's own domain, then brings the creator's email reply straight into the inbox. For Instagram and WhatsApp there are one-click buttons that open the chat with the message ready. A new "Email settings" page walks the brand through a 15-minute setup with Resend (the email-sending service).
