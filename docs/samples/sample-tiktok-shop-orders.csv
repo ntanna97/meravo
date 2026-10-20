@@ -1,0 +1,79 @@
+Order ID,Order Status,Seller SKU,Product Name,Variation,Quantity,SKU Subtotal Before Discount,SKU Seller Discount,SKU Platform Discount,SKU Subtotal After Discount,Order Refund Amount,Created Time,Buyer Username,Recipient,Phone #,Detail Address
+577000100001,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/1/2026 9:40:50 PM,test_buyer_18,Test Buyer,000-000-0000,1 Example Street
+577000100002,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,0.00,10/1/2026 12:50:12 PM,test_buyer_19,Test Buyer,000-000-0000,1 Example Street
+577000100003,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/1/2026 1:43:14 PM,test_buyer_20,Test Buyer,000-000-0000,1 Example Street
+577000100004,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,28.00,10/1/2026 8:30:38 PM,test_buyer_21,Test Buyer,000-000-0000,1 Example Street
+577000100005,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/1/2026 8:51:27 PM,test_buyer_22,Test Buyer,000-000-0000,1 Example Street
+577000100006,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/2/2026 2:28:34 PM,test_buyer_23,Test Buyer,000-000-0000,1 Example Street
+577000100007,Cancelled,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,0.00,10/2/2026 1:40:34 PM,test_buyer_24,Test Buyer,000-000-0000,1 Example Street
+577000100008,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/2/2026 5:31:15 PM,test_buyer_25,Test Buyer,000-000-0000,1 Example Street
+577000100009,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/2/2026 3:25:55 PM,test_buyer_26,Test Buyer,000-000-0000,1 Example Street
+577000100010,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,0.00,0.00,56.00,0.00,10/3/2026 7:51:34 PM,test_buyer_27,Test Buyer,000-000-0000,1 Example Street
+577000100011,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,5.60,0.00,50.40,0.00,10/3/2026 10:29:11 PM,test_buyer_28,Test Buyer,000-000-0000,1 Example Street
+577000100012,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/3/2026 2:12:19 PM,test_buyer_29,Test Buyer,000-000-0000,1 Example Street
+577000100013,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,6.90,0.00,62.10,0.00,10/4/2026 4:10:48 PM,test_buyer_30,Test Buyer,000-000-0000,1 Example Street
+577000100014,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,3.45,0.00,31.05,0.00,10/4/2026 10:18:34 PM,test_buyer_31,Test Buyer,000-000-0000,1 Example Street
+577000100015,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,0.00,10/4/2026 12:22:20 PM,test_buyer_32,Test Buyer,000-000-0000,1 Example Street
+577000100016,Cancelled,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,0.00,0.00,56.00,0.00,10/4/2026 2:16:12 PM,test_buyer_33,Test Buyer,000-000-0000,1 Example Street
+577000100017,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,6.90,0.00,62.10,0.00,10/5/2026 2:18:24 PM,test_buyer_34,Test Buyer,000-000-0000,1 Example Street
+577000100018,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/5/2026 1:14:27 PM,test_buyer_35,Test Buyer,000-000-0000,1 Example Street
+577000100019,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,6.90,0.00,62.10,0.00,10/5/2026 9:46:18 PM,test_buyer_36,Test Buyer,000-000-0000,1 Example Street
+577000100020,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/5/2026 12:54:43 PM,test_buyer_37,Test Buyer,000-000-0000,1 Example Street
+577000100021,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,3.45,0.00,31.05,0.00,10/6/2026 8:14:56 PM,test_buyer_38,Test Buyer,000-000-0000,1 Example Street
+577000100022,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,3.45,0.00,31.05,0.00,10/6/2026 6:57:12 PM,test_buyer_39,Test Buyer,000-000-0000,1 Example Street
+577000100023,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/6/2026 7:11:41 PM,test_buyer_40,Test Buyer,000-000-0000,1 Example Street
+577000100024,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,5.60,0.00,50.40,0.00,10/6/2026 2:50:17 PM,test_buyer_41,Test Buyer,000-000-0000,1 Example Street
+577000100025,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/6/2026 10:39:38 PM,test_buyer_42,Test Buyer,000-000-0000,1 Example Street
+577000100026,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/7/2026 12:17:41 PM,test_buyer_43,Test Buyer,000-000-0000,1 Example Street
+577000100027,Cancelled,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/7/2026 10:22:43 PM,test_buyer_44,Test Buyer,000-000-0000,1 Example Street
+577000100028,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/7/2026 6:35:52 PM,test_buyer_45,Test Buyer,000-000-0000,1 Example Street
+577000100029,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/7/2026 4:23:34 PM,test_buyer_46,Test Buyer,000-000-0000,1 Example Street
+577000100030,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,0.00,10/7/2026 1:55:14 PM,test_buyer_47,Test Buyer,000-000-0000,1 Example Street
+577000100031,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/7/2026 7:34:50 PM,test_buyer_48,Test Buyer,000-000-0000,1 Example Street
+577000100032,Cancelled,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,3.45,0.00,31.05,0.00,10/8/2026 11:55:27 PM,test_buyer_49,Test Buyer,000-000-0000,1 Example Street
+577000100033,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/8/2026 7:39:22 PM,test_buyer_50,Test Buyer,000-000-0000,1 Example Street
+577000100034,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,28.00,10/8/2026 11:17:38 PM,test_buyer_51,Test Buyer,000-000-0000,1 Example Street
+577000100035,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/8/2026 8:26:21 PM,test_buyer_52,Test Buyer,000-000-0000,1 Example Street
+577000100036,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,5.60,0.00,50.40,0.00,10/8/2026 6:44:54 PM,test_buyer_53,Test Buyer,000-000-0000,1 Example Street
+577000100037,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,0.00,0.00,56.00,0.00,10/9/2026 8:22:50 PM,test_buyer_54,Test Buyer,000-000-0000,1 Example Street
+577000100038,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,0.00,0.00,56.00,0.00,10/9/2026 6:39:30 PM,test_buyer_55,Test Buyer,000-000-0000,1 Example Street
+577000100039,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/9/2026 12:17:23 PM,test_buyer_56,Test Buyer,000-000-0000,1 Example Street
+577000100040,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/10/2026 2:12:38 PM,test_buyer_57,Test Buyer,000-000-0000,1 Example Street
+577000100041,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/10/2026 2:37:12 PM,test_buyer_58,Test Buyer,000-000-0000,1 Example Street
+577000100042,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/10/2026 9:56:43 PM,test_buyer_59,Test Buyer,000-000-0000,1 Example Street
+577000100043,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/10/2026 8:43:45 PM,test_buyer_60,Test Buyer,000-000-0000,1 Example Street
+577000100044,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/10/2026 5:52:34 PM,test_buyer_61,Test Buyer,000-000-0000,1 Example Street
+577000100045,Cancelled,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/10/2026 10:41:22 PM,test_buyer_62,Test Buyer,000-000-0000,1 Example Street
+577000100046,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/11/2026 10:17:41 PM,test_buyer_63,Test Buyer,000-000-0000,1 Example Street
+577000100047,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/11/2026 7:27:25 PM,test_buyer_64,Test Buyer,000-000-0000,1 Example Street
+577000100048,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/11/2026 8:43:30 PM,test_buyer_65,Test Buyer,000-000-0000,1 Example Street
+577000100049,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,0.00,10/11/2026 12:59:11 PM,test_buyer_66,Test Buyer,000-000-0000,1 Example Street
+577000100050,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,0.00,10/11/2026 12:32:25 PM,test_buyer_67,Test Buyer,000-000-0000,1 Example Street
+577000100051,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/12/2026 11:36:43 PM,test_buyer_68,Test Buyer,000-000-0000,1 Example Street
+577000100052,Cancelled,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/12/2026 4:44:49 PM,test_buyer_69,Test Buyer,000-000-0000,1 Example Street
+577000100053,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/13/2026 4:16:18 PM,test_buyer_70,Test Buyer,000-000-0000,1 Example Street
+577000100054,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,0.00,10/13/2026 7:44:55 PM,test_buyer_71,Test Buyer,000-000-0000,1 Example Street
+577000100055,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,28.00,10/13/2026 4:46:53 PM,test_buyer_72,Test Buyer,000-000-0000,1 Example Street
+577000100056,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/13/2026 9:53:22 PM,test_buyer_73,Test Buyer,000-000-0000,1 Example Street
+577000100057,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,3.45,0.00,31.05,0.00,10/14/2026 3:28:53 PM,test_buyer_74,Test Buyer,000-000-0000,1 Example Street
+577000100058,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/14/2026 2:30:35 PM,test_buyer_75,Test Buyer,000-000-0000,1 Example Street
+577000100059,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,3.45,0.00,31.05,0.00,10/15/2026 7:39:33 PM,test_buyer_76,Test Buyer,000-000-0000,1 Example Street
+577000100060,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/15/2026 1:30:15 PM,test_buyer_77,Test Buyer,000-000-0000,1 Example Street
+577000100061,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/15/2026 5:27:17 PM,test_buyer_78,Test Buyer,000-000-0000,1 Example Street
+577000100062,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/16/2026 12:21:14 PM,test_buyer_79,Test Buyer,000-000-0000,1 Example Street
+577000100063,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,3.45,0.00,31.05,0.00,10/16/2026 11:49:13 PM,test_buyer_80,Test Buyer,000-000-0000,1 Example Street
+577000100064,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/16/2026 11:35:46 PM,test_buyer_81,Test Buyer,000-000-0000,1 Example Street
+577000100065,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/17/2026 10:16:57 PM,test_buyer_82,Test Buyer,000-000-0000,1 Example Street
+577000100066,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/17/2026 11:34:10 PM,test_buyer_83,Test Buyer,000-000-0000,1 Example Street
+577000100067,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,0.00,0.00,28.00,0.00,10/17/2026 9:36:43 PM,test_buyer_84,Test Buyer,000-000-0000,1 Example Street
+577000100068,Cancelled,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,5.60,0.00,50.40,0.00,10/17/2026 1:34:20 PM,test_buyer_85,Test Buyer,000-000-0000,1 Example Street
+577000100069,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,2,69.00,0.00,0.00,69.00,0.00,10/17/2026 10:13:37 PM,test_buyer_86,Test Buyer,000-000-0000,1 Example Street
+577000100070,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/18/2026 5:52:55 PM,test_buyer_87,Test Buyer,000-000-0000,1 Example Street
+577000100071,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,3.45,0.00,31.05,34.50,10/18/2026 3:36:58 PM,test_buyer_88,Test Buyer,000-000-0000,1 Example Street
+577000100072,Cancelled,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/18/2026 12:30:14 PM,test_buyer_89,Test Buyer,000-000-0000,1 Example Street
+577000100073,Shipped,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,5.60,0.00,50.40,0.00,10/18/2026 1:43:16 PM,test_buyer_90,Test Buyer,000-000-0000,1 Example Street
+577000100074,Completed,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/18/2026 2:13:49 PM,test_buyer_91,Test Buyer,000-000-0000,1 Example Street
+577000100075,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,1,28.00,2.80,0.00,25.20,0.00,10/19/2026 10:26:50 PM,test_buyer_92,Test Buyer,000-000-0000,1 Example Street
+577000100076,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/19/2026 5:56:18 PM,test_buyer_93,Test Buyer,000-000-0000,1 Example Street
+577000100077,Completed,DEW-30,Dew Drop Hydrating Serum,30 ml,2,56.00,0.00,0.00,56.00,0.00,10/19/2026 10:32:27 PM,test_buyer_94,Test Buyer,000-000-0000,1 Example Street
+577000100078,Shipped,CLOUD-50,Cloud Barrier Cream,50 ml,1,34.50,0.00,0.00,34.50,0.00,10/19/2026 4:42:51 PM,test_buyer_95,Test Buyer,000-000-0000,1 Example Street

@@ -70,6 +70,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Likely range:** the span where the real number probably sits. A narrow range means we're more sure.
 - **Shortlist:** a short, ranked list of creators picked for one idea, each with the reasons why.
 - **Pipeline (stages):** the steps a creator goes through, from "Found" to "Posted" to "Measured," like a parcel tracker.
+- **Profit after all costs (contribution):** sales minus refunds, fees, product costs and ad spend. What's really left.
+- **ROAS (return on ad spend):** sales divided by ad spend. 3× means $3 of sales for every $1 on ads.
 - **Transcript / spoken script:** the words said out loud in a video, written down.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
@@ -83,6 +85,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — Meravo now shows how much money a brand really makes
+**What we did:** We added an "Economics" tab. Brands upload two files: their TikTok Shop orders and their TikTok Ads spend. They type in what each product costs them and their TikTok fee. Meravo then shows sales, refunds, fees, product costs, ad spend and the profit left over. You can see it day by day and product by product.
+**Why:** Sales numbers alone can fool you. A brand needs to know what's left after every cost, to decide where the next dollar should go.
+**It's like…:** Counting the money in the till at night, then taking away what the ingredients, the rent and the flyers cost. What's left is what the restaurant really earned.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click "Economics." Upload the two practice files from docs/samples on GitHub, add product costs, and watch the numbers fill in.
+**Anything scary or important?** Order files include shoppers' names and addresses. Meravo never takes those. It only reads the money, product and date columns, and it never stores the original orders file. Money rows are kept in monthly drawers, like the rules say. It costs nothing. The lock test passed, and it also checked the profit maths.
+**Next step:** Build the "Today" page, one place showing everything waiting for a yes or no.
 
 ### 2026-10-19 — Meravo can now find the right creators for a winning idea
 **What we did:** Approved ideas now have a "Find creators" button. Meravo looks at the creators behind the videos in the brand's library. It ranks them by how well their videos fit the idea, how well their videos do, and whether they talk about the same kind of product. Each creator gets a ready-to-edit message and a brief. The brand approves them, sends them itself, and tracks each creator from "Found" to "Measured." The whole list can be downloaded as a spreadsheet.
