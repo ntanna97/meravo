@@ -444,3 +444,29 @@ export async function approveFollowUp(orgId: string, draftId: string, back: stri
   if (error) return { error: "Couldn't save the approval. Please try again." };
   redirect(safeBack(orgId, back));
 }
+
+// ---------------------------------------------------------------------------
+// Creator results (step 36)
+// ---------------------------------------------------------------------------
+const PAYMENT_KINDS = ["flat_fee", "bonus", "amplification", "commission", "other", "correction"] as const;
+
+/** Records a payment to a creator (append-only; mistakes are fixed with a correction line). */
+export async function recordPayment(orgId: string, creatorId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(creatorId)) return { error: "Unknown creator." };
+  const kind = String(f.get("kind") ?? "");
+  if (!(PAYMENT_KINDS as readonly string[]).includes(kind)) return { error: "Pick what the payment was for." };
+  const raw = String(f.get("amount_usd") ?? "").replace(/[$,\s]/g, "");
+  const amount = Number(raw);
+  if (!raw || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1_000_000) return { error: "Enter the amount in dollars." };
+  if (kind !== "correction" && amount < 0) return { error: "Only a correction can be negative." };
+  const paidOn = String(f.get("paid_on") ?? "") || new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) return { error: "Pick the date it was paid." };
+  const campaignId = String(f.get("campaign_id") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.from("creator_payments").insert({
+    org_id: orgId, creator_id: creatorId, campaign_id: UUID.test(campaignId) ? campaignId : null, kind,
+    amount_usd: Math.round(amount * 100) / 100, paid_on: paidOn, note: String(f.get("note") ?? "").trim().slice(0, 300) || null,
+  });
+  if (error) return { error: error.code === "23514" ? error.message : "Couldn't save. Please try again." };
+  redirect(`/app/${orgId}/creators/people/${creatorId}?tab=performance&saved=1`);
+}

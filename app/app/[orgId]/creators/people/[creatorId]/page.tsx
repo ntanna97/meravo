@@ -7,7 +7,9 @@ import { inputClass } from "@/lib/ui";
 import { DIMENSIONS, STAGES, TIERS, tierOf, WEIGHTS, type Breakdown, type Dimension, type Stage } from "@/lib/creators/match";
 import { latest, nextAction, type PairEvent } from "@/lib/creators/crm";
 import { VERDICTS, type Verdict } from "@/lib/creators/compliance";
-import { addToCampaign, requestSample, updateRelationship } from "../../crm-actions";
+import { addToCampaign, recordPayment, requestSample, updateRelationship } from "../../crm-actions";
+import { loadResults } from "../../results-data";
+import { ResultPanel } from "../../result-panel";
 import { SampleCard, type SampleEventRow, type SampleRow } from "../../sample-card";
 import { AutoRefresh } from "../../../products/import/[importId]/auto-refresh";
 import { OutreachWriter, type ApprovalRow, type DraftRow } from "./outreach-writer";
@@ -59,6 +61,10 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
   ]);
   const samples = (sampleRows ?? []) as SampleRow[];
   const nowMs = Date.parse(new Date().toISOString());
+  const results = tab === "performance" ? await loadResults(supabase, orgId, creatorId) : null;
+  const { data: payRows } = tab === "performance"
+    ? await supabase.from("creator_payments").select("kind, amount_usd, paid_on, note").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(100)
+    : { data: [] as { kind: string; amount_usd: number; paid_on: string; note: string | null }[] };
   const followUps = tab === "conversation" ? await loadFollowUps(supabase, orgId, creatorId) : [];
   const isOwner = myRole?.role === "owner";
   const drafts: DraftRow[] = [];
@@ -331,12 +337,32 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
       {tab === "performance" && (
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Performance</h2>
-          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
-            <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Sales from their videos</dt><dd className="mt-1 text-xl font-semibold">{usd(totalGmv)}</dd></div>
-            <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Views</dt><dd className="mt-1 text-xl font-semibold">{fmt(totalViews)}</dd></div>
-            <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Sales per 1,000 views</dt><dd className="mt-1 text-xl font-semibold">{totalViews ? `$${((totalGmv / totalViews) * 1000).toFixed(2)}` : "–"}</dd></div>
-          </dl>
-          <p className="mt-2 text-xs opacity-75">From your latest TikTok Shop video export, matched by their username. Costs and profit per creator come in a later step.</p>
+          {results?.rows[0] && <div className="mt-3"><ResultPanel r={results.rows[0].result} /></div>}
+          <p className="mt-2 text-xs opacity-75">
+            Sales come from your latest TikTok Shop video export, matched by their username ({usd(totalGmv)} from {fmt(totalViews)} views).
+            {results && !results.feeSet ? " Your TikTok Shop fee % isn't set, so shop fees count as $0 (Economics tab)." : ""}
+          </p>
+
+          <h3 className="mt-8 font-semibold">Payments to @{c.handle}</h3>
+          {(payRows ?? []).length > 0 && (
+            <ul className="mt-2 space-y-1 text-sm">
+              {(payRows ?? []).map((x, i) => <li key={i}>{x.paid_on} · {String(x.kind).replace("_", " ")} · {usd(Number(x.amount_usd))}{x.note ? ` · ${x.note}` : ""}</li>)}
+            </ul>
+          )}
+          <ActionForm action={recordPayment.bind(null, orgId, creatorId)} className="mt-3 grid gap-2 text-sm sm:grid-cols-4">
+            <label className="flex flex-col gap-1"><span className="opacity-80">For</span>
+              <select name="kind" defaultValue="flat_fee" className={inputClass}>
+                <option value="flat_fee">Flat fee</option><option value="bonus">Bonus</option><option value="amplification">Paid boost (Spark Ads etc.)</option>
+                <option value="commission">Commission actually paid</option><option value="other">Other</option><option value="correction">Correction (can be negative)</option>
+              </select></label>
+            <label className="flex flex-col gap-1"><span className="opacity-80">Amount ($)</span><input name="amount_usd" required inputMode="decimal" className={inputClass} /></label>
+            <label className="flex flex-col gap-1"><span className="opacity-80">Paid on</span><input name="paid_on" type="date" className={inputClass} /></label>
+            <label className="flex flex-col gap-1"><span className="opacity-80">Campaign</span>
+              <select name="campaign_id" defaultValue={myCampaigns[0]?.id ?? ""} className={inputClass}><option value="">None</option>{myCampaigns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</select></label>
+            <label className="flex flex-col gap-1 sm:col-span-3"><span className="opacity-80">Note (optional)</span><input name="note" maxLength={300} className={inputClass} /></label>
+            <div className="self-end"><button className="secondary-button">Record payment</button></div>
+          </ActionForm>
+          <p className="mt-1 text-xs opacity-75">Payments can&apos;t be edited or deleted: fix a mistake with a correction line.</p>
           <h3 className="mt-6 font-semibold">Posted videos</h3>
           {(posts.data ?? []).length === 0 ? <p className="mt-1 text-sm opacity-80">No posted links yet.</p> : (
             <ul className="mt-2 space-y-1 text-sm">
