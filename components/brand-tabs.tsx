@@ -8,7 +8,7 @@ export function BrandTabs({
 }: {
   orgId: string;
   orgName: string;
-  active: "products" | "brand" | "library" | "review" | "tests" | "creators";
+  active: "products" | "brand" | "library" | "review" | "tests" | "creators" | "economics";
 }) {
   const tab = (href: string, label: string, on: boolean) => (
     <Link
@@ -31,6 +31,7 @@ export function BrandTabs({
         {tab(`/app/${orgId}/review`, "Expert review", active === "review")}
         {tab(`/app/${orgId}/tests`, "Tests", active === "tests")}
         {tab(`/app/${orgId}/creators`, "Creators", active === "creators")}
+        {tab(`/app/${orgId}/economics`, "Economics", active === "economics")}
       </nav>
     </div>
   );
