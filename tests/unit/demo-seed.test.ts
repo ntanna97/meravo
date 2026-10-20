@@ -57,3 +57,18 @@ const tables = new Set(SEED.steps.map((s) => s.table));
 for (const t of ["products", "shop_order_lines", "shop_videos", "experiments", "experiment_readouts", "listing_approvals"]) assert.ok(tables.has(t), `seed is missing ${t}`);
 
 console.log("ALL DEMO SEED TESTS PASSED");
+
+// Creative teardowns: a realistic mix, valid against the real schema, every frame has an illustration on disk.
+import { existsSync } from "node:fs";
+const tds = rowsOf("creative_teardowns");
+assert.equal(tds.filter((t) => t.cohort === "top").length, 6);
+assert.equal(tds.filter((t) => t.cohort === "weak").length, 4);
+const frameRows = rowsOf("teardown_frames");
+assert.ok(frameRows.length >= 30);
+for (const f of frameRows) {
+  assert.equal(f.storage_path, `${DEMO_ORG}/${f.teardown_id}/${f.n}.jpg`);
+  assert.ok(existsSync(`public/demo/teardown/${f.teardown_id}/${f.n}.jpg`), `missing illustration for ${f.teardown_id}/${f.n} (run scripts/render-demo-frames.mjs)`);
+}
+const tdRun = rowsOf("teardown_runs")[0];
+assert.ok((tdRun.findings as unknown[]).length > 5, "demo run should carry findings");
+console.log("ALL DEMO TEARDOWN TESTS PASSED");
