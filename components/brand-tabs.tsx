@@ -8,7 +8,7 @@ export function BrandTabs({
 }: {
   orgId: string;
   orgName: string;
-  active: "products" | "brand" | "library" | "review";
+  active: "products" | "brand" | "library" | "review" | "tests";
 }) {
   const tab = (href: string, label: string, on: boolean) => (
     <Link
@@ -24,11 +24,12 @@ export function BrandTabs({
       <p className="text-sm opacity-60">
         <Link href="/app" className="underline">Your brands</Link> / {orgName}
       </p>
-      <nav className="mt-4 flex gap-6 border-b border-current/10">
+      <nav className="mt-4 flex gap-6 overflow-x-auto whitespace-nowrap border-b border-current/10">
         {tab(`/app/${orgId}/products`, "Products", active === "products")}
         {tab(`/app/${orgId}/brand`, "Brand memory", active === "brand")}
         {tab(`/app/${orgId}/library`, "Content library", active === "library")}
         {tab(`/app/${orgId}/review`, "Expert review", active === "review")}
+        {tab(`/app/${orgId}/tests`, "Tests", active === "tests")}
       </nav>
     </div>
   );
