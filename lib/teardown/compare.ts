@@ -5,7 +5,28 @@ import { THEMES, type Attr, type ThemeKey, type ThemeResult, fmtSec } from "./sc
 export type VideoSales = { video_ref: string; tiktok_id: string | null; creator: string | null; caption: string | null; views: number; gmv_usd: number };
 export type Cohort = "top" | "weak";
 
-export const SELECT = { top: 15, weak: 5, minViews: 1000, refreshDays: 30 } as const;
+export const SELECT = { top: 15, weak: 5, minViews: 1000, refreshDays: 30, minSalesVideos: 5 } as const;
+
+/** What a run ranks videos by: real sales (TikTok Shop export) or, without one, public reach + engagement. */
+export type Basis = "sales" | "engagement";
+
+export type LibraryVideo = { external_id: string; author_handle: string | null; caption: string | null; views: number; engagements: number; engagement_rate: number | null };
+
+/** Public mode: library videos expressed in the same shape, with total engagements standing in for sales,
+ *  so "best" = most engagements and "weaker" = lowest engagement rate among videos with real reach. */
+export function libraryAsVideos(rows: LibraryVideo[]): (VideoSales & { engagement_rate: number | null })[] {
+  return rows
+    .filter((r) => /^\d{15,22}$/.test(r.external_id))
+    .map((r) => ({ video_ref: r.external_id, tiktok_id: r.external_id, creator: r.author_handle, caption: r.caption, views: r.views, gmv_usd: r.engagements, engagement_rate: r.engagement_rate }));
+}
+
+/** Sales if the brand has enough sold videos with TikTok ids, else engagement if the library has enough. */
+export function chooseBasis(sales: VideoSales[], library: VideoSales[]): Basis | null {
+  const usable = (xs: VideoSales[]) => xs.filter((v) => v.tiktok_id && v.views >= SELECT.minViews).length;
+  if (usable(sales) >= SELECT.minSalesVideos) return "sales";
+  if (usable(library) >= SELECT.minSalesVideos) return "engagement";
+  return null;
+}
 
 const per1k = (v: VideoSales) => (v.views > 0 ? (v.gmv_usd / v.views) * 1000 : 0);
 
@@ -14,12 +35,17 @@ const per1k = (v: VideoSales) => (v.views > 0 ? (v.gmv_usd / v.views) * 1000 : 0
 export function cohorts(videos: VideoSales[], top = SELECT.top, weak = SELECT.weak): Map<string, Cohort> {
   const pool = videos.filter((v) => v.tiktok_id && v.views >= SELECT.minViews);
   const out = new Map<string, Cohort>();
-  const best = [...pool].filter((v) => v.gmv_usd > 0).sort((a, b) => b.gmv_usd - a.gmv_usd || b.views - a.views).slice(0, top);
+  // With a small pool, keep about a third back as the weaker group so there's always something to compare.
+  const weakN = Math.min(weak, Math.floor(pool.length / 3));
+  const topN = Math.min(top, pool.length - weakN);
+  const best = [...pool].filter((v) => v.gmv_usd > 0).sort((a, b) => b.gmv_usd - a.gmv_usd || b.views - a.views).slice(0, topN);
   for (const v of best) out.set(v.video_ref, "top");
   const views = pool.map((v) => v.views).sort((a, b) => a - b);
   const reach = views.length ? views[Math.floor(views.length / 4)] : 0; // ignore the lowest-reach quarter
-  const rest = pool.filter((v) => !out.has(v.video_ref) && v.views >= reach).sort((a, b) => per1k(a) - per1k(b) || b.views - a.views);
-  for (const v of rest.slice(0, weak)) out.set(v.video_ref, "weak");
+  const others = pool.filter((v) => !out.has(v.video_ref));
+  const reached = others.filter((v) => v.views >= reach);
+  const rest = (reached.length >= weakN ? reached : others).sort((a, b) => per1k(a) - per1k(b) || b.views - a.views);
+  for (const v of rest.slice(0, weakN)) out.set(v.video_ref, "weak");
   return out;
 }
 
@@ -128,8 +154,12 @@ export function headlineFindings(findings: Finding[], perTheme = 3, minGap = 0.2
 }
 
 /** Text block for the weekly-brief AI. */
-export function findingsBlock(findings: Finding[]): string {
+export function findingsBlock(findings: Finding[], basis: Basis = "sales"): string {
   if (!findings.length) return "";
+  if (basis === "engagement") {
+    const lines = findings.map((f, i) => `${i + 1}. [${f.theme}] ${f.sentence.replaceAll("best sellers", "most-engaging videos")}${f.small_sample ? " (small sample)" : ""}`);
+    return `<teardown_findings>\nFrom second-by-second teardowns of public TikTok videos about this brand, ranked by engagement (not sales; treat as weaker evidence than sales):\n${lines.join("\n")}\n</teardown_findings>`;
+  }
   const lines = findings.map((f, i) => `${i + 1}. [${f.theme}] ${f.sentence}${f.small_sample ? " (small sample)" : ""}`);
   return `<teardown_findings>\nFrom second-by-second teardowns of this brand's best-selling videos vs its weaker ones:\n${lines.join("\n")}\n</teardown_findings>`;
 }

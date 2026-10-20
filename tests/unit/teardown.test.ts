@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { cleanTeardown, formatValue, frameTimes, TeardownSchema, THEMES, themeOf, type Teardown } from "../../lib/teardown/schema.ts";
-import { cohorts, compare, findingsBlock, headlineFindings, pickVideos, tiktokUrl, type TeardownForCompare, type VideoSales } from "../../lib/teardown/compare.ts";
+import { chooseBasis, cohorts, compare, findingsBlock, headlineFindings, libraryAsVideos, pickVideos, tiktokUrl, type TeardownForCompare, type VideoSales } from "../../lib/teardown/compare.ts";
 import { toGeminiSchema } from "../../lib/ai/gemini-schema.ts";
 import { costUsd } from "../../lib/ai/pricing.ts";
 
@@ -126,5 +126,21 @@ assert.equal(costUsd("gemini-3.8-flash", 1_000_000, 0, new Date("2027-01-02T00:0
 for (const th of THEMES) assert.ok(th.attrs.length >= 6, `${th.key} needs more points`);
 const _type: Teardown = parsed;
 void _type;
+
+// ---- Public mode: no sales export, rank library videos by engagement ------------------------------
+const lib = libraryAsVideos([
+  ...Array.from({ length: 8 }, (_, i) => ({ external_id: `74000000000000000${String(i).padStart(2, "0")}`, author_handle: `c${i}`, caption: null, views: 20000 + i * 5000, engagements: 500 + i * 900, engagement_rate: (500 + i * 900) / (20000 + i * 5000) })),
+  { external_id: "not-an-id", author_handle: null, caption: null, views: 99999, engagements: 9999, engagement_rate: 0.1 },
+]);
+assert.equal(lib.length, 8, "rows without a TikTok id are dropped");
+assert.equal(lib[3].gmv_usd, 500 + 3 * 900, "engagements stand in for sales when ranking");
+assert.equal(chooseBasis(vids, lib), "sales", "sales wins when the brand has an export");
+assert.equal(chooseBasis([], lib), "engagement");
+assert.equal(chooseBasis([], lib.slice(0, 3)), null, "too few videos");
+const libPicks = pickVideos(lib, new Set());
+assert.equal(libPicks[0].video_ref, lib[7].video_ref, "most engagements first");
+assert.ok(libPicks.some((p) => p.cohort === "weak"));
+assert.match(findingsBlock(head, "engagement"), /ranked by engagement \(not sales/);
+assert.ok(!findingsBlock(head, "engagement").includes("best sellers"));
 
 console.log("ALL TEARDOWN TESTS PASSED");
