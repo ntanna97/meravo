@@ -13,6 +13,7 @@ import {
   RUBRIC_VERSION,
 } from "@/lib/content/review";
 import { addMyselfAsReviewer, setReviewerActive } from "./actions";
+import { ReviewTabs } from "./review-tabs";
 
 export const metadata = { title: "Expert review · Meravo" };
 
@@ -105,6 +106,7 @@ async function Review({
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">
         Expert review
       </h1>
+      <ReviewTabs orgId={orgId} active="labels" />
       <p className="mt-2 max-w-2xl text-sm opacity-70">
         The AI labels every library video from text alone. Experts check those
         labels here. An expert&apos;s answer always replaces the AI&apos;s for

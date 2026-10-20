@@ -96,6 +96,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Experts rate videos like scrolling TikTok
+**What we did:** We added a "Rating feed" under Expert review. Experts watch a brand's TikTok videos one by one and tap 1–5 for "Would this sell?", plus an optional hook score and warning flags. Every fifth card shows two videos and asks which would sell more. A new "Expert scores" page combines everyone's answers and checks each expert against real sales, so experts who call it right count for more. The weekly briefs now use these scores too.
+**Why:** Many quick expert opinions, checked against what really sold, make Meravo's advice smarter than any one person's guess.
+**It's like…:** A cooking competition with several judges, where the judges who keep picking the real winners get a louder vote.
+**How Neil can check it worked:** Open a brand, click "Expert review", then "Rating feed". (It needs videos in the Content library or a sales export.)
+**Anything scary or important?** Videos play from TikTok's own player, so nothing is downloaded. Raters don't see views or sales, so the numbers can't sway them. Ratings stay private to each brand.
+**Next step:** Competitor teardowns.
+
 ### 2026-10-20 — Easier-to-read words everywhere
 **What we did:** We made small text bigger (nothing is tiny anymore), made the grey text darker, and made the faded text in the workspace less faded. We also swapped the fancy heading font for a smarter version of the same font that draws thicker lines when the words are smaller.
 **Why:** The style looked good but some words were too thin and too pale to read easily on the cream background.
