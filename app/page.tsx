@@ -4,6 +4,7 @@ import { Wordmark, Icon } from "@/components/identity";
 export default function Home() {
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="public-header">
         <Wordmark />
         <nav aria-label="Main navigation">
@@ -49,7 +50,7 @@ export default function Home() {
             aria-label="Meravo workflow: product knowledge, creative experiments, measured outcomes"
           >
             <div className="map-heading">
-              <span>THE GROWTH PRACTICE</span>
+              <h2>THE GROWTH PRACTICE</h2>
               <span>01 — 03</span>
             </div>
             <div className="map-card">
