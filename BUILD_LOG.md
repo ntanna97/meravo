@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Watch your rivals' best videos
+**What we did:** On the "Creative teardown" page there's a new "Competitors" section. A brand types in a rival's TikTok username, Meravo collects that rival's most popular public videos, breaks down their top 8 the same way as the brand's own, and lists what the rival's winners do that the brand's best videos don't.
+**Why:** Learning from what already works for a competitor is the fastest way to find new ideas worth testing.
+**It's like…:** A chef tasting the best dish at the restaurant across the street and writing down exactly what's different from their own.
+**How Neil can check it worked:** Open a real brand, click "Creative teardown", scroll to "Competitors" and add a username. (Collecting and breaking down cost a few cents, so only press those when you're ready to spend.)
+**Anything scary or important?** Only public videos are used. Which rivals a brand watches stays private to that brand. Rival findings are kept separate, so they never get mixed into the brand's own "best vs weaker" results.
+**Next step:** Check posted creator videos for risky wording and missing #ad tags.
+
 ### 2026-10-20 — Experts rate videos like scrolling TikTok
 **What we did:** We added a "Rating feed" under Expert review. Experts watch a brand's TikTok videos one by one and tap 1–5 for "Would this sell?", plus an optional hook score and warning flags. Every fifth card shows two videos and asks which would sell more. A new "Expert scores" page combines everyone's answers and checks each expert against real sales, so experts who call it right count for more. The weekly briefs now use these scores too.
 **Why:** Many quick expert opinions, checked against what really sold, make Meravo's advice smarter than any one person's guess.

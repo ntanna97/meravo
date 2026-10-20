@@ -40,3 +40,15 @@ assert.equal(
 );
 assert.deepEqual(topComments([{ text: "link?", diggCount: 5, uniqueId: "someone" }, { text: "does it pill", diggCount: 40 }], 1), [{ text: "does it pill", likes: 40 }]);
 console.log("ALL APIFY TESTS PASSED");
+
+// Competitor accounts (profile collections).
+import { parseHandle } from "../../lib/content/apify.ts";
+assert.equal(parseHandle("@Glow.Recipe"), "glow.recipe");
+assert.equal(parseHandle("https://www.tiktok.com/@summerfridays?lang=en"), "summerfridays");
+assert.equal(parseHandle("not a handle!"), null);
+assert.deepEqual(parseTerms("@a.b, @a.b\nbad handle!, cd_e", "profile"), ["a.b", "cd_e"]);
+const pi = buildActorInput({ query_type: "profile", terms: ["glowrecipe"], per_term: 30, sort: "most_liked", date_range: "all", depth: "standard" });
+assert.deepEqual(pi.profiles, ["glowrecipe"]);
+assert.equal(pi.profileSorting, "popular");
+assert.equal(pi.shouldDownloadVideos, false, "collections never download video files");
+console.log("ALL PROFILE TESTS PASSED");

@@ -7,7 +7,7 @@ import { callVideoStructured } from "../../lib/ai/video";
 import { monthlyCapUsd } from "../../lib/ai/pricing";
 import { APIFY_ACTOR, collectMonthlyCapUsd } from "../../lib/content/apify";
 import { cleanTeardown, frameTimes, TEARDOWN_PROMPT, TEARDOWN_SYSTEM, TEARDOWN_VERSION, TeardownSchema, THEME_KEYS } from "../../lib/teardown/schema";
-import { chooseBasis, cohorts, compare, libraryAsVideos, pickVideos, SELECT, tiktokUrl, type Basis, type LibraryVideo, type TeardownForCompare, type VideoSales } from "../../lib/teardown/compare";
+import { chooseBasis, cohorts, compare, competitorCohorts, libraryAsVideos, pickVideos, SELECT, tiktokUrl, type Basis, type LibraryVideo, type TeardownForCompare, type VideoSales } from "../../lib/teardown/compare";
 import { cleanup, cutFrames, download, saveFrame, workDir } from "../../lib/teardown/media";
 
 type Payload = { teardownRunId: string; orgId: string };
@@ -36,7 +36,7 @@ export const runTeardowns = task({
 
     // 1. Claim the job, and choose the videos.
     const claimed = await withOrg(orgId, async (tx) => {
-      const [r] = await tx`select id, status from public.teardown_runs where id = ${teardownRunId} for update`;
+      const [r] = await tx`select id, status, competitor_id from public.teardown_runs where id = ${teardownRunId} for update`;
       if (!r || r.status !== "pending") return null;
       await tx`update public.teardown_runs set status = 'running', run_id = ${ctx.run.id} where id = ${teardownRunId}`;
       const videos = (await tx`
@@ -48,30 +48,41 @@ export const runTeardowns = task({
           (coalesce(v.likes, 0) + coalesce(v.comments, 0) + coalesce(v.shares, 0) + coalesce(v.saves, 0))::float8 as engagements,
           v.engagement_rate::float8 as engagement_rate
         from public.content_collection_items i join public.content_videos v on v.id = i.video_id
-        where coalesce(v.is_slideshow, false) = false`) as unknown as LibraryVideo[];
+        join public.content_collections c on c.id = i.collection_id
+        where coalesce(v.is_slideshow, false) = false
+          and c.competitor_id is not distinct from ${r.competitor_id ?? null}::uuid`) as unknown as LibraryVideo[];
+      const competitor = r.competitor_id
+        ? ((await tx`select id, name, handle from public.brand_competitors where id = ${r.competitor_id}`)[0] as { id: string; name: string; handle: string } | undefined) ?? null
+        : null;
       const recent = await tx`
         select distinct video_ref from public.creative_teardowns
         where status = 'completed' and version = ${TEARDOWN_VERSION} and created_at > now() - make_interval(days => ${SELECT.refreshDays})`;
       const [{ apify }] = await tx`
         select coalesce(sum(cost_usd), 0)::float8 as apify from public.cost_ledger
         where provider = 'apify' and created_at >= date_trunc('month', now())`;
-      return { videos, library, recent: new Set(recent.map((x) => x.video_ref as string)), apifySpent: Number(apify) };
+      return { competitor, videos, library, recent: new Set(recent.map((x) => x.video_ref as string)), apifySpent: Number(apify) };
     });
     if (!claimed) return { skipped: "already handled" };
     if (await isDemoOrg(orgId)) { await fail("blocked", "Teardowns are switched off for the demo brand."); return { blocked: true }; }
 
     // Rank by sales when the brand has a TikTok Shop export; otherwise by public reach + engagement.
+    // Competitor runs always use the rival's collected public videos, ranked by engagement.
+    const competitorId = claimed.competitor?.id ?? null;
     const libraryVideos = libraryAsVideos(claimed.library);
-    const basis: Basis | null = chooseBasis(claimed.videos, libraryVideos);
+    const basis: Basis | null = competitorId ? (libraryVideos.length >= 3 ? "engagement" : null) : chooseBasis(claimed.videos, libraryVideos);
     if (!basis) {
-      await fail("blocked", "Not enough videos yet. Upload your TikTok Shop video export (Weekly briefs), or collect public videos in the Content library first.");
+      await fail("blocked", competitorId
+        ? "Not enough of this competitor's videos yet. Collect their videos first."
+        : "Not enough videos yet. Upload your TikTok Shop video export (Weekly briefs), or collect public videos in the Content library first.");
       return { blocked: true };
     }
     const pool: (VideoSales & { product_id?: string | null; engagement_rate?: number | null })[] = basis === "sales" ? claimed.videos : libraryVideos;
     await withOrg(orgId, (tx) => tx`update public.teardown_runs set basis = ${basis} where id = ${teardownRunId}`);
-    let picks = pickVideos(pool, claimed.recent);
+    let picks = competitorId
+      ? pickVideos(pool, claimed.recent, SELECT.competitorTop, SELECT.competitorTop, 0)
+      : pickVideos(pool, claimed.recent);
     if (!picks.length) {
-      await finish(orgId, teardownRunId, pool, 0, 0, 0);
+      await finish(orgId, teardownRunId, pool, 0, 0, 0, competitorId);
       return { analysed: 0, note: "Nothing new to break down" };
     }
     // Fit the run inside both monthly budgets (AI and data collection).
@@ -120,8 +131,8 @@ export const runTeardowns = task({
       // 3. One video at a time: download → Gemini → frames → save → delete the file.
       for (const p of picks) {
         const [row] = await withOrg(orgId, (tx) => tx`
-          insert into public.creative_teardowns (org_id, run_id, video_ref, tiktok_id, creator, caption, product_id, views, gmv_usd, engagement_rate, cohort, version, model)
-          values (${orgId}, ${teardownRunId}, ${p.video_ref}, ${p.tiktok_id}, ${p.creator ? p.creator.slice(0, 100) : null}, ${p.caption ? p.caption.slice(0, 1000) : null},
+          insert into public.creative_teardowns (org_id, run_id, competitor_id, video_ref, tiktok_id, creator, caption, product_id, views, gmv_usd, engagement_rate, cohort, version, model)
+          values (${orgId}, ${teardownRunId}, ${competitorId}, ${p.video_ref}, ${p.tiktok_id}, ${p.creator ? p.creator.slice(0, 100) : null}, ${p.caption ? p.caption.slice(0, 1000) : null},
                   ${basis === "sales" ? (p as { product_id?: string | null }).product_id ?? null : null}, ${Math.round(p.views)},
                   ${basis === "sales" ? p.gmv_usd : 0}, ${basis === "engagement" ? (p as { engagement_rate?: number | null }).engagement_rate ?? null : null},
                   ${p.cohort}, ${TEARDOWN_VERSION}, ${MODEL})
@@ -180,20 +191,33 @@ export const runTeardowns = task({
       if (datasetId) await client.dataset(datasetId).delete().catch(() => undefined);
     }
 
-    await finish(orgId, teardownRunId, pool, done, failed, cost);
+    await finish(orgId, teardownRunId, pool, done, failed, cost, competitorId);
     logger.log("Teardowns done", { done, failed, cost });
     return { done, failed, costUsd: cost };
   },
 });
 
 /** Compares every recent teardown (best sellers vs weaker videos, by today's sales) and saves the findings. */
-async function finish(orgId: string, runId: string, videos: VideoSales[], done: number, failed: number, cost: number) {
+async function finish(orgId: string, runId: string, videos: VideoSales[], done: number, failed: number, cost: number, competitorId: string | null = null) {
   await withOrg(orgId, async (tx) => {
-    const rows = await tx`
-      select distinct on (video_ref) video_ref, themes from public.creative_teardowns
-      where status = 'completed' and version = ${TEARDOWN_VERSION} and created_at > now() - interval '90 days'
-      order by video_ref, created_at desc`;
-    const findings = compare(rows as unknown as TeardownForCompare[], cohorts(videos)).slice(0, 60);
+    let findings;
+    if (competitorId) {
+      // Their best (this competitor) against the brand's own best-selling / most-engaging teardowns.
+      const rows = (await tx`
+        select distinct on (video_ref) video_ref, themes, competitor_id, cohort from public.creative_teardowns
+        where status = 'completed' and version = ${TEARDOWN_VERSION} and created_at > now() - interval '90 days'
+          and (competitor_id = ${competitorId} or (competitor_id is null and cohort = 'top'))
+        order by video_ref, created_at desc`) as unknown as (TeardownForCompare & { competitor_id: string | null })[];
+      const theirs = rows.filter((r) => r.competitor_id === competitorId).map((r) => r.video_ref);
+      const ours = rows.filter((r) => r.competitor_id === null).map((r) => r.video_ref);
+      findings = compare(rows, competitorCohorts(theirs, ours)).slice(0, 60);
+    } else {
+      const rows = await tx`
+        select distinct on (video_ref) video_ref, themes from public.creative_teardowns
+        where status = 'completed' and version = ${TEARDOWN_VERSION} and competitor_id is null and created_at > now() - interval '90 days'
+        order by video_ref, created_at desc`;
+      findings = compare(rows as unknown as TeardownForCompare[], cohorts(videos)).slice(0, 60);
+    }
     await tx`
       update public.teardown_runs set status = 'completed', done = ${done}, failed = ${failed}, cost_usd = ${cost},
         findings = ${tx.json(findings as never)}, completed_at = now()

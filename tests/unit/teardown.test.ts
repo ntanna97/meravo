@@ -144,3 +144,14 @@ assert.match(findingsBlock(head, "engagement"), /ranked by engagement \(not sale
 assert.ok(!findingsBlock(head, "engagement").includes("best sellers"));
 
 console.log("ALL TEARDOWN TESTS PASSED");
+
+// ---- Competitor runs: their best ("top") vs our best ("weak" slot) ----------------------------------
+import { competitorCohorts } from "../../lib/teardown/compare.ts";
+const cc = competitorCohorts(["t1", "t2", "t3"], ["w1", "w2", "w3"]);
+assert.equal(cc.get("t1"), "top");
+assert.equal(cc.get("w2"), "weak");
+const theirFindings = compare(teardowns, cc);
+assert.ok(theirFindings.find((f) => f.point === "product_first_s"), "competitor comparison produces findings");
+const compPicks = pickVideos(lib, new Set(), 8, 8, 0);
+assert.ok(compPicks.length === 8 && compPicks.every((p) => p.cohort === "top"), "competitor runs take only their best");
+console.log("ALL COMPETITOR TESTS PASSED");

@@ -8,7 +8,7 @@ export const PRICE_PER_RESULT_USD = { standard: 0.0017, deep: 0.006 } as const;
 export const collectMonthlyCapUsd = () => Number(process.env.COLLECT_MONTHLY_CAP_USD ?? "10");
 
 export type CollectionParams = {
-  query_type: "hashtag" | "keyword";
+  query_type: "hashtag" | "keyword" | "profile";
   terms: string[];
   per_term: number;
   sort: "relevant" | "most_liked" | "latest";
@@ -20,8 +20,15 @@ export function estimateCostUsd(p: Pick<CollectionParams, "terms" | "per_term" |
   return Number((p.terms.length * p.per_term * PRICE_PER_RESULT_USD[p.depth]).toFixed(4));
 }
 
+/** A TikTok username as typed ("@Brand.Name", a profile link…) → "brand.name", or null if it isn't one. */
+export function parseHandle(raw: string): string | null {
+  const t = raw.trim().replace(/^https?:\/\/(www\.)?tiktok\.com\//i, "").replace(/^@/, "").split(/[/?#]/)[0].replace(/^@/, "");
+  return /^[A-Za-z0-9._]{2,24}$/.test(t) ? t.toLowerCase() : null;
+}
+
 /** Clean user-typed terms: split on commas/new lines, trim, drop '#', dedupe, max 10. */
-export function parseTerms(raw: string, type: "hashtag" | "keyword"): string[] {
+export function parseTerms(raw: string, type: "hashtag" | "keyword" | "profile"): string[] {
+  if (type === "profile") return Array.from(new Set(raw.split(/[\n,]+/).map(parseHandle).filter((h): h is string => h !== null))).slice(0, 10);
   const parts = raw
     .split(/[\n,]+/)
     .map((t) => t.trim().replace(/^#+/, ""))
@@ -55,6 +62,10 @@ export function buildActorInput(p: CollectionParams): Record<string, unknown> {
     ...(p.depth === "deep" ? { commentsPerPost: 20, topLevelCommentsPerPost: 20, maxRepliesPerComment: 0 } : {}),
   };
   if (p.query_type === "hashtag") return { ...common, hashtags: p.terms };
+  if (p.query_type === "profile") {
+    // A rival brand's own account: its most popular videos (or newest), pinned posts included.
+    return { ...common, profiles: p.terms, profileScrapeSections: ["videos"], profileSorting: p.sort === "latest" ? "latest" : "popular", excludePinnedPosts: false };
+  }
   return {
     ...common,
     searchQueries: p.terms,
@@ -157,7 +168,7 @@ export function mapApifyItem(item: Item): VideoRow | null {
     saves: num(item.collectCount),
     cover_url: str(v.coverUrl, 1000),
     raw: item,
-    matched_term: str(item.searchQuery, 100) ?? str(obj(item.input).hashtag, 100) ?? null,
+    matched_term: str(item.searchQuery, 100) ?? str(obj(item.input).hashtag, 100) ?? (a.name ? `@${str(a.name, 98)}` : null),
     subtitle_url: englishSub ? str(englishSub.downloadLink, 2000) : null,
   };
 }

@@ -5,9 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { ActionForm } from "@/components/action-form";
 import { THEMES } from "@/lib/teardown/schema";
-import { headlineFindings, SELECT, type Finding } from "@/lib/teardown/compare";
+import { SELECT, type Finding } from "@/lib/teardown/compare";
 import { AutoRefresh } from "../products/import/[importId]/auto-refresh";
 import { requestTeardowns } from "./actions";
+import { Findings } from "./findings";
+import { Competitors } from "./competitors";
 
 export const metadata = { title: "Creative teardown · Meravo" };
 
@@ -17,43 +19,14 @@ const compact = (n: number) => new Intl.NumberFormat("en-US", { notation: "compa
 type Run = { id: string; status: string; basis: "sales" | "engagement"; planned: number; done: number; failed: number; findings: Finding[]; cost_usd: number; error: string | null; created_at: string; completed_at: string | null };
 type Card = { id: string; video_ref: string; creator: string | null; caption: string | null; views: number; gmv_usd: number; engagement_rate: number | null; cohort: "top" | "weak"; status: string; error: string | null; summary: string | null; duration_s: number | null; created_at: string };
 
-function Findings({ findings, basis }: { findings: Finding[]; basis: "sales" | "engagement" }) {
-  const head = headlineFindings(findings);
-  const [best, weak] = basis === "sales" ? ["Best sellers", "Weaker"] : ["Most engaging", "Least engaging"];
-  if (!head.length) {
-    return <p className="mt-3 text-sm opacity-70">Not enough difference yet between the strongest and weaker videos to call out. More teardowns make this sharper.</p>;
-  }
-  return (
-    <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {THEMES.map((t) => {
-        const rows = head.filter((f) => f.theme === t.key);
-        if (!rows.length) return null;
-        return (
-          <div key={t.key} className="rounded-xl border border-current/15 p-4">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.12em]">{t.label}</h3>
-            <ul className="mt-3 space-y-3 text-sm">
-              {rows.map((f) => (
-                <li key={f.point}>
-                  <p className="font-medium">{f.label}</p>
-                  <p className="mt-0.5"><span className="text-emerald-800">{best}: {f.top}</span> <span className="opacity-60">·</span> <span className="opacity-75">{weak}: {f.weak}</span></p>
-                  {f.small_sample && <p className="text-xs opacity-60">Small sample ({f.n_top} vs {f.n_weak} videos)</p>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const supabase = await createClient();
   const [{ data: org }, { data: runs }, { data: cards }, { count: videoCount }, { count: libraryCount }] = await Promise.all([
     supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle(),
-    supabase.from("teardown_runs").select("id, status, basis, planned, done, failed, findings, cost_usd, error, created_at, completed_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(5),
-    supabase.from("creative_teardowns").select("id, video_ref, creator, caption, views, gmv_usd, engagement_rate, cohort, status, error, summary, duration_s, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(80),
+    supabase.from("teardown_runs").select("id, status, basis, planned, done, failed, findings, cost_usd, error, created_at, completed_at").eq("org_id", orgId).is("competitor_id", null).order("created_at", { ascending: false }).limit(5),
+    supabase.from("creative_teardowns").select("id, video_ref, creator, caption, views, gmv_usd, engagement_rate, cohort, status, error, summary, duration_s, created_at").eq("org_id", orgId).is("competitor_id", null).order("created_at", { ascending: false }).limit(80),
     supabase.from("shop_videos").select("video_ref", { count: "exact", head: true }).eq("org_id", orgId),
     supabase.from("content_collection_items").select("video_id", { count: "exact", head: true }).eq("org_id", orgId),
   ]);
@@ -111,7 +84,7 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
               <Link href={`/app/${orgId}/library`} className="text-sm underline">or collect public videos first</Link>
             </div>
           ) : (
-            <ActionForm action={requestTeardowns.bind(null, orgId)}>
+            <ActionForm action={requestTeardowns.bind(null, orgId, null)}>
               <button disabled={working} className="primary-button">{working ? "Breaking down…" : "Break down my top videos"}</button>
             </ActionForm>
           )}
@@ -168,6 +141,7 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
           </ul>
         </section>
       )}
+      <Competitors orgId={orgId} isDemo={Boolean(org.is_demo)} />
     </>
   );
 }

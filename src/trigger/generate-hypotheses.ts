@@ -108,7 +108,7 @@ export const generateHypotheses = task({
         }
         const top = await tx`select * from public.top_sellers(${orgId}::uuid, ${scope}::uuid, 10)`;
         const [td] = await tx`
-          select findings, basis from public.teardown_runs where status = 'completed' and jsonb_array_length(findings) > 0
+          select findings, basis from public.teardown_runs where status = 'completed' and competitor_id is null and jsonb_array_length(findings) > 0
           order by completed_at desc limit 1`;
         teardown = (td?.findings ?? []) as Finding[];
         teardownBasis = (td?.basis ?? "sales") as Basis;
