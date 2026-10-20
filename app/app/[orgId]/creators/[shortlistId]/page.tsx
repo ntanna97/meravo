@@ -8,6 +8,7 @@ import { draftBrief, draftOutreach, STAGES, TIERS, type Stage, type Tier } from 
 import { AutoRefresh } from "../../products/import/[importId]/auto-refresh";
 import { approveOutreach, moveStage } from "../actions";
 import { ExportButton } from "./export-button";
+import { PostSection, type CheckRow, type PostRow } from "./post-section";
 
 export const metadata = { title: "Creator shortlist · Meravo" };
 
@@ -51,7 +52,7 @@ async function Shortlist({
   const matches = (matchRows ?? []) as unknown as MatchRow[];
   const creatorIds = matches.map((m) => m.brand_creators?.id).filter((x): x is string => !!x);
   const videoIds = Array.from(new Set(matches.flatMap((m) => m.evidence_video_ids))).slice(0, 150);
-  const [{ data: events }, { data: approvals }, { data: vids }] = await Promise.all([
+  const [{ data: events }, { data: approvals }, { data: vids }, { data: postRows }] = await Promise.all([
     creatorIds.length
       ? supabase.from("creator_pipeline_events").select("creator_id, stage, note, created_at").eq("product_id", sl.product_id).in("creator_id", creatorIds).order("seq", { ascending: false })
       : Promise.resolve({ data: [] as { creator_id: string; stage: Stage; note: string | null; created_at: string }[] }),
@@ -59,7 +60,15 @@ async function Shortlist({
       ? supabase.from("creator_outreach_approvals").select("creator_id, message, brief, created_at").eq("product_id", sl.product_id).in("creator_id", creatorIds).order("seq", { ascending: false })
       : Promise.resolve({ data: [] as { creator_id: string; message: string; brief: string; created_at: string }[] }),
     videoIds.length ? supabase.from("content_videos").select("id, caption").in("id", videoIds) : Promise.resolve({ data: [] as { id: string; caption: string | null }[] }),
+    creatorIds.length
+      ? supabase.from("creator_posts").select("id, creator_id, url, created_at").eq("product_id", sl.product_id).in("creator_id", creatorIds).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as (PostRow & { creator_id: string })[] }),
   ]);
+  const posts = (postRows ?? []) as (PostRow & { creator_id: string })[];
+  const { data: checkRows } = posts.length
+    ? await supabase.from("post_checks").select("id, post_id, status, verdict, findings, summary, error, posted_by, created_at, completed_at").in("post_id", posts.map((p) => p.id)).order("created_at", { ascending: false })
+    : { data: [] as CheckRow[] };
+  const checks = (checkRows ?? []) as CheckRow[];
   const historyOf = new Map<string, { stage: Stage; note: string | null; created_at: string }[]>();
   for (const e of (events ?? []) as { creator_id: string; stage: Stage; note: string | null; created_at: string }[])
     historyOf.set(e.creator_id, [...(historyOf.get(e.creator_id) ?? []), e]);
@@ -68,6 +77,7 @@ async function Shortlist({
   const captions = new Map((vids ?? []).map((v) => [v.id as string, v.caption as string | null]));
 
   const working = sl.status === "pending" || sl.status === "running";
+  const checking = checks.some((c) => c.status === "pending" || c.status === "running");
   const ideaFull = idea ? { ...idea, title: decision?.edited_title ?? idea.title } : null;
   const draftBase = {
     brandName: org?.name ?? "Our brand", productName: product?.name ?? "our product",
@@ -85,7 +95,7 @@ async function Shortlist({
 
   return (
     <>
-      <AutoRefresh active={working} />
+      <AutoRefresh active={working || checking} />
       <p className="text-sm opacity-60">
         <Link href={`/app/${orgId}/creators`} className="underline">← Creators</Link> ·{" "}
         <Link href={`/app/${orgId}/products/${sl.product_id}#idea-${sl.hypothesis_id}`} className="underline">{product?.name}</Link>
@@ -170,6 +180,13 @@ async function Shortlist({
                 <input name="note" maxLength={1000} aria-label="Note (optional)" placeholder="Note (optional)" className={`${inputClass} max-w-xs`} />
                 <button className="rounded-lg border border-current/30 px-4 py-2.5 font-medium">Save</button>
               </ActionForm>
+              {(stage === "posted" || stage === "measured") && sl.hypothesis_id && (
+                <PostSection
+                  orgId={orgId} shortlistId={shortlistId} creatorId={c.id} productId={sl.product_id} hypothesisId={sl.hypothesis_id}
+                  handle={c.handle} brand={org?.name ?? "Our brand"} product={product?.name ?? "our product"}
+                  posts={posts.filter((p) => p.creator_id === c.id)} checks={checks}
+                />
+              )}
               {history.length > 0 && (
                 <ol className="mt-2 space-y-0.5 text-xs opacity-60">
                   {history.map((h, i) => <li key={i}>{STAGES[h.stage]} · {when(h.created_at)}{h.note ? ` · “${h.note}”` : ""}</li>)}

@@ -155,12 +155,12 @@ export type GuardStatus = "ok" | "flagged" | "blocked";
 
 // Note: plain "treatment" is allowed (it's the test word for the new creative); "treats acne" is not.
 const CONDITIONS = "(acne|eczema|psoriasis|rosacea|dermatitis|melasma|scars?|infections?|disease|cancer|hair loss|alopecia)";
-const MEDICAL = new RegExp(
+export const MEDICAL = new RegExp(
   `\\b(cures?|curing|heal(s|ing|ed)?|treat(s|ing|ed)? ${CONDITIONS}|prevents? ${CONDITIONS}|eliminat(e|es|ing) ${CONDITIONS}|prescription[- ]strength|medical[- ]grade|fda[- ]approved|repairs? dna)\\b`,
   "i",
 );
-const CLINICAL = /\bclinically (proven|tested|shown)\b|\bdermatologist[- ]approved\b/i;
-const PERCENT = /\b\d{1,3}(\.\d+)?\s?%/g;
+export const CLINICAL = /\bclinically (proven|tested|shown)\b|\bdermatologist[- ]approved\b/i;
+export const PERCENT = /\b\d{1,3}(\.\d+)?\s?%/g;
 
 /** Text the guard scans: everything a creator or shopper could end up reading. */
 export const guardTexts = (h: Pick<AiHypothesis, "title" | "hypothesis" | "example_hook_line" | "creative_outline">) =>

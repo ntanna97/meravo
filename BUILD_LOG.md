@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Meravo checks creators' posted videos for risky words
+**What we did:** When a creator is marked "Posted" on the Creators page, the brand can paste the TikTok link. Meravo reads the caption and listens to the video, then says Pass, Have a look, Needs a fix or Take it down, with the exact second of each problem. If something needs fixing, a polite message to the creator is ready to copy.
+**Why:** One video that says "cures acne" or forgets #ad can get a product pulled from TikTok Shop. This catches it fast.
+**It's like…:** A manager tasting every plate before it leaves the kitchen, and writing a kind note to the cook if the salt is wrong.
+**How Neil can check it worked:** Open a creator list, move a creator to "Posted", and you'll see the "Posted video check" box under them. (Pressing "Check this video" costs about 10 cents, so only press it when you're ready.)
+**Anything scary or important?** The video file is downloaded only to be listened to, then deleted everywhere straight away; no pictures are kept. The AI only writes down what it hears; plain rules decide the verdict. Meravo never messages the creator. It's a helpful check, not legal advice.
+**Next step:** Find creators who already talk about the brand without being asked.
+
 ### 2026-10-20 — Watch your rivals' best videos
 **What we did:** On the "Creative teardown" page there's a new "Competitors" section. A brand types in a rival's TikTok username, Meravo collects that rival's most popular public videos, breaks down their top 8 the same way as the brand's own, and lists what the rival's winners do that the brand's best videos don't.
 **Why:** Learning from what already works for a competitor is the fastest way to find new ideas worth testing.
