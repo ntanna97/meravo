@@ -12,6 +12,8 @@ import { SampleCard, type SampleEventRow, type SampleRow } from "../../sample-ca
 import { AutoRefresh } from "../../../products/import/[importId]/auto-refresh";
 import { OutreachWriter, type ApprovalRow, type DraftRow } from "./outreach-writer";
 import { InboxSection, type InboundRow, type SuggestionRow } from "./inbox-section";
+import { loadFollowUps } from "../../follow-up-data";
+import { FollowUpCard, type PairApproval } from "../../follow-up-card";
 
 export const metadata = { title: "Creator · Meravo" };
 
@@ -56,6 +58,8 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
     supabase.from("memberships").select("role").eq("org_id", orgId).eq("user_id", auth.user?.id ?? "").maybeSingle(),
   ]);
   const samples = (sampleRows ?? []) as SampleRow[];
+  const nowMs = Date.parse(new Date().toISOString());
+  const followUps = tab === "conversation" ? await loadFollowUps(supabase, orgId, creatorId) : [];
   const isOwner = myRole?.role === "owner";
   const drafts: DraftRow[] = [];
   for (const d of (draftRows ?? []) as DraftRow[]) if (!drafts.some((x) => x.campaign_id === d.campaign_id)) drafts.push(d);
@@ -218,6 +222,20 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
             contacted={new Set(ev.filter((e) => ["invited", "replied", "accepted", "sample_sent", "sample_delivered", "posted", "measured"].includes(e.stage)).map((e) => e.product_id))}
             sentApprovals={new Set(msgs.filter((m) => m.approval_id).map((m) => m.approval_id as string))}
           />
+
+          {followUps.some((r) => r.suggestion || r.drafts.some((d) => !d.dismissed_at)) && (
+            <>
+              <h2 className="mt-10 text-lg font-semibold">Suggested follow-ups</h2>
+              <AutoRefresh active={followUps.some((r) => r.drafts.some((d) => d.status === "pending" || d.status === "running"))} />
+              <div className="mt-4 space-y-3">
+                {followUps.map((r) => (
+                  <FollowUpCard now={nowMs} key={r.product_id} orgId={orgId} row={r} back={`${base}?tab=conversation`} showCreator={false}
+                    approvals={((approvals.data ?? []) as unknown as PairApproval[]).map((a) => ({ ...a, creator_id: creatorId }))}
+                    sent={new Set(msgs.filter((m) => m.approval_id).map((m) => m.approval_id as string))} />
+                ))}
+              </div>
+            </>
+          )}
 
           <h2 className="mt-10 text-lg font-semibold">Inbox</h2>
           <p className="mt-1 text-sm opacity-80">Paste what @{c.handle} wrote. Meravo sorts it, suggests an answer within your campaign&apos;s limits, and flags anything a person should decide. Opt-outs go straight to do-not-contact.</p>

@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Meravo suggests the right follow-up at the right time
+**What we did:** Meravo now watches for real events: no reply after 5 days, a sample approved, delayed or delivered, a long quiet spell after delivery, a new post, or strong sales. For each one it suggests one short, friendly message. The brand clicks "Write this follow-up", edits, approves, sends it, and presses "I sent it". There's a new "Follow-ups" page, and suggestions also appear on each creator's Conversation tab.
+**Why:** Timely, relevant check-ins turn a one-off sample into a lasting partnership, without nagging.
+**It's like…:** A good host who notices when a guest's plate is empty, instead of asking every five minutes.
+**How Neil can check it worked:** Open "Follow-ups" from the Creators page. (Writing one costs under a cent.)
+**Anything scary or important?** Meravo never nags: one nudge at most after no reply, and "no post yet" messages always say posting is optional. If a creator replies or opts out, pending follow-ups are cancelled. Meravo still never sends anything itself.
+**Next step:** Creator results: costs, sales and a keep-or-stop recommendation for each creator.
+
 ### 2026-10-20 — Sending samples to creators, safely
 **What we did:** On a creator's page (Products & samples tab) the brand requests a sample, either a TikTok Shop sample (TikTok makes the order) or a gifted one (sent from the brand's own store). A brand owner approves it, within the campaign's sample limit and budget. Then each step is recorded: order created (with its order ID), processing, shipped, delivered, plus problems like out of stock, address issue, delayed or lost. A new "Samples" page shows every sample, and you can paste a status report from Seller Center, Shopify or a warehouse to update many at once.
 **Why:** Getting the product into the right hands, once, on budget, is the step most brands lose track of in spreadsheets.
