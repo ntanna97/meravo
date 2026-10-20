@@ -3,6 +3,7 @@ import Image from "next/image";
 import campaign from "@/public/images/meravo-campaign-still-life.png";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
+import { DemoButton } from "@/app/demo/demo-button";
 import { Wordmark, Icon } from "@/components/identity";
 export const metadata = { title: "Sign in · Meravo" };
 async function LinkFeedback({
@@ -13,8 +14,8 @@ async function LinkFeedback({
   const params = await searchParams;
   return params.error ? (
     <p className="action-error mt-5" role="alert">
-      That sign-in link could not be used. It may have expired or already been
-      opened. Request a fresh link below.
+      That link could not be used. It may have expired or already been
+      opened. Sign in with your password, or ask for a fresh link below.
     </p>
   ) : null;
 }
@@ -50,14 +51,18 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <div>
           <p className="eyebrow">SIGN IN</p>
           <h1>Open your workspace.</h1>
-          <p>
-            Enter your work email. We&apos;ll send a secure link to open your
-            workspace — no password to remember.
-          </p>
+          <p>Sign in with your work email and password.</p>
           <Suspense fallback={null}>
             <LinkFeedback searchParams={searchParams} />
           </Suspense>
           <LoginForm />
+          <div className="login-demo">
+            <p className="eyebrow">JUST LOOKING?</p>
+            <p>Explore a sample beauty brand with eight weeks of TikTok Shop data. No sign-up needed.</p>
+            <div className="mt-3">
+              <DemoButton className="secondary-button" label="Try the demo brand" />
+            </div>
+          </div>
           <p className="login-trust">
             <Icon name="review" /> Your brand&apos;s workspace stays private.
           </p>

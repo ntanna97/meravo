@@ -82,11 +82,21 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Queue:** the line of tickets waiting for the kitchen.
 - **GMV per 1,000 views:** how many dollars of sales a video makes for every 1,000 people who watch it. The fairest way to compare a small video with a viral one.
 - **Weekly brief:** a one-page filming plan: the idea, hook lines to try, the shots to film and the creator to hire.
+- **Anonymous sign-in:** a guest pass. The demo visitor gets in without an email or password, but only to the demo brand.
+- **Demo brand:** a pretend brand filled with sample numbers, for showing Meravo to people. Nothing in it is real.
 - **Service-role key:** the master key to every cupboard. Only used to build shelves, never for everyday cooking.
 
 ---
 
 ## Log
+
+### 2026-10-20 — A normal password login, and a demo brand anyone can try
+**What we did:** You can now sign in with an email and a password, so you don't wait for an email each time. There's also a "Try the demo brand" button on the login page and the homepage. One click opens "Demo Beauty Co.", a made-up brand with eight weeks of sales, weekly briefs, a finished test, creators and a TikTok Shop listing. You're its owner, and you get a "Reset demo" button.
+**Why:** The sign-in emails ran out ("too many emails"). And a demo lets you show Meravo to a brand in a meeting without using their data.
+**It's like…:** A show home on a new street. Anyone can walk in and look around, the taps are switched off, and the builder can tidy it up with one button.
+**How Neil can check it worked:** Go to https://meravo.vercel.app/login, click "Forgot it, or never set one?", set a password from the email, then sign in with it. Then open the site in a private window and click "Try the demo brand".
+**Anything scary or important?** The demo costs nothing: the database itself refuses AI, collecting and imports for it. Demo visitors can't see real brands or make new ones, and a lock test proves it. Visitors can click approve and reject, which other visitors see, so use "Reset demo" before a meeting. We also found and closed an old gap: signed-in users still had a database "wipe this whole table" permission on a few early tables. Nobody used it, and now nobody can.
+**Next step:** A guided run of the full flow on a real-looking brand, when you're happy to spend about 25 cents of AI.
 
 ### 2026-10-20 — Weekly briefs that copy what actually sold
 **What we did:** We added a "Weekly briefs" page. The brand uploads the video report from TikTok Shop, which lists each video's views and sales. Meravo works out which kinds of video earn the most money per 1,000 views, such as problem hooks or before-and-after videos. Then, once a week, it writes one to three filming briefs. Each brief has hook lines to try, a shot list and the kind of creator to hire. The brand approves a brief and can go straight to "find creators" or "plan a test".

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Wordmark, Icon } from "./identity";
 import { signOut } from "@/app/app/actions";
+import { resetDemo } from "@/app/demo/actions";
 
 // Grouped around how a TikTok Shop team actually works: launch → grow → learn → measure.
 const groups = [
@@ -43,10 +44,13 @@ const groups = [
 export function WorkspaceShell({
   orgId,
   orgName,
+  demo,
   children,
 }: {
   orgId: string;
   orgName: string;
+  /** Set when this is the shared demo brand. */
+  demo?: { owner: boolean; anonymous: boolean } | null;
   children: ReactNode;
 }) {
   const drawer = useRef<HTMLDialogElement>(null);
@@ -167,6 +171,26 @@ export function WorkspaceShell({
             Import products <Icon name="arrow" />
           </Link>
         </header>
+        {demo && (
+          <div className="demo-banner" role="note">
+            <p>
+              <strong>Demo brand.</strong> Sample data only. AI, data collection and imports are switched off, and
+              other visitors can see what you click.
+            </p>
+            <div className="demo-banner-actions">
+              {demo.owner && (
+                <form action={resetDemo.bind(null, orgId)}>
+                  <button className="secondary-button" type="submit">Reset demo</button>
+                </form>
+              )}
+              {demo.anonymous && (
+                <form action={signOut}>
+                  <button className="primary-button" type="submit">Sign in with your brand</button>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
         {children}
         <footer className="workspace-footer">
           <span>MERAVO / GROWTH, WITH EVIDENCE.</span>
