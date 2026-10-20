@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — One home for every creator relationship
+**What we did:** The Creators page is now "Affiliate operations": headline numbers, a pipeline from Contacted to Published, and a "Requires attention" list. Each creator has their own page with tabs (Overview, Conversation, Products & samples, Creative briefs, Performance) and a "Next action" box. Brands can create campaigns with the commission and fee they offer, the most they'd go to, and a sample cap and budget. A creator can be put on a "do not contact" list that only an owner can lift. Creator ranking now uses the six scores from the new plan, including real sales and past history.
+**Why:** So a brand can run creator partnerships from first hello to published video without a spreadsheet.
+**It's like…:** Moving from sticky notes on the fridge to a proper address book, where each friend has a page with everything you've done together.
+**How Neil can check it worked:** Open a brand, click "Creators". Create a campaign at the bottom, then open any creator to see their page.
+**Anything scary or important?** Nothing scary. No money is spent and nothing is sent. "Likely cost" in the ranking is an estimate from audience size, and says so.
+**Next step:** The personal outreach writer: invitations built from each creator's real videos.
+
 ### 2026-10-20 — Meravo checks creators' posted videos for risky words
 **What we did:** When a creator is marked "Posted" on the Creators page, the brand can paste the TikTok link. Meravo reads the caption and listens to the video, then says Pass, Have a look, Needs a fix or Take it down, with the exact second of each problem. If something needs fixing, a polite message to the creator is ready to copy.
 **Why:** One video that says "cures acne" or forgets #ad can get a product pulled from TikTok Shop. This catches it fast.

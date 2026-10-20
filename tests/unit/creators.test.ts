@@ -25,7 +25,9 @@ const res = scoreCreators([meh, brand, fit], idea, "Serum", 0.04);
 assert.deepEqual(res.map((r) => r.handle), ["skinwithsam", "random"]); // brand accounts left out
 const top = res[0];
 assert.equal(top.tier, "micro");
-assert.ok(top.score > 60 && top.score <= 100, `score ${top.score}`);
+assert.ok(top.score > 50 && top.score <= 100, `score ${top.score}`);
+assert.equal(Object.values(top.breakdown).reduce((a, b) => a + b, 0), top.score);
+assert.ok(top.breakdown.commercial === 10 && top.breakdown.relationship === 5);
 assert.ok(top.reasons.some((r) => r.startsWith("2 of 3 videos are Tutorial")));
 assert.ok(top.reasons.some((r) => r.includes("2.0× your library")));
 assert.ok(top.reasons.some((r) => r === "Posts about serum"));
@@ -34,6 +36,19 @@ assert.ok(top.reasons.some((r) => r.includes("esthetician")));
 assert.equal(top.evidence_video_ids[0], "f1");
 assert.ok(res[1].reasons.some((r) => r.includes("weak signal")));
 assert.equal(res[1].tier, "mega");
+
+// Six-part score: real sales, relationship history and do-not-contact.
+import { WEIGHTS } from "../../lib/creators/match.ts";
+assert.equal(Object.values(WEIGHTS).reduce((a, b) => a + b, 0), 100);
+const withSales = scoreCreators([meh, fit], idea, "Serum", 0.04, 25, {
+  sales: new Map([["random", { views: 100_000, gmv: 900 }]]), salesMedianPer1k: 3,
+  history: new Map([["skinwithsam", "declined"]]),
+});
+const rnd = withSales.find((r) => r.handle === "random")!;
+assert.equal(rnd.breakdown.selling, 25); // $9 per 1k vs $3 typical = 3x
+assert.ok(rnd.reasons.some((r) => r.startsWith("Sold $900")));
+assert.equal(withSales.find((r) => r.handle === "skinwithsam")!.breakdown.relationship, 1);
+assert.deepEqual(scoreCreators([meh, fit], idea, "Serum", 0.04, 25, { excluded: new Set(["skinwithsam"]) }).map((r) => r.handle), ["random"]);
 
 assert.equal(tierOf(null), "unknown");
 assert.equal(tierOf(9_999), "nano");

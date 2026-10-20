@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
 import { buttonClass, inputClass } from "@/lib/ui";
-import { draftBrief, draftOutreach, STAGES, TIERS, type Stage, type Tier } from "@/lib/creators/match";
+import { DIMENSIONS, draftBrief, draftOutreach, STAGES, TIERS, WEIGHTS, type Breakdown, type Dimension, type Stage, type Tier } from "@/lib/creators/match";
+import { addToCampaign } from "../crm-actions";
 import { AutoRefresh } from "../../products/import/[importId]/auto-refresh";
 import { approveOutreach, moveStage } from "../actions";
 import { ExportButton } from "./export-button";
@@ -14,7 +15,7 @@ export const metadata = { title: "Creator shortlist · Meravo" };
 
 type MatchRow = {
   id: string; rank: number; score: number; tier: Tier; reasons: string[]; evidence_video_ids: string[];
-  median_er: number | null; videos: number;
+  median_er: number | null; videos: number; breakdown: Breakdown | null;
   brand_creators: { id: string; handle: string; display_name: string | null; followers: number | null; verified: boolean | null; is_seller: boolean | null; bio: string | null } | null;
 };
 const fmt = (n: number | null) => (n === null ? "–" : new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n));
@@ -44,7 +45,7 @@ async function Shortlist({
 
   const [{ data: org }, { data: matchRows }, { data: decision }, { data: claims }, { data: brand }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", orgId).maybeSingle(),
-    supabase.from("creator_matches").select("id, rank, score, tier, reasons, evidence_video_ids, median_er, videos, brand_creators(id, handle, display_name, followers, verified, is_seller, bio)").eq("shortlist_id", shortlistId).order("rank"),
+    supabase.from("creator_matches").select("id, rank, score, tier, reasons, evidence_video_ids, median_er, videos, breakdown, brand_creators(id, handle, display_name, followers, verified, is_seller, bio)").eq("shortlist_id", shortlistId).order("rank"),
     supabase.from("hypothesis_decisions").select("edited_title").eq("hypothesis_id", sl.hypothesis_id).order("seq", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("product_claims").select("claim_text").eq("product_id", sl.product_id).eq("status", "verified"),
     supabase.from("brand_profiles").select("tone_of_voice, banned_phrases").eq("org_id", orgId).maybeSingle(),
@@ -52,7 +53,7 @@ async function Shortlist({
   const matches = (matchRows ?? []) as unknown as MatchRow[];
   const creatorIds = matches.map((m) => m.brand_creators?.id).filter((x): x is string => !!x);
   const videoIds = Array.from(new Set(matches.flatMap((m) => m.evidence_video_ids))).slice(0, 150);
-  const [{ data: events }, { data: approvals }, { data: vids }, { data: postRows }] = await Promise.all([
+  const [{ data: events }, { data: approvals }, { data: vids }, { data: postRows }, { data: camps }, { data: campMembers }, { data: rels }] = await Promise.all([
     creatorIds.length
       ? supabase.from("creator_pipeline_events").select("creator_id, stage, note, created_at").eq("product_id", sl.product_id).in("creator_id", creatorIds).order("seq", { ascending: false })
       : Promise.resolve({ data: [] as { creator_id: string; stage: Stage; note: string | null; created_at: string }[] }),
@@ -63,7 +64,12 @@ async function Shortlist({
     creatorIds.length
       ? supabase.from("creator_posts").select("id, creator_id, url, created_at").eq("product_id", sl.product_id).in("creator_id", creatorIds).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] as (PostRow & { creator_id: string })[] }),
+    supabase.from("affiliate_campaigns").select("id, name").eq("org_id", orgId).eq("product_id", sl.product_id).eq("status", "active").order("created_at", { ascending: false }),
+    creatorIds.length ? supabase.from("campaign_creators").select("campaign_id, creator_id").in("creator_id", creatorIds) : Promise.resolve({ data: [] as { campaign_id: string; creator_id: string }[] }),
+    creatorIds.length ? supabase.from("creator_relationships").select("creator_id, status").in("creator_id", creatorIds) : Promise.resolve({ data: [] as { creator_id: string; status: string }[] }),
   ]);
+  const inCampaign = new Set((campMembers ?? []).map((m) => `${m.campaign_id}|${m.creator_id}`));
+  const dncIds = new Set((rels ?? []).filter((r) => r.status === "do_not_contact").map((r) => r.creator_id as string));
   const posts = (postRows ?? []) as (PostRow & { creator_id: string })[];
   const { data: checkRows } = posts.length
     ? await supabase.from("post_checks").select("id, post_id, status, verdict, findings, summary, error, posted_by, created_at, completed_at").in("post_id", posts.map((p) => p.id)).order("created_at", { ascending: false })
@@ -131,7 +137,8 @@ async function Shortlist({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-base font-semibold">
                   #{m.rank}{" "}
-                  <a href={`https://www.tiktok.com/@${encodeURIComponent(c.handle)}`} target="_blank" rel="noopener noreferrer nofollow" className="underline">@{c.handle}</a>
+                  <Link href={`/app/${orgId}/creators/people/${c.id}`} className="underline">@{c.handle}</Link>
+                  {dncIds.has(c.id) && <span className="ml-2 text-sm font-semibold text-red-800">Do not contact</span>}
                   {c.display_name && <span className="font-normal opacity-70"> · {c.display_name}</span>}
                   {c.verified && " ✓"}
                 </p>
@@ -141,7 +148,30 @@ async function Shortlist({
                   <span className={`rounded-full px-2 py-0.5 ${stage === "declined" ? "bg-current/10 line-through" : stage === "found" ? "bg-current/10" : "bg-emerald-600 text-white"}`}>{STAGES[stage]}</span>
                 </span>
               </div>
+              {m.breakdown && (
+                <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs opacity-80">
+                  {(Object.keys(WEIGHTS) as Dimension[]).map((d) => <span key={d}>{DIMENSIONS[d]} {m.breakdown![d] ?? 0}/{WEIGHTS[d]}</span>)}
+                </p>
+              )}
               <ul className="mt-2 list-disc space-y-0.5 pl-5">{m.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+              {!dncIds.has(c.id) && (camps ?? []).length > 0 && (() => {
+                const open = (camps ?? []).filter((k) => !inCampaign.has(`${k.id}|${c.id}`));
+                const joined = (camps ?? []).filter((k) => inCampaign.has(`${k.id}|${c.id}`));
+                return (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    {joined.map((k) => <span key={k.id} className="rounded-full bg-current/10 px-2 py-0.5">In {k.name}</span>)}
+                    {open.length > 0 && (
+                      <ActionForm action={addToCampaign.bind(null, orgId, `/app/${orgId}/creators/${shortlistId}`)} className="flex items-center gap-2">
+                        <input type="hidden" name="creator_id" value={c.id} />
+                        <select name="campaign_id" defaultValue={open[0].id} aria-label="Campaign" className="rounded-lg border border-current/20 bg-transparent px-2 py-1">
+                          {open.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+                        </select>
+                        <button className="rounded-lg border border-current/30 px-3 py-1 font-medium">Add to campaign</button>
+                      </ActionForm>
+                    )}
+                  </div>
+                );
+              })()}
               {m.evidence_video_ids.length > 0 && (
                 <p className="mt-2">
                   <span className="opacity-60">Their videos:</span>{" "}

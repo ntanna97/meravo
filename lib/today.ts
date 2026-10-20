@@ -90,6 +90,10 @@ export function buildFeed(f: Facts): FeedItem[] {
     const stage = c.stage ?? "found";
     if (c.hasApproval && (stage === "found" || stage === "reviewed"))
       items.push({ key: `cr-send-${c.creator_id}-${c.product_id}`, priority: 2, group: "do", title: `Send your approved message to @${c.handle}, then mark them invited`, detail: c.product, href, cta: "Open" });
+    else if (stage === "replied")
+      items.push({ key: `cr-reply-${c.creator_id}-${c.product_id}`, priority: 1, group: "decide", title: `Answer @${c.handle}'s reply`, detail: c.product, href: `${base}/creators/people/${c.creator_id}`, cta: "Open" });
+    else if (stage === "sample_delivered" && c.stage_at && c.stage_at.slice(0, 10) <= addDays(f.today, -21))
+      items.push({ key: `cr-checkin-${c.creator_id}-${c.product_id}`, priority: 3, group: "do", title: `Check in with @${c.handle}`, detail: `${c.product} · sample delivered 3+ weeks ago`, href: `${base}/creators/people/${c.creator_id}`, cta: "Open" });
     else if (stage === "accepted")
       items.push({ key: `cr-sample-${c.creator_id}-${c.product_id}`, priority: 2, group: "do", title: `Send a sample to @${c.handle}`, detail: `${c.product} · they accepted`, href, cta: "Open" });
     else if (stage === "sample_sent" && c.stage_at && c.stage_at.slice(0, 10) <= addDays(f.today, -14))
