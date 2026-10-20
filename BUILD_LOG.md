@@ -90,6 +90,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Teardown:** taking a video apart second by second to see exactly what makes it work.
 - **Still frame:** one picture taken from a moment in a video, like pausing it and taking a photo.
 - **Gemini:** Google's AI that can watch videos. Claude reads and writes; Gemini watches.
+- **Invite-only:** only people Neil has said yes to can use Meravo for real.
 - **Service-role key:** the master key to every cupboard. Only used to build shelves, never for everyday cooking.
 
 ---
@@ -103,6 +104,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 **How Neil can check it worked:** Open a brand, click "Expert review", then "Rating feed". (It needs videos in the Content library or a sales export.)
 **Anything scary or important?** Videos play from TikTok's own player, so nothing is downloaded. Raters don't see views or sales, so the numbers can't sway them. Ratings stay private to each brand.
 **Next step:** Competitor teardowns.
+
+### 2026-10-20 — New accounts wait for Neil's OK
+**What we did:** Anyone can still sign up and look at the demo brand, but they can't create or open a real brand until Neil approves them. Neil gets a new "Account approvals" page with Approve and Decline buttons.
+**Why:** So Neil can share the link freely without strangers using Meravo for real.
+**It's like…:** A members' club: anyone can peek through the window at the show room, but only members get a key.
+**How Neil can check it worked:** Sign in, open your brand list and click "Approve new accounts". Sign up with a second email in a private window: it should say "waiting for approval".
+**Anything scary or important?** The database itself enforces this, so it can't be skipped by clicking around. Existing accounts were approved automatically.
+**Next step:** Build the TikTok-style expert rating feed.
 
 ### 2026-10-20 — Easier-to-read words everywhere
 **What we did:** We made small text bigger (nothing is tiny anymore), made the grey text darker, and made the faded text in the workspace less faded. We also swapped the fancy heading font for a smarter version of the same font that draws thicker lines when the words are smaller.

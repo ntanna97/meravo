@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createBrand, signOut } from "./actions";
+import { DemoButton } from "@/app/demo/demo-button";
 
 export const metadata = { title: "Today · Meravo" };
 
@@ -19,6 +20,18 @@ async function Workspace() {
     .order("created_at");
 
   if (error) throw new Error("Could not load your brands");
+
+  // New accounts wait for Neil's approval before they can create a brand (the database enforces it too).
+  const [{ data: approval }, { data: isAdmin }] = auth.user.is_anonymous
+    ? [{ data: null }, { data: false }]
+    : await Promise.all([
+        supabase.from("account_approvals").select("status").eq("user_id", auth.user.id).maybeSingle(),
+        supabase.rpc("is_platform_admin"),
+      ]);
+  const status = isAdmin ? "approved" : (approval?.status as string | undefined) ?? "pending";
+  const { count: waiting } = isAdmin
+    ? await supabase.from("account_approvals").select("user_id", { count: "exact", head: true }).eq("status", "pending")
+    : { count: 0 };
 
   return (
     <>
@@ -47,7 +60,17 @@ async function Workspace() {
             ))}
           </ul>
         </section>
-      ) : auth.user.is_anonymous ? null : (
+      ) : auth.user.is_anonymous ? null : status !== "approved" ? (
+        <section className="mt-10 rounded-xl border border-current/15 p-5">
+          <h2 className="font-medium">{status === "declined" ? "This account wasn't approved" : "Your account is waiting for approval"}</h2>
+          <p className="mt-1 text-sm opacity-70">
+            {status === "declined"
+              ? "Meravo is invite-only for now. If you think this is a mistake, reply to the person who shared Meravo with you."
+              : "Meravo is invite-only for now. We'll approve your account shortly. Meanwhile, you can explore the demo brand."}
+          </p>
+          {status !== "declined" && <div className="mt-4 max-w-xs"><DemoButton className="secondary-button" label="Explore the demo brand" /></div>}
+        </section>
+      ) : (
         <section className="mt-10 rounded-xl border border-current/15 p-5">
           <h2 className="font-medium">Create your brand</h2>
           <p className="mt-1 text-sm opacity-70">
@@ -71,6 +94,12 @@ async function Workspace() {
         </section>
       )}
 
+      {isAdmin && (
+        <p className="mt-8 text-sm">
+          <Link href="/admin/access" className="underline">Approve new accounts</Link>
+          {waiting ? <span className="ml-2 rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs text-white">{waiting} waiting</span> : null}
+        </p>
+      )}
       <div className="mt-10 flex flex-wrap items-center gap-6">
         {!auth.user.is_anonymous && (
           <Link href="/account/password" className="text-sm underline opacity-70 hover:opacity-100">
