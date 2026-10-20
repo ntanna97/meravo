@@ -11,6 +11,7 @@ import { addContact, addToCampaign, recordPayment, requestSample, retireContact,
 import { loadResults } from "../../results-data";
 import { ResultPanel } from "../../result-panel";
 import { SampleCard, type SampleEventRow, type SampleRow } from "../../sample-card";
+import { stockByProduct } from "../../stock";
 import { AutoRefresh } from "../../../products/import/[importId]/auto-refresh";
 import { OutreachWriter, type ApprovalRow, type DraftRow } from "./outreach-writer";
 import { InboxSection, type InboundRow, type SuggestionRow } from "./inbox-section";
@@ -62,6 +63,7 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
     supabase.from("memberships").select("role").eq("org_id", orgId).eq("user_id", auth.user?.id ?? "").maybeSingle(),
   ]);
   const samples = (sampleRows ?? []) as SampleRow[];
+  const stock = tab === "samples" ? await stockByProduct(supabase, orgId) : new Map<string, number>();
   const [{ data: contactRows }, { data: emailCfg }, { data: sendRows }] = await Promise.all([
     supabase.from("creator_contacts").select("id, creator_id, channel, value, source, retired_at").eq("creator_id", creatorId).order("created_at"),
     supabase.from("email_settings").select("enabled").eq("org_id", orgId).maybeSingle(),
@@ -315,7 +317,7 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
           {samples.length === 0 ? <p className="mt-3 text-sm opacity-80">No samples yet.</p> : (
             <div className="mt-4 space-y-3">
               {samples.map((x) => (
-                <SampleCard key={x.id} orgId={orgId} sample={x} isOwner={isOwner} back={`${base}?tab=samples`}
+                <SampleCard key={x.id} orgId={orgId} sample={x} stock={stock.get(x.product_id) ?? null} isOwner={isOwner} back={`${base}?tab=samples`}
                   title={`${productName.get(x.product_id) ?? "Product"}${x.campaign_id ? ` · ${(campaigns.data ?? []).find((k) => k.id === x.campaign_id)?.name ?? "campaign"}` : ""}`}
                   events={((sampleEvents ?? []) as SampleEventRow[]).filter((e) => e.sample_id === x.id).reverse()} />
               ))}

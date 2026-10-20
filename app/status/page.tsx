@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { shopifyConfig } from "@/lib/shopify/shopify";
 import { connection } from "next/server";
 import { availableProviders } from "@/lib/tiktok/config";
 import { runs } from "@trigger.dev/sdk";
@@ -97,6 +98,8 @@ async function Checks() {
     await checkKitchenKey(),
     await checkAi(),
     await checkApify(),
+    { name: "Shopify connection", ok: Boolean(shopifyConfig()), detail: shopifyConfig() ? "App settings present. Each brand connects in Connections." : "Waiting for the Meravo Shopify app keys (SHOPIFY_CLIENT_ID / SECRET) and SHOPIFY_CONNECTIONS_ENABLED." },
+    { name: "Creator email (Resend webhook)", ok: Boolean(process.env.RESEND_WEBHOOK_SECRET), detail: process.env.RESEND_WEBHOOK_SECRET ? "Webhook secret present. The sending key lives in the kitchen." : "Waiting for RESEND_WEBHOOK_SECRET." },
     { name: "TikTok client connections", ok: availableProviders().length === 3 && Boolean(process.env.TRIGGER_SECRET_KEY), detail: availableProviders().length === 3 ? "App settings present. Verify each brand in Connections." : "Awaiting approved TikTok apps and secure configuration." },
   ];
   const allOk = checks.every((c) => c.ok);

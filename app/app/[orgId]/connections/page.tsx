@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ShopifyCard } from "./shopify-card";
 import { BrandTabs } from "@/components/brand-tabs";
 import { Icon } from "@/components/identity";
 import { ActionForm } from "@/components/action-form";
@@ -305,6 +306,7 @@ async function Connections({
           );
         })}
       </div>
+      <ShopifyCard orgId={orgId} isOwner={memberResult.data?.role === "owner"} notice={typeof query.shopify === "string" ? query.shopify : undefined} />
       <section className="connection-footnote">
         <Icon name="review" />
         <div>
