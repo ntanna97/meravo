@@ -8,6 +8,8 @@ import { DIMENSIONS, STAGES, TIERS, tierOf, WEIGHTS, type Breakdown, type Dimens
 import { latest, nextAction, type PairEvent } from "@/lib/creators/crm";
 import { VERDICTS, type Verdict } from "@/lib/creators/compliance";
 import { addToCampaign, updateRelationship } from "../../crm-actions";
+import { AutoRefresh } from "../../../products/import/[importId]/auto-refresh";
+import { OutreachWriter, type ApprovalRow, type DraftRow } from "./outreach-writer";
 
 export const metadata = { title: "Creator · Meravo" };
 
@@ -37,11 +39,19 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
     supabase.from("affiliate_campaigns").select("id, name, status, product_id, commission_pct").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
     supabase.from("creator_matches").select("score, reasons, breakdown, evidence_video_ids, created_at, creator_shortlists(products(name))").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(10),
     supabase.from("creator_pipeline_events").select("creator_id, product_id, stage, note, created_at").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(500),
-    supabase.from("creator_outreach_approvals").select("product_id, message, brief, created_at").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(50),
+    supabase.from("creator_outreach_approvals").select("id, product_id, campaign_id, message, brief, created_at").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(50),
     supabase.from("creator_posts").select("id, product_id, url, created_at").eq("creator_id", creatorId).order("created_at", { ascending: false }),
     supabase.from("products").select("id, name").eq("org_id", orgId).limit(500),
     supabase.rpc("shop_videos_latest", { p_org: orgId, p_product: null }).limit(5000),
   ]);
+  const [{ data: draftRows }, { data: msgRows }] = await Promise.all([
+    supabase.from("outreach_drafts").select("id, campaign_id, status, message, fit_reason, brief_points, videos_used, guard_status, guard_findings, error, created_at").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(50),
+    supabase.from("creator_messages").select("id, product_id, approval_id, direction, kind, channel, body, status, sent_at").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(200),
+  ]);
+  const drafts: DraftRow[] = [];
+  for (const d of (draftRows ?? []) as DraftRow[]) if (!drafts.some((x) => x.campaign_id === d.campaign_id)) drafts.push(d);
+  const msgs = (msgRows ?? []) as { id: string; product_id: string; approval_id: string | null; direction: string; kind: string; channel: string; body: string; status: string; sent_at: string }[];
+  const writing = drafts.some((d) => d.status === "pending" || d.status === "running");
   const postIds = (posts.data ?? []).map((p) => p.id as string);
   const { data: checks } = postIds.length
     ? await supabase.from("post_checks").select("post_id, status, verdict, created_at").in("post_id", postIds).order("created_at", { ascending: false })
@@ -188,20 +198,31 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
 
       {tab === "conversation" && (
         <section className="mt-6">
-          <h2 className="text-lg font-semibold">Conversation</h2>
-          <p className="mt-1 text-sm opacity-80">Approved messages and every recorded step. The full inbox (their replies and suggested answers) comes in the next step.</p>
+          <AutoRefresh active={writing} />
+          {sp.approved === "1" && <p className="mb-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Approved. Copy it, send it yourself, then press &ldquo;I sent it&rdquo;.</p>}
+          {sp.sent === "1" && <p className="mb-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Recorded as sent.</p>}
+          <h2 className="text-lg font-semibold">Invitation writer</h2>
+          <OutreachWriter
+            orgId={orgId} creatorId={creatorId} handle={c.handle} dnc={dnc} campaigns={myCampaigns}
+            drafts={drafts} approvals={(approvals.data ?? []) as ApprovalRow[]}
+            contacted={new Set(ev.filter((e) => ["invited", "replied", "accepted", "sample_sent", "sample_delivered", "posted", "measured"].includes(e.stage)).map((e) => e.product_id))}
+            sentApprovals={new Set(msgs.filter((m) => m.approval_id).map((m) => m.approval_id as string))}
+          />
+
+          <h2 className="mt-10 text-lg font-semibold">History</h2>
+          <p className="mt-1 text-sm opacity-80">Messages sent and received, and every recorded step. Their replies and suggested answers come with the inbox (next step).</p>
           <ol className="mt-4 space-y-3 text-sm">
             {[
-              ...(approvals.data ?? []).map((a) => ({ at: a.created_at as string, kind: "message" as const, product: a.product_id as string, text: a.message as string })),
-              ...ev.map((e) => ({ at: e.created_at, kind: "step" as const, product: e.product_id, text: `${STAGES[e.stage as Stage]}${e.note ? ` · “${e.note}”` : ""}` })),
+              ...msgs.map((m) => ({ at: m.sent_at, kind: m.direction === "out" ? ("sent" as const) : ("received" as const), product: m.product_id, text: m.body, meta: `${m.kind.replace("_", "-")} · ${m.channel.replace(/_/g, " ")} · ${m.status}` })),
+              ...ev.map((e) => ({ at: e.created_at, kind: "step" as const, product: e.product_id, text: `${STAGES[e.stage as Stage]}${e.note ? ` · “${e.note}”` : ""}`, meta: "" })),
             ].sort((a, b) => b.at.localeCompare(a.at)).map((x, i) => (
-              <li key={i} className={`rounded-lg border p-3 ${x.kind === "message" ? "border-[var(--accent)]/40" : "border-current/15"}`}>
-                <p className="text-xs opacity-75">{when(x.at)} · {productName.get(x.product) ?? "product"} · {x.kind === "message" ? "Approved message" : "Step"}</p>
+              <li key={i} className={`rounded-lg border p-3 ${x.kind === "step" ? "border-current/15" : "border-[var(--accent)]/40"}`}>
+                <p className="text-xs opacity-75">{when(x.at)} · {productName.get(x.product) ?? "product"} · {x.kind === "sent" ? "You sent" : x.kind === "received" ? "They wrote" : "Step"}{x.meta ? ` · ${x.meta}` : ""}</p>
                 <p className="mt-1 whitespace-pre-wrap">{x.text}</p>
               </li>
             ))}
           </ol>
-          {(approvals.data ?? []).length === 0 && ev.length === 0 && <p className="mt-3 text-sm opacity-80">Nothing yet.</p>}
+          {msgs.length === 0 && ev.length === 0 && <p className="mt-3 text-sm opacity-80">Nothing yet.</p>}
         </section>
       )}
 
@@ -221,7 +242,7 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
       {tab === "briefs" && (
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Creative briefs</h2>
-          {(approvals.data ?? []).length === 0 ? <p className="mt-2 text-sm opacity-80">No approved brief yet. Approve a message and brief on a shortlist.</p> : (
+          {(approvals.data ?? []).length === 0 ? <p className="mt-2 text-sm opacity-80">No approved brief yet. Approve an invitation on the Conversation tab.</p> : (
             <ul className="mt-3 space-y-4 text-sm">
               {(approvals.data ?? []).filter((a, i, all) => all.findIndex((b) => b.product_id === a.product_id) === i).map((a) => (
                 <li key={a.product_id} className="rounded-lg border border-current/15 p-4">
