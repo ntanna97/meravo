@@ -10,6 +10,7 @@ import { VERDICTS, type Verdict } from "@/lib/creators/compliance";
 import { addToCampaign, updateRelationship } from "../../crm-actions";
 import { AutoRefresh } from "../../../products/import/[importId]/auto-refresh";
 import { OutreachWriter, type ApprovalRow, type DraftRow } from "./outreach-writer";
+import { InboxSection, type InboundRow, type SuggestionRow } from "./inbox-section";
 
 export const metadata = { title: "Creator · Meravo" };
 
@@ -44,14 +45,16 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
     supabase.from("products").select("id, name").eq("org_id", orgId).limit(500),
     supabase.rpc("shop_videos_latest", { p_org: orgId, p_product: null }).limit(5000),
   ]);
-  const [{ data: draftRows }, { data: msgRows }] = await Promise.all([
+  const [{ data: draftRows }, { data: msgRows }, { data: sugRows }] = await Promise.all([
     supabase.from("outreach_drafts").select("id, campaign_id, status, message, fit_reason, brief_points, videos_used, guard_status, guard_findings, error, created_at").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(50),
     supabase.from("creator_messages").select("id, product_id, approval_id, direction, kind, channel, body, status, sent_at").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(200),
+    supabase.from("reply_suggestions").select("id, message_id, status, intent, summary, asked_commission_pct, asked_fee_usd, shared_preference, suggested_reply, needs_human, human_reason, guard_status, guard_findings, error").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(100),
   ]);
   const drafts: DraftRow[] = [];
   for (const d of (draftRows ?? []) as DraftRow[]) if (!drafts.some((x) => x.campaign_id === d.campaign_id)) drafts.push(d);
   const msgs = (msgRows ?? []) as { id: string; product_id: string; approval_id: string | null; direction: string; kind: string; channel: string; body: string; status: string; sent_at: string }[];
-  const writing = drafts.some((d) => d.status === "pending" || d.status === "running");
+  const suggestions = (sugRows ?? []) as SuggestionRow[];
+  const writing = drafts.some((d) => d.status === "pending" || d.status === "running") || suggestions.some((x) => x.status === "pending" || x.status === "running");
   const postIds = (posts.data ?? []).map((p) => p.id as string);
   const { data: checks } = postIds.length
     ? await supabase.from("post_checks").select("post_id, status, verdict, created_at").in("post_id", postIds).order("created_at", { ascending: false })
@@ -209,8 +212,17 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
             sentApprovals={new Set(msgs.filter((m) => m.approval_id).map((m) => m.approval_id as string))}
           />
 
+          <h2 className="mt-10 text-lg font-semibold">Inbox</h2>
+          <p className="mt-1 text-sm opacity-80">Paste what @{c.handle} wrote. Meravo sorts it, suggests an answer within your campaign&apos;s limits, and flags anything a person should decide. Opt-outs go straight to do-not-contact.</p>
+          <InboxSection
+            orgId={orgId} creatorId={creatorId} handle={c.handle} dnc={dnc}
+            products={[...productIds].map((id) => ({ id, name: productName.get(id) ?? "Product" }))}
+            inbound={msgs.filter((m) => m.direction === "in") as InboundRow[]} suggestions={suggestions}
+            stageOf={new Map([...cur.values()].map((e) => [e.product_id, e.stage as string]))}
+          />
+
           <h2 className="mt-10 text-lg font-semibold">History</h2>
-          <p className="mt-1 text-sm opacity-80">Messages sent and received, and every recorded step. Their replies and suggested answers come with the inbox (next step).</p>
+          <p className="mt-1 text-sm opacity-80">Messages sent and received, and every recorded step.</p>
           <ol className="mt-4 space-y-3 text-sm">
             {[
               ...msgs.map((m) => ({ at: m.sent_at, kind: m.direction === "out" ? ("sent" as const) : ("received" as const), product: m.product_id, text: m.body, meta: `${m.kind.replace("_", "-")} · ${m.channel.replace(/_/g, " ")} · ${m.status}` })),

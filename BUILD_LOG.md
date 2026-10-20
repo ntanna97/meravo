@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — An inbox for creator replies
+**What we did:** On a creator's Conversation tab, the brand pastes the creator's reply. Meravo sorts it (interested, wants different terms, wants details, wants a sample, declined, asked not to be contacted, or needs a person), suggests a short answer that stays within the campaign's limits, and offers to save anything the creator said about themselves. A new "Creator inbox" page lists every reply, with the ones that need a person at the top.
+**Why:** Replies are where deals are won or lost. Fast, careful answers that never promise too much keep relationships healthy.
+**It's like…:** A host who reads each note from a guest, sorts it into the right pile, and drafts a polite answer for the manager to sign.
+**How Neil can check it worked:** Open a creator's Conversation tab and look for "Paste their reply", or click "Open the creator inbox" on the Creators page. (Sorting a reply costs under a cent.)
+**Anything scary or important?** If a creator asks not to be contacted, Meravo puts them on the do-not-contact list straight away. If they ask for more than the campaign allows, Meravo won't agree: it says a person should decide. Meravo still never sends anything itself.
+**Next step:** Samples: approving, tracking and delivering products to creators.
+
 ### 2026-10-20 — Meravo writes each creator a personal invitation
 **What we did:** On a creator's page (Conversation tab), "Write invitation" asks the AI to write a short, personal message. It may only mention things from that creator's real videos, and it shows which video each detail came from. The brand edits it, approves it, sends it themselves, then presses "I sent it". Meravo keeps a log of every message: when, where and who.
 **Why:** Personal messages that show you actually watched someone's videos get far more replies than copy-paste pitches.

@@ -78,6 +78,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
         One record per creator, from first discovery to their tenth video. Meravo drafts and tracks; you approve and send. Nothing goes to a
         creator without you.
       </p>
+      <p className="mt-3 text-sm"><Link href={`/app/${orgId}/creators/inbox`} className="secondary-button">Open the creator inbox</Link></p>
 
       <div className="metric-grid mt-6" aria-label="Creator partnerships at a glance">
         {[
