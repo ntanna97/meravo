@@ -7,6 +7,7 @@ import { PRIMARY_METRICS, type GuardFinding, type PatternIn } from "@/lib/conten
 import { AutoRefresh } from "../import/[importId]/auto-refresh";
 import { decideHypothesis, requestHypotheses } from "./hypothesis-actions";
 import { createTestPlan } from "../../tests/actions";
+import { requestShortlist } from "../../creators/actions";
 
 type Run = { id: string; status: string; summary: string | null; cost_usd: number | null; error: string | null; created_at: string };
 type Idea = {
@@ -61,6 +62,9 @@ function IdeaCard({
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm">
           <ActionForm action={createTestPlan.bind(null, orgId, productId, idea.id)}>
             <button className={`${buttonClass} text-sm`}>{tests.length ? "Plan another test" : "Plan a test"}</button>
+          </ActionForm>
+          <ActionForm action={requestShortlist.bind(null, orgId, productId, idea.id)}>
+            <button className="rounded-lg border border-current/30 px-4 py-2 text-sm font-medium">Find creators</button>
           </ActionForm>
           {tests.map((t) => (
             <Link key={t.id} href={`/app/${orgId}/tests/${t.id}`} className="underline">{t.code} ({t.status})</Link>

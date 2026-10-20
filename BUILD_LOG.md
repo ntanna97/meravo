@@ -68,6 +68,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Inconclusive:** the test couldn't tell which version is better. That's an honest answer, not a failure.
 - **Partitioned by month:** a big table split into one drawer per month, so it stays fast and tidy as it grows.
 - **Likely range:** the span where the real number probably sits. A narrow range means we're more sure.
+- **Shortlist:** a short, ranked list of creators picked for one idea, each with the reasons why.
+- **Pipeline (stages):** the steps a creator goes through, from "Found" to "Posted" to "Measured," like a parcel tracker.
 - **Transcript / spoken script:** the words said out loud in a video, written down.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
@@ -81,6 +83,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — Meravo can now find the right creators for a winning idea
+**What we did:** Approved ideas now have a "Find creators" button. Meravo looks at the creators behind the videos in the brand's library. It ranks them by how well their videos fit the idea, how well their videos do, and whether they talk about the same kind of product. Each creator gets a ready-to-edit message and a brief. The brand approves them, sends them itself, and tracks each creator from "Found" to "Measured." The whole list can be downloaded as a spreadsheet.
+**Why:** The right creator telling the right story sells more than any ad. Brands need a short, explained list, not thousands of names.
+**It's like…:** A casting director who has watched every audition tape. They hand you the best five actors for this exact role, with notes on why.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click the new "Creators" tab. Shortlists appear once an idea is approved.
+**Anything scary or important?** Meravo never messages anyone. People send every message themselves. The database won't let a creator be marked "Invited" unless a message was approved, and it won't let the same creator be contacted twice about the same product. Messages get the same safety check as the AI's ideas. It costs nothing. The lock test passed.
+**Next step:** Build the money page, with sales, ad costs, product costs and profit.
 
 ### 2026-10-19 — Meravo can now read test results and say who won
 **What we did:** Each approved test now has an "Upload the TikTok Ads report" button. The brand uploads the report file from TikTok Ads Manager. Meravo matches each row to version A or B and saves the daily numbers. Then it shows a clear answer: "B won," "A won," "Too close to call" or "Still running." The brand then picks what happens next, and that choice helps the AI suggest better ideas next time.
