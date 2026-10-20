@@ -22,7 +22,9 @@ async function Workspace() {
 
   return (
     <>
-      <p className="mt-2 opacity-70">Signed in as {auth.user.email}</p>
+      <p className="mt-2 opacity-70">
+        {auth.user.is_anonymous ? "You're exploring the demo. Nothing here is a real brand." : `Signed in as ${auth.user.email}`}
+      </p>
 
       {brands && brands.length > 0 ? (
         <section className="mt-10">
@@ -45,7 +47,7 @@ async function Workspace() {
             ))}
           </ul>
         </section>
-      ) : (
+      ) : auth.user.is_anonymous ? null : (
         <section className="mt-10 rounded-xl border border-current/15 p-5">
           <h2 className="font-medium">Create your brand</h2>
           <p className="mt-1 text-sm opacity-70">
@@ -69,11 +71,18 @@ async function Workspace() {
         </section>
       )}
 
-      <form action={signOut} className="mt-10">
-        <button className="text-sm underline opacity-70 hover:opacity-100">
-          Sign out
-        </button>
-      </form>
+      <div className="mt-10 flex flex-wrap items-center gap-6">
+        {!auth.user.is_anonymous && (
+          <Link href="/account/password" className="text-sm underline opacity-70 hover:opacity-100">
+            Set or change your password
+          </Link>
+        )}
+        <form action={signOut}>
+          <button className="text-sm underline opacity-70 hover:opacity-100">
+            {auth.user.is_anonymous ? "Leave the demo" : "Sign out"}
+          </button>
+        </form>
+      </div>
     </>
   );
 }

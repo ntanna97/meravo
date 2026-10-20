@@ -2,6 +2,7 @@ import { logger, task, wait } from "@trigger.dev/sdk";
 import { tagVideos } from "./tag-videos";
 import { ApifyClient } from "apify-client";
 import { withOrg } from "../../lib/db/worker";
+import { isDemoOrg } from "../../lib/ai";
 import {
   APIFY_ACTOR,
   buildActorInput,
@@ -71,6 +72,10 @@ export const collectContent = task({
         update public.content_collections set status = ${status}, error = ${message.slice(0, 500)}, completed_at = now()
         where id = ${collectionId}`).catch(() => undefined);
 
+    if (await isDemoOrg(orgId)) {
+      await fail("blocked", "Data collection is switched off for the demo brand.");
+      return { blocked: true };
+    }
     if (estimate > remaining) {
       await fail("blocked", `This would cost about $${estimate.toFixed(2)}, but only $${Math.max(remaining, 0).toFixed(2)} of this month's $${cap.toFixed(2)} collection budget is left. Try fewer terms or videos.`);
       return { blocked: true };
