@@ -14,6 +14,7 @@ const groups = [
     links: [
       ["today", "Today"],
       ["brand", "Brand memory"],
+      ["connections", "Connections"],
     ],
   },
   {

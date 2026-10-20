@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/identity";
 import { BrandTabs } from "@/components/brand-tabs";
+import { availableProviders } from "@/lib/tiktok/config";
 import { buildFeed, type Facts, type FeedItem } from "@/lib/today";
 import { weekOf } from "@/lib/briefs/briefs";
 
@@ -42,6 +43,8 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
     { data: f3, error: f3Error },
     { data: f4, error: f4Error },
     { data: f5, error: f5Error },
+    { data: tiktok, error: tiktokError },
+    { data: connectionOwner, error: ownerError },
   ] = await Promise.all([
     supabase
       .from("organizations")
@@ -133,6 +136,13 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
       .eq("org_id", orgId)
       .in("status", ["failed", "blocked"])
       .gte("created_at", since7),
+    supabase.from("tiktok_connections").select("status").eq("org_id", orgId),
+    supabase
+      .from("memberships")
+      .select("role")
+      .eq("org_id", orgId)
+      .eq("user_id", auth.user?.id ?? "")
+      .maybeSingle(),
   ]);
   if (
     [
@@ -151,6 +161,8 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
       f3Error,
       f4Error,
       f5Error,
+      tiktokError,
+      ownerError,
     ].some(Boolean)
   )
     throw new Error("Could not load your priorities");
@@ -364,16 +376,39 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
     })),
   ];
 
-  const [{ data: listingDrafts }, { data: listingApprovals }] = await Promise.all([
-    supabase.from("listing_drafts").select("id, product_id, status, guard_status, created_at, products(name)").eq("org_id", orgId).order("created_at", { ascending: false }).limit(200),
-    supabase.from("listing_approvals").select("draft_id").eq("org_id", orgId),
-  ]);
-  const approvedDrafts = new Set((listingApprovals ?? []).map((a) => a.draft_id as string));
-  const latestListing = new Map<string, NonNullable<Facts["listings"]>[number]>();
+  const [{ data: listingDrafts }, { data: listingApprovals }] =
+    await Promise.all([
+      supabase
+        .from("listing_drafts")
+        .select(
+          "id, product_id, status, guard_status, created_at, products(name)",
+        )
+        .eq("org_id", orgId)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      supabase.from("listing_approvals").select("draft_id").eq("org_id", orgId),
+    ]);
+  const approvedDrafts = new Set(
+    (listingApprovals ?? []).map((a) => a.draft_id as string),
+  );
+  const latestListing = new Map<
+    string,
+    NonNullable<Facts["listings"]>[number]
+  >();
   for (const d of listingDrafts ?? []) {
     if (latestListing.has(d.product_id)) continue;
-    const prod = (Array.isArray(d.products) ? d.products[0] : d.products) as { name?: string } | null;
-    latestListing.set(d.product_id, { draft_id: d.id, product_id: d.product_id, product: prod?.name ?? "a product", status: d.status, guard: d.guard_status, approved: approvedDrafts.has(d.id), created_at: d.created_at });
+    const prod = (Array.isArray(d.products) ? d.products[0] : d.products) as {
+      name?: string;
+    } | null;
+    latestListing.set(d.product_id, {
+      draft_id: d.id,
+      product_id: d.product_id,
+      product: prod?.name ?? "a product",
+      status: d.status,
+      guard: d.guard_status,
+      approved: approvedDrafts.has(d.id),
+      created_at: d.created_at,
+    });
   }
 
   const [{ data: weeklyRuns }, { data: videoUploads }] = await Promise.all([
@@ -382,6 +417,17 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
   ]);
 
   const feed = buildFeed({
+    tiktok: {
+      canManage: connectionOwner?.role === "owner",
+      available:
+        availableProviders().length === 3 &&
+        Boolean(process.env.TRIGGER_SECRET_KEY),
+      missing:
+        4 - (tiktok ?? []).filter((r) => r.status === "connected").length,
+      needsAttention: (tiktok ?? []).some(
+        (r) => r.status === "needs_attention",
+      ),
+    },
     listings: [...latestListing.values()],
     weekly: {
       hasProducts: (productCount ?? 0) > 0,

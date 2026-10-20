@@ -28,6 +28,9 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **Vault:** the locked safe where each brand’s TikTok access keys are encrypted.
+- **Callback:** the return door TikTok uses after a brand approves access.
+
 - **Repo (repository):** the folder that holds all our code, with its full history saved on GitHub.
 - **Branch:** a copy of the recipe book where we try a new dish without messing up the real menu.
 - **Pull request (PR):** asking "can we add this new dish to the real menu?" Vercel makes a **preview link** so you can taste it first.
@@ -89,6 +92,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-20 — One front door for TikTok
+**What we did:** Added a Connections page with one button to begin the TikTok approvals. It covers Shop, Ads, the brand’s own account, and seller affiliate access. Each area shows its own result.
+**Why:** Clients should not have to find four different places or share their passwords with us.
+**It's like…:** one front desk that walks you to three locked rooms; one room holds two of your tools.
+**How Neil can check it worked:** Open Meravo, choose a brand, and choose Connections in the sidebar. The page explains which TikTok setup is still needed.
+**Anything scary or important?** The feature stays off until Meravo’s TikTok apps are approved and their keys are added securely. No real TikTok account has been connected in this release. Access keys are encrypted in Vault. This step checks access; it does not import past reports, send messages, publish, or spend money. The demo brand can never connect TikTok. Builds and offline tests pass, and lock test 018 checks the locks. A real TikTok approval still needs checking after setup.
+**Next step:** Finish the TikTok developer approvals and secure settings, then test one real brand before inviting clients.
 
 ### 2026-10-20 — A normal password login, and a demo brand anyone can try
 **What we did:** You can now sign in with an email and a password, so you don't wait for an email each time. There's also a "Try the demo brand" button on the login page and the homepage. One click opens "Demo Beauty Co.", a made-up brand with eight weeks of sales, weekly briefs, a finished test, creators and a TikTok Shop listing. You're its owner, and you get a "Reset demo" button.

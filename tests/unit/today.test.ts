@@ -71,3 +71,10 @@ assert.ok(!buildFeed({ ...empty, weekly: { hasProducts: true, briefsThisWeek: tr
 assert.ok(keys.includes("listing-d1") && !keys.includes("listing-d2") && keys.includes("listing-fix-d3"));
 
 console.log("ALL TODAY TESTS PASSED");
+
+const tiktok = { canManage: true, available: true, missing: 4, needsAttention: false };
+assert.equal(buildFeed({...empty,tiktok})[0].key,"tiktok-connect");
+assert.equal(buildFeed({...empty,tiktok:{...tiktok,needsAttention:true}})[0].key,"tiktok-attention");
+assert.equal(buildFeed({...empty,tiktok:{...tiktok,canManage:false}}).length,0);
+assert.equal(buildFeed({...empty,tiktok:{...tiktok,available:false}}).length,0);
+assert.equal(buildFeed({...empty,tiktok:{...tiktok,missing:0}}).length,0);
