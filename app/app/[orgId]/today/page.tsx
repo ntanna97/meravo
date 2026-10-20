@@ -363,7 +363,20 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
     })),
   ];
 
+  const [{ data: listingDrafts }, { data: listingApprovals }] = await Promise.all([
+    supabase.from("listing_drafts").select("id, product_id, status, guard_status, created_at, products(name)").eq("org_id", orgId).order("created_at", { ascending: false }).limit(200),
+    supabase.from("listing_approvals").select("draft_id").eq("org_id", orgId),
+  ]);
+  const approvedDrafts = new Set((listingApprovals ?? []).map((a) => a.draft_id as string));
+  const latestListing = new Map<string, NonNullable<Facts["listings"]>[number]>();
+  for (const d of listingDrafts ?? []) {
+    if (latestListing.has(d.product_id)) continue;
+    const prod = (Array.isArray(d.products) ? d.products[0] : d.products) as { name?: string } | null;
+    latestListing.set(d.product_id, { draft_id: d.id, product_id: d.product_id, product: prod?.name ?? "a product", status: d.status, guard: d.guard_status, approved: approvedDrafts.has(d.id), created_at: d.created_at });
+  }
+
   const feed = buildFeed({
+    listings: [...latestListing.values()],
     orgId,
     today,
     ideas: (ideas ?? []).map((i) => ({

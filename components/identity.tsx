@@ -94,6 +94,19 @@ export function Icon({
       </>
     ),
     check: <path d="m5 12 4 4L19 6" />,
+    launch: (
+      <>
+        <path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2" />
+        <path d="M9 15 6 12c1-4 4.5-8.5 12-9-.5 7.5-5 11-9 12Z" />
+        <circle cx="14.5" cy="9.5" r="1.5" />
+      </>
+    ),
+    briefs: (
+      <>
+        <path d="M6 3h9l3 3v15H6z" />
+        <path d="M14 3v4h4M9 11h6M9 15h6M9 19h3" />
+      </>
+    ),
   };
   return (
     <svg

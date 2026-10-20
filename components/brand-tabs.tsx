@@ -10,6 +10,8 @@ const labels = {
   tests: "Experiment engine",
   creators: "Creator partnerships",
   economics: "Business performance",
+  launch: "Launch kit",
+  briefs: "Weekly briefs",
 };
 
 export function BrandTabs({

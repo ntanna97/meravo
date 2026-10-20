@@ -94,8 +94,24 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 **Why:** Clients should not have to find four different places or share their passwords with us.
 **It's like…:** one front desk that walks you to three locked rooms; one room holds two of your tools.
 **How Neil can check it worked:** Open Meravo, choose a brand, and choose Connections in the sidebar. The page explains which TikTok setup is still needed.
-**Anything scary or important?** The feature stays off until Meravo’s TikTok apps are approved and their keys are added securely. No real TikTok account has been connected in this release. Access keys are encrypted in Vault. This step checks access; it does not import past reports, send messages, publish, or spend money. Builds, offline tests and all 15 database lock-test suites passed. A real TikTok approval still needs checking after setup.
+**Anything scary or important?** The feature stays off until Meravo’s TikTok apps are approved and their keys are added securely. No real TikTok account has been connected in this release. Access keys are encrypted in Vault. This step checks access; it does not import past reports, send messages, publish, or spend money. Builds, offline tests and all 16 database lock-test suites passed. A real TikTok approval still needs checking after setup.
 **Next step:** Finish the TikTok developer approvals and secure settings, then test one real brand before inviting clients.
+
+### 2026-10-20 — A launch kit that gets each product ready for TikTok Shop
+**What we did:** We added a "Launch kit" page. For any product, Meravo can write a TikTok Shop listing: the title, selling points, description, search words and a suggested category. It also writes a list of photos to take and a two-week launch plan. It shows which facts are still missing. The brand edits and approves the wording, then copies it into Seller Center with one button.
+**Why:** Brands coming from Amazon or Shopify spend hours rebuilding listings for TikTok Shop. This gives them a safe first draft in under a minute.
+**It's like…:** A shop assistant who writes the price tag and the sign for the window, using only facts from the box, then hands it to the owner to check.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click "Launch kit" in the left menu. Pick a product to see what's missing. (Writing a listing uses a little AI, so we're not pressing it yet.)
+**Anything scary or important?** The AI only sees verified claims. The safety checker blocks doctor-style words, made-up numbers and banned words, and the database won't let a blocked draft be approved. Meravo never posts to TikTok Shop by itself. Each draft costs about 2 to 4 cents.
+**Next step:** Build the weekly briefs that use real sales numbers.
+
+### 2026-10-19 — The front page now says clearly what Meravo does on TikTok Shop
+**What we did:** We kept the new beauty look: the fancy headline letters, the plum colours and the campaign photo. But we rewrote the words so a brand's head of marketing understands in seconds that Meravo is for TikTok Shop. It shows an example weekly brief, explains the four steps (launch, create, activate, prove), and lists the safety rules that a brand's legal and finance teams care about. It also answers the first questions they'd ask.
+**Why:** The page was beautiful but never said "TikTok." A marketing boss at a beauty company needs to know what it is, what it does for sales, and whether it's safe, before they'll try it.
+**It's like…:** A beautiful shop window that finally has a sign over the door saying what the shop sells.
+**How Neil can check it worked:** Open https://meravo.vercel.app and read the top of the page. It should say "What sells on TikTok Shop, and why."
+**Anything scary or important?** The page says Meravo is independent and not part of TikTok. That matters legally. The numbers in the example brief are labelled "Example."
+**Next step:** Build the launch kit (TikTok Shop listings) and the weekly briefs based on sales.
 
 ### 2026-10-19 — A beauty-magazine look made just for Meravo
 **What we did:** Made a new look with deep berry, soft pink, butter yellow, and warm ivory. Added special lettering, a flower-shaped mark, original beauty artwork, and a Daily Edit that uses each brand's own name and first letter. Gave the welcome page, menus, forms, tables, and phone layouts the same look.

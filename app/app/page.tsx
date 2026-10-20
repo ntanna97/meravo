@@ -83,7 +83,7 @@ export default function AppHome() {
     <main className="brand-picker">
       <Wordmark />
       <h1 className="text-3xl font-semibold tracking-tight">
-        Your brands. Your next chapter.
+        Choose a brand
       </h1>
       <Suspense
         fallback={<p className="mt-2 opacity-70">Loading your brands…</p>}

@@ -6,23 +6,35 @@ import Link from "next/link";
 import { Wordmark, Icon } from "./identity";
 import { signOut } from "@/app/app/actions";
 
+// Grouped around how a TikTok Shop team actually works: launch → grow → learn → measure.
 const groups = [
   {
     label: "Workspace",
     links: [
       ["today", "Today"],
-      ["products", "Products"],
       ["brand", "Brand memory"],
       ["connections", "Connections"],
     ],
   },
   {
-    label: "Discover & activate",
+    label: "Launch on TikTok Shop",
+    links: [
+      ["products", "Products"],
+      ["launch", "Launch kit"],
+    ],
+  },
+  {
+    label: "Grow",
+    links: [
+      ["creators", "Creators"],
+      ["tests", "Experiments"],
+    ],
+  },
+  {
+    label: "Learn",
     links: [
       ["library", "Content library"],
       ["review", "Expert review"],
-      ["tests", "Experiments"],
-      ["creators", "Creators"],
     ],
   },
   { label: "Measure", links: [["economics", "Economics"]] },
@@ -73,7 +85,7 @@ export function WorkspaceShell({
         </span>
         <span>
           <strong>{orgName}</strong>
-          <small>Your private brand world</small>
+          <small>TikTok Shop workspace</small>
         </span>
         <span aria-hidden="true">⌄</span>
       </Link>
