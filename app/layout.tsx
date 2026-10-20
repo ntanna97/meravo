@@ -1,18 +1,37 @@
 import type { Metadata } from "next";
-import { GeistSans } from "geist/font/sans";
+import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
+import "./editorial.css";
+
+const editorial = localFont({
+  src: [
+    { path: "./fonts/bodoni-moda-medium.ttf", weight: "500", style: "normal" },
+    { path: "./fonts/bodoni-moda-italic.ttf", weight: "400", style: "italic" },
+  ],
+  variable: "--font-bodoni",
+  display: "swap",
+});
+const sans = localFont({
+  src: [
+    { path: "./fonts/manrope-regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/manrope-semibold.ttf", weight: "600", style: "normal" },
+  ],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Meravo",
-  description: "Launch a product. Test how to sell it. Learn what really works.",
+  description:
+    "Launch a product. Test how to sell it. Learn what really works.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
+      className={`${sans.variable} ${editorial.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

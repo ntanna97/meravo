@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import Image from "next/image";
+import campaign from "@/public/images/meravo-campaign-still-life.png";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
 import { Wordmark, Icon } from "@/components/identity";
@@ -21,12 +23,21 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="login-layout">
       <section className="login-story">
         <Wordmark light />
+        <div className="login-campaign">
+          <Image
+            src={campaign}
+            alt=""
+            fill
+            sizes="(max-width: 700px) 100vw, 50vw"
+            placeholder="blur"
+          />
+        </div>
         <div>
-          <span className="eyebrow">The growth practice</span>
+          <span className="eyebrow">YOUR BRAND, IN GOOD COMPANY</span>
           <h2>
-            A little more clarity.
+            A place for your instinct.
             <br />
-            <em>A lot more possibility.</em>
+            <em>And everything after.</em>
           </h2>
           <p>
             Your brand knowledge, creative direction and commercial evidence.
@@ -37,8 +48,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       </section>
       <section className="login-panel">
         <div>
-          <p className="eyebrow">Your next good move starts here</p>
-          <h1>Welcome back.</h1>
+          <p className="eyebrow">A NEW CHAPTER STARTS HERE</p>
+          <h1>Make yourself at home.</h1>
           <p>
             Enter your work email. We&apos;ll send a secure link to open your
             workspace — no password to remember.

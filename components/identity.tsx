@@ -7,10 +7,20 @@ export function Wordmark({ light = false }: { light?: boolean }) {
       aria-label="Meravo home"
       className={`wordmark ${light ? "wordmark-light" : ""}`}
     >
-      <span className="brand-mark" aria-hidden="true">
-        m
-      </span>
-      meravo<span className="wordmark-dot">.</span>
+      <svg
+        className="brand-rosette"
+        viewBox="0 0 40 40"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <ellipse cx="20" cy="10" rx="5" ry="10" />
+        <ellipse cx="20" cy="30" rx="5" ry="10" />
+        <ellipse cx="10" cy="20" rx="10" ry="5" />
+        <ellipse cx="30" cy="20" rx="10" ry="5" />
+        <ellipse cx="20" cy="20" rx="4" ry="14" transform="rotate(45 20 20)" />
+        <ellipse cx="20" cy="20" rx="4" ry="14" transform="rotate(-45 20 20)" />
+      </svg>
+      meravo
     </Link>
   );
 }
