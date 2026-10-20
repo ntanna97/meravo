@@ -7,7 +7,8 @@ import { inputClass } from "@/lib/ui";
 import { DIMENSIONS, STAGES, TIERS, tierOf, WEIGHTS, type Breakdown, type Dimension, type Stage } from "@/lib/creators/match";
 import { latest, nextAction, type PairEvent } from "@/lib/creators/crm";
 import { VERDICTS, type Verdict } from "@/lib/creators/compliance";
-import { addToCampaign, updateRelationship } from "../../crm-actions";
+import { addToCampaign, requestSample, updateRelationship } from "../../crm-actions";
+import { SampleCard, type SampleEventRow, type SampleRow } from "../../sample-card";
 import { AutoRefresh } from "../../../products/import/[importId]/auto-refresh";
 import { OutreachWriter, type ApprovalRow, type DraftRow } from "./outreach-writer";
 import { InboxSection, type InboundRow, type SuggestionRow } from "./inbox-section";
@@ -45,11 +46,17 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
     supabase.from("products").select("id, name").eq("org_id", orgId).limit(500),
     supabase.rpc("shop_videos_latest", { p_org: orgId, p_product: null }).limit(5000),
   ]);
-  const [{ data: draftRows }, { data: msgRows }, { data: sugRows }] = await Promise.all([
+  const { data: auth } = await supabase.auth.getUser();
+  const [{ data: draftRows }, { data: msgRows }, { data: sugRows }, { data: sampleRows }, { data: sampleEvents }, { data: myRole }] = await Promise.all([
     supabase.from("outreach_drafts").select("id, campaign_id, status, message, fit_reason, brief_points, videos_used, guard_status, guard_findings, error, created_at").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(50),
     supabase.from("creator_messages").select("id, product_id, approval_id, direction, kind, channel, body, status, sent_at").eq("creator_id", creatorId).order("seq", { ascending: false }).limit(200),
     supabase.from("reply_suggestions").select("id, message_id, status, intent, summary, asked_commission_pct, asked_fee_usd, shared_preference, suggested_reply, needs_human, human_reason, guard_status, guard_findings, error").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(100),
+    supabase.from("sample_requests").select("id, creator_id, product_id, campaign_id, path, sku, quantity, product_cost_usd, shipping_cost_usd, fulfillment_owner, note, status, source_system, external_order_id, created_at, updated_at").eq("creator_id", creatorId).order("created_at", { ascending: false }),
+    supabase.from("sample_events").select("sample_id, from_status, status, note, external_order_id, tracking_ref, created_at, sample_requests!inner(creator_id)").eq("sample_requests.creator_id", creatorId).order("seq", { ascending: false }).limit(200),
+    supabase.from("memberships").select("role").eq("org_id", orgId).eq("user_id", auth.user?.id ?? "").maybeSingle(),
   ]);
+  const samples = (sampleRows ?? []) as SampleRow[];
+  const isOwner = myRole?.role === "owner";
   const drafts: DraftRow[] = [];
   for (const d of (draftRows ?? []) as DraftRow[]) if (!drafts.some((x) => x.campaign_id === d.campaign_id)) drafts.push(d);
   const msgs = (msgRows ?? []) as { id: string; product_id: string; approval_id: string | null; direction: string; kind: string; channel: string; body: string; status: string; sent_at: string }[];
@@ -241,13 +248,48 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
       {tab === "samples" && (
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Products & samples</h2>
-          <p className="mt-1 text-sm opacity-80">Sample steps recorded so far. Full sample requests, approvals and shipment tracking come in a later step.</p>
-          <ul className="mt-4 space-y-2 text-sm">
-            {ev.filter((e) => ["accepted", "sample_sent", "sample_delivered"].includes(e.stage)).map((e, i) => (
-              <li key={i} className="rounded-lg border border-current/15 p-3">{STAGES[e.stage as Stage]} · {productName.get(e.product_id)} · {when(e.created_at)}{e.note ? ` · “${e.note}”` : ""}</li>
-            ))}
-          </ul>
-          {!ev.some((e) => ["accepted", "sample_sent", "sample_delivered"].includes(e.stage)) && <p className="mt-3 text-sm opacity-80">No samples yet.</p>}
+          <p className="mt-1 max-w-3xl text-sm opacity-80">
+            One sample per creator and product, ever: Meravo refuses a second shipment. A brand owner approves each sample, within the campaign&apos;s
+            cap and budget. Addresses stay in TikTok Shop or your store; Meravo only keeps the order ID and status.
+          </p>
+          {samples.length === 0 ? <p className="mt-3 text-sm opacity-80">No samples yet.</p> : (
+            <div className="mt-4 space-y-3">
+              {samples.map((x) => (
+                <SampleCard key={x.id} orgId={orgId} sample={x} isOwner={isOwner} back={`${base}?tab=samples`}
+                  title={`${productName.get(x.product_id) ?? "Product"}${x.campaign_id ? ` · ${(campaigns.data ?? []).find((k) => k.id === x.campaign_id)?.name ?? "campaign"}` : ""}`}
+                  events={((sampleEvents ?? []) as SampleEventRow[]).filter((e) => e.sample_id === x.id).reverse()} />
+              ))}
+            </div>
+          )}
+          {!dnc && (
+            <details className="mt-5 rounded-xl border border-current/15 p-4" open={samples.length === 0}>
+              <summary className="cursor-pointer font-medium">Request a sample</summary>
+              <ActionForm action={requestSample.bind(null, orgId, creatorId)} className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                <label className="flex flex-col gap-1"><span className="font-medium">Product</span>
+                  <select name="product_id" required defaultValue={myCampaigns[0]?.product_id ?? ""} className={inputClass}>
+                    <option value="" disabled>Choose…</option>
+                    {(products.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select></label>
+                <label className="flex flex-col gap-1"><span className="font-medium">Campaign (counts against its cap and budget)</span>
+                  <select name="campaign_id" defaultValue={myCampaigns[0]?.id ?? ""} className={inputClass}>
+                    <option value="">None</option>
+                    {myCampaigns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+                  </select></label>
+                <label className="flex flex-col gap-1 sm:col-span-2"><span className="font-medium">How it&apos;s sent</span>
+                  <select name="path" defaultValue="tiktok_native" className={inputClass}>
+                    <option value="tiktok_native">TikTok Shop sample: the creator applied in TikTok (TikTok makes the order)</option>
+                    <option value="gifted">Gifted: you send it from your own store or warehouse</option>
+                  </select></label>
+                <label className="flex flex-col gap-1"><span className="font-medium">SKU or variant (optional)</span><input name="sku" maxLength={100} className={inputClass} /></label>
+                <label className="flex flex-col gap-1"><span className="font-medium">Quantity</span><input name="quantity" defaultValue="1" inputMode="numeric" className={inputClass} /></label>
+                <label className="flex flex-col gap-1"><span className="font-medium">Product cost ($)</span><input name="product_cost_usd" inputMode="decimal" placeholder="8.50" className={inputClass} /></label>
+                <label className="flex flex-col gap-1"><span className="font-medium">Shipping cost ($)</span><input name="shipping_cost_usd" inputMode="decimal" placeholder="5.00" className={inputClass} /></label>
+                <label className="flex flex-col gap-1"><span className="font-medium">Who ships it (optional)</span><input name="fulfillment_owner" maxLength={100} placeholder="Our 3PL / TikTok" className={inputClass} /></label>
+                <label className="flex flex-col gap-1"><span className="font-medium">Note (optional, no addresses)</span><input name="note" maxLength={500} className={inputClass} /></label>
+                <div className="sm:col-span-2"><button className="primary-button">Request sample</button></div>
+              </ActionForm>
+            </details>
+          )}
         </section>
       )}
 

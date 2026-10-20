@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
 import { inputClass } from "@/lib/ui";
 import { STAGES, type Stage } from "@/lib/creators/match";
-import { FUNNEL, funnel, latest, nextAction, progress, type PairEvent } from "@/lib/creators/crm";
+import { FUNNEL, funnel, latest, nextAction, type PairEvent } from "@/lib/creators/crm";
+import { COMMITTED, type SampleStatus } from "@/lib/creators/samples";
 import { addToCampaign, updateCampaign } from "../../crm-actions";
 
 export const metadata = { title: "Campaign · Meravo" };
@@ -23,21 +24,23 @@ async function Campaign({ params, searchParams }: { params: Promise<{ orgId: str
     .select("id, name, objective, status, product_id, hypothesis_id, commission_pct, max_commission_pct, flat_fee_usd, max_flat_fee_usd, sample_cap, sample_budget_usd, created_at, products(name), creative_hypotheses(title)")
     .eq("id", campaignId).eq("org_id", orgId).maybeSingle();
   if (!c) notFound();
-  const [{ data: members }, { data: creators }, { data: rels }, { data: events }, { data: approvals }, { data: posts }] = await Promise.all([
+  const [{ data: members }, { data: creators }, { data: rels }, { data: events }, { data: approvals }, { data: posts }, { data: campSamples }] = await Promise.all([
     supabase.from("campaign_creators").select("creator_id, created_at").eq("campaign_id", campaignId),
     supabase.from("brand_creators").select("id, handle, display_name, followers").eq("org_id", orgId).order("handle").limit(1000),
     supabase.from("creator_relationships").select("creator_id, status").eq("org_id", orgId).limit(5000),
     supabase.from("creator_pipeline_events").select("creator_id, product_id, stage, created_at").eq("org_id", orgId).eq("product_id", c.product_id).order("seq", { ascending: false }).limit(5000),
     supabase.from("creator_outreach_approvals").select("creator_id").eq("org_id", orgId).eq("product_id", c.product_id),
     supabase.from("creator_posts").select("creator_id").eq("org_id", orgId).eq("product_id", c.product_id),
+    supabase.from("sample_requests").select("status, product_cost_usd, shipping_cost_usd").eq("campaign_id", campaignId),
   ]);
   const memberIds = new Set((members ?? []).map((m) => m.creator_id as string));
   const dnc = new Set((rels ?? []).filter((r) => r.status === "do_not_contact").map((r) => r.creator_id as string));
   const ev = ((events ?? []) as PairEvent[]).filter((e) => memberIds.has(e.creator_id));
   const cur = latest(ev);
-  const prog = progress(ev);
   const f = funnel(ev);
-  const samples = [...prog.values()].filter((v) => v >= 4).length;
+  const committed = (campSamples ?? []).filter((x) => COMMITTED.includes(x.status as SampleStatus));
+  const samples = committed.length;
+  const sampleSpend = committed.reduce((a, x) => a + Number(x.product_cost_usd) + Number(x.shipping_cost_usd), 0);
   const approved = new Set((approvals ?? []).map((a) => a.creator_id as string));
   const posted = new Set((posts ?? []).map((p) => p.creator_id as string));
   const byId = new Map((creators ?? []).map((x) => [x.id as string, x]));
@@ -61,7 +64,7 @@ async function Campaign({ params, searchParams }: { params: Promise<{ orgId: str
       <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
         <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Commission offered / most</dt><dd className="mt-1 text-lg font-semibold">{pct(c.commission_pct)} / {pct(c.max_commission_pct)}</dd></div>
         <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Flat fee offered / highest</dt><dd className="mt-1 text-lg font-semibold">{money(c.flat_fee_usd)} / {money(c.max_flat_fee_usd)}</dd></div>
-        <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Samples sent / cap</dt><dd className={`mt-1 text-lg font-semibold ${c.sample_cap !== null && samples >= c.sample_cap ? "text-red-800" : ""}`}>{samples} / {c.sample_cap ?? "no cap"}</dd><dd className="text-xs opacity-75">Budget {money(c.sample_budget_usd)}</dd></div>
+        <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Samples sent / cap</dt><dd className={`mt-1 text-lg font-semibold ${c.sample_cap !== null && samples >= c.sample_cap ? "text-red-800" : ""}`}>{samples} / {c.sample_cap ?? "no cap"}</dd><dd className="text-xs opacity-75">Spent {money(sampleSpend)} of {money(c.sample_budget_usd)} budget</dd></div>
       </dl>
 
       <section className="mt-8">

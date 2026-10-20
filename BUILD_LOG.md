@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Sending samples to creators, safely
+**What we did:** On a creator's page (Products & samples tab) the brand requests a sample, either a TikTok Shop sample (TikTok makes the order) or a gifted one (sent from the brand's own store). A brand owner approves it, within the campaign's sample limit and budget. Then each step is recorded: order created (with its order ID), processing, shipped, delivered, plus problems like out of stock, address issue, delayed or lost. A new "Samples" page shows every sample, and you can paste a status report from Seller Center, Shopify or a warehouse to update many at once.
+**Why:** Getting the product into the right hands, once, on budget, is the step most brands lose track of in spreadsheets.
+**It's like…:** A restaurant's order tickets: each one is approved, cooked, sent out and ticked off, and the kitchen never makes the same order twice.
+**How Neil can check it worked:** Open a creator, click "Products & samples", and request a sample. Then open "Samples" from the Creators page.
+**Anything scary or important?** Meravo never stores addresses: the order and address stay in TikTok Shop or your store. It refuses a second sample of the same product to the same creator, a second order for a TikTok sample, and reusing an order ID. Nothing is shipped by Meravo.
+**Next step:** Follow-up suggestions that react to real events (delivered, no reply, posted).
+
 ### 2026-10-20 — An inbox for creator replies
 **What we did:** On a creator's Conversation tab, the brand pastes the creator's reply. Meravo sorts it (interested, wants different terms, wants details, wants a sample, declined, asked not to be contacted, or needs a person), suggests a short answer that stays within the campaign's limits, and offers to save anything the creator said about themselves. A new "Creator inbox" page lists every reply, with the ones that need a person at the top.
 **Why:** Replies are where deals are won or lost. Fast, careful answers that never promise too much keep relationships healthy.

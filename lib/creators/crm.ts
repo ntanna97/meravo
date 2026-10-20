@@ -67,22 +67,33 @@ export type AttentionFacts = {
   /** Newest completed post check per creator × product. */
   checks: Map<string, "pass" | "check" | "fix" | "take_down">;
   doNotContact: Set<string>; // creator ids
+  /** Sample requests (step 34); pairs with one are tracked there, not by pipeline age. */
+  samples?: { creator_id: string; product_id: string; status: string }[];
 };
-export type AttentionItem = { key: string; count: number; title: string; detail: string; pairs: string[]; icon: "send" | "reply" | "box" | "truck" | "chat" | "video" | "alert" };
+export type AttentionItem = { key: string; count: number; title: string; detail: string; pairs: string[]; icon: "send" | "reply" | "box" | "truck" | "chat" | "video" | "alert" | "check" };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** "Requires attention": real work waiting for a person, grouped, most urgent first. */
 export function attention(f: AttentionFacts): AttentionItem[] {
   const cur = latest(f.events);
-  const groups: Record<string, string[]> = { send: [], reply: [], sample: [], delivery: [], checkin: [], link: [], fix: [] };
+  const groups: Record<string, string[]> = { send: [], reply: [], sample: [], delivery: [], checkin: [], link: [], fix: [], approve: [], ship: [], problem: [] };
+  const tracked = new Set<string>();
+  for (const s of f.samples ?? []) {
+    const k = `${s.creator_id}|${s.product_id}`;
+    if (!["rejected", "cancelled", "duplicate", "approval_expired"].includes(s.status)) tracked.add(k);
+    if (f.doNotContact.has(s.creator_id) && s.status !== "awaiting_approval") continue;
+    if (s.status === "awaiting_approval") groups.approve.push(k);
+    else if (["approved", "order_created", "processing"].includes(s.status)) groups.ship.push(k);
+    else if (["out_of_stock", "address_issue", "delayed"].includes(s.status)) groups.problem.push(k);
+  }
   for (const [k, e] of cur) {
     if (f.doNotContact.has(e.creator_id)) continue;
     const age = daysBetween(e.created_at, f.now);
     if ((e.stage === "found" || e.stage === "reviewed") && f.approved.has(k)) groups.send.push(k);
     else if (e.stage === "replied") groups.reply.push(k);
-    else if (e.stage === "accepted") groups.sample.push(k);
-    else if (e.stage === "sample_sent" && age >= 10) groups.delivery.push(k);
+    else if (e.stage === "accepted" && !tracked.has(k)) groups.sample.push(k);
+    else if (e.stage === "sample_sent" && age >= 10 && !tracked.has(k)) groups.delivery.push(k);
     else if (e.stage === "sample_delivered" && age >= 21) groups.checkin.push(k);
     else if (e.stage === "posted" && !f.posts.has(k)) groups.link.push(k);
     const v = f.checks.get(k);
@@ -96,6 +107,9 @@ export function attention(f: AttentionFacts): AttentionItem[] {
     if (groups[key].length) items.push({ key, count: groups[key].length, icon, title, detail, pairs: groups[key] });
   };
   add("fix", "alert", `${plural(groups.fix.length, "posted video needs", "posted videos need")} fixing`, "The post check found wording or a missing #ad label");
+  add("problem", "alert", `${plural(groups.problem.length, "sample has", "samples have")} a problem`, "Out of stock, address issue or delayed: sort it out");
+  add("approve", "check", `${plural(groups.approve.length, "sample request", "sample requests")} to approve`, "Within each campaign's cap and budget (owners approve)");
+  add("ship", "box", `${plural(groups.ship.length, "approved sample", "approved samples")} awaiting shipment`, "Inventory and warehouse handoff required");
   add("reply", "reply", `${plural(groups.reply.length, "creator reply", "creator replies")} to answer`, "They replied: decide the next step");
   add("sample", "box", `${plural(groups.sample.length, "accepted creator needs", "accepted creators need")} a sample`, "Approve and send the product");
   add("send", "send", `${plural(groups.send.length, "approved message", "approved messages")} to send`, "Send them yourself, then mark the creator invited");

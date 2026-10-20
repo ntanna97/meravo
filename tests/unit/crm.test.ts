@@ -32,4 +32,12 @@ assert.equal(nextAction({ ...base, inCampaign: true }).title, "Approve a message
 assert.equal(nextAction({ ...base, doNotContact: true, stage: "replied" }).title, "Don't contact");
 assert.equal(nextAction({ ...base, stage: "invited", stageAt: "2026-10-01" }).title, "Consider one follow-up");
 assert.equal(nextAction({ ...base, stage: "posted", hasPost: true, check: "fix" }).title, "Ask them to fix the video");
+const withSamples = attention({ now: "2026-10-20", events, approved: new Set(), posts: new Set(), checks: new Map(), doNotContact: new Set(),
+  samples: [{ creator_id: "d", product_id: "p", status: "processing" }, { creator_id: "x", product_id: "p", status: "awaiting_approval" }, { creator_id: "y", product_id: "p", status: "delayed" }] });
+const ks = Object.fromEntries(withSamples.map((i) => [i.key, i.count]));
+assert.equal(ks.ship, 1);
+assert.equal(ks.approve, 1);
+assert.equal(ks.problem, 1);
+assert.equal(ks.delivery, undefined); // d's sample is tracked by its sample record now
+assert.equal(withSamples[0].key, "problem");
 console.log("ALL CRM TESTS PASSED");
