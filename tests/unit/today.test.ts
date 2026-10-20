@@ -64,6 +64,10 @@ assert.equal(feed[feed.length - 1].priority, 3);
 // Sorted by priority throughout.
 for (let i = 1; i < feed.length; i++) assert.ok(feed[i - 1].priority <= feed[i].priority);
 
+const wk = buildFeed({ ...empty, weekly: { hasProducts: true, briefsThisWeek: false, lastVideoUpload: "2026-10-01T00:00:00Z" }, ideas: [{ id: "b1", product_id: "p1", product: "Dew", title: "Problem hook", guard: "ok", created_at: "2026-11-20", decision: null, hasTest: false, hasShortlist: false, source: "weekly_brief" }] });
+assert.ok(wk.some((i) => i.key === "weekly-briefs") && wk.some((i) => i.key === "video-upload"));
+assert.ok(wk.find((i) => i.key === "idea-b1")?.href.includes("/briefs?product=p1#brief-b1"));
+assert.ok(!buildFeed({ ...empty, weekly: { hasProducts: true, briefsThisWeek: true, lastVideoUpload: "2026-11-19T00:00:00Z" } }).length);
 assert.ok(keys.includes("listing-d1") && !keys.includes("listing-d2") && keys.includes("listing-fix-d3"));
 
 console.log("ALL TODAY TESTS PASSED");

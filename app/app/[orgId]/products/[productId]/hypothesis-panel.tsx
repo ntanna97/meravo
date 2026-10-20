@@ -174,8 +174,8 @@ function IdeaCard({
 export async function HypothesisPanel({ orgId, productId }: { orgId: string; productId: string }) {
   const supabase = await createClient();
   const [{ data: runs }, { data: ideasRaw }, { data: claimRows }] = await Promise.all([
-    supabase.from("hypothesis_runs").select("id, status, summary, cost_usd, error, created_at").eq("product_id", productId).order("created_at", { ascending: false }).limit(5),
-    supabase.from("creative_hypotheses").select("*").eq("product_id", productId).order("created_at", { ascending: false }).order("rank").limit(40),
+    supabase.from("hypothesis_runs").select("id, status, summary, cost_usd, error, created_at").eq("product_id", productId).eq("kind", "ideas").order("created_at", { ascending: false }).limit(5),
+    supabase.from("creative_hypotheses").select("*").eq("product_id", productId).eq("source", "ideas").order("created_at", { ascending: false }).order("rank").limit(40),
     supabase.from("product_claims").select("id, claim_text, status").eq("product_id", productId),
   ]);
   const ideas = (ideasRaw ?? []) as Idea[];

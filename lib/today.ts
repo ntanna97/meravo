@@ -7,7 +7,7 @@ export type FeedItem = { key: string; priority: Priority; group: "decide" | "do"
 export type Facts = {
   orgId: string;
   today: string; // YYYY-MM-DD
-  ideas: { id: string; product_id: string; product: string; title: string; guard: "ok" | "flagged" | "blocked"; created_at: string; decision: "approve" | "reject" | null; hasTest: boolean; hasShortlist: boolean }[];
+  ideas: { id: string; product_id: string; product: string; title: string; guard: "ok" | "flagged" | "blocked"; created_at: string; decision: "approve" | "reject" | null; hasTest: boolean; hasShortlist: boolean; source?: string }[];
   tests: { id: string; code: string; title: string; status: string; start_date: string | null; days: number; uploads: number; latestVerdict: string | null; latestReadoutId: string | null; decidedReadoutIds: string[]; created_at: string }[];
   creators: { creator_id: string; product_id: string; handle: string; product: string; stage: string | null; stage_at: string | null; hasApproval: boolean; shortlist_id: string | null }[];
   reviewQueue: number | null; // null = not a reviewer
@@ -17,6 +17,9 @@ export type Facts = {
   unverifiedClaims: { product_id: string; product: string; count: number }[];
   failures: { what: string; error: string | null; href: string; at: string }[];
   tiktok?: { canManage: boolean; available: boolean; missing: number; needsAttention: boolean };
+
+  /** Weekly briefs rhythm (option A). */
+  weekly?: { hasProducts: boolean; briefsThisWeek: boolean; lastVideoUpload: string | null };
   /** Latest listing draft per product (launch kit). */
   listings?: { draft_id: string; product_id: string; product: string; status: string; guard: string | null; approved: boolean; created_at: string }[];
 };
@@ -43,10 +46,12 @@ export function buildFeed(f: Facts): FeedItem[] {
     items.push({ key: `fail-${x.href}-${x.at}`, priority: 1, group: "fix", title: `${x.what} didn't finish`, detail: x.error ?? undefined, href: x.href, cta: "Look", at: x.at });
 
   for (const i of f.ideas) {
+    const brief = i.source === "weekly_brief";
     if (i.decision === null && i.guard !== "blocked")
       items.push({
-        key: `idea-${i.id}`, priority: 1, group: "decide", title: `Approve or reject the idea “${i.title}”`,
-        detail: `${i.product}${i.guard === "flagged" ? " · has a safety warning to check" : ""}`, href: `${base}/products/${i.product_id}#idea-${i.id}`, cta: "Decide", at: i.created_at,
+        key: `idea-${i.id}`, priority: 1, group: "decide", title: brief ? `Approve or reject the brief “${i.title}”` : `Approve or reject the idea “${i.title}”`,
+        detail: `${i.product}${brief ? " · this week's brief" : ""}${i.guard === "flagged" ? " · has a safety warning to check" : ""}`,
+        href: brief ? `${base}/briefs?product=${i.product_id}#brief-${i.id}` : `${base}/products/${i.product_id}#idea-${i.id}`, cta: "Decide", at: i.created_at,
       });
     else if (i.decision === "approve" && !i.hasTest && !i.hasShortlist)
       items.push({
@@ -87,6 +92,18 @@ export function buildFeed(f: Facts): FeedItem[] {
       items.push({ key: `cr-sample-${c.creator_id}-${c.product_id}`, priority: 2, group: "do", title: `Send a sample to @${c.handle}`, detail: `${c.product} · they accepted`, href, cta: "Open" });
     else if (stage === "sample_sent" && c.stage_at && c.stage_at.slice(0, 10) <= addDays(f.today, -14))
       items.push({ key: `cr-posted-${c.creator_id}-${c.product_id}`, priority: 3, group: "do", title: `Check whether @${c.handle} has posted`, detail: `${c.product} · sample sent over 2 weeks ago`, href, cta: "Open" });
+  }
+
+  if (f.weekly?.hasProducts) {
+    if (!f.weekly.briefsThisWeek)
+      items.push({ key: "weekly-briefs", priority: 2, group: "do", title: "Write this week's briefs", detail: "Three ready-to-film briefs per hero product, built from what sold.", href: `${base}/briefs`, cta: "Open briefs" });
+    const stale = !f.weekly.lastVideoUpload || f.weekly.lastVideoUpload.slice(0, 10) < addDays(f.today, -14);
+    if (stale)
+      items.push({
+        key: "video-upload", priority: 3, group: "improve",
+        title: f.weekly.lastVideoUpload ? "Upload fresh TikTok Shop video performance" : "Upload your TikTok Shop video performance",
+        detail: "Briefs are only as current as the sales data behind them.", href: `${base}/briefs`, cta: "Upload",
+      });
   }
 
   for (const l of f.listings ?? []) {

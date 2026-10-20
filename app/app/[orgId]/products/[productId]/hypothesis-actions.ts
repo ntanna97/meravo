@@ -21,6 +21,7 @@ export async function requestHypotheses(orgId: string, productId: string, _p: Ac
     .from("hypothesis_runs")
     .select("id")
     .eq("product_id", productId)
+    .eq("kind", "ideas")
     .in("status", ["pending", "running"])
     .limit(1);
   if (running && running.length > 0) return { error: "Ideas are already being written for this product." };
@@ -96,5 +97,6 @@ export async function decideHypothesis(
     if (error.code === "23514") return { error: "This idea was blocked by the safety check, so it can't be approved." };
     return { error: "Couldn't save your decision. Please try again." };
   }
+  if (f.get("return_to") === "briefs") redirect(`/app/${orgId}/briefs#brief-${hypothesisId}`);
   redirect(`/app/${orgId}/products/${productId}#idea-${hypothesisId}`);
 }

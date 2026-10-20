@@ -83,6 +83,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Tenant / org:** one brand, meaning one customer with its own cupboard.
 - **Webhook:** a doorbell another service rings when something happens, such as "new order!"
 - **Queue:** the line of tickets waiting for the kitchen.
+- **GMV per 1,000 views:** how many dollars of sales a video makes for every 1,000 people who watch it. The fairest way to compare a small video with a viral one.
+- **Weekly brief:** a one-page filming plan: the idea, hook lines to try, the shots to film and the creator to hire.
 - **Service-role key:** the master key to every cupboard. Only used to build shelves, never for everyday cooking.
 
 ---
@@ -94,8 +96,16 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 **Why:** Clients should not have to find four different places or share their passwords with us.
 **It's like…:** one front desk that walks you to three locked rooms; one room holds two of your tools.
 **How Neil can check it worked:** Open Meravo, choose a brand, and choose Connections in the sidebar. The page explains which TikTok setup is still needed.
-**Anything scary or important?** The feature stays off until Meravo’s TikTok apps are approved and their keys are added securely. No real TikTok account has been connected in this release. Access keys are encrypted in Vault. This step checks access; it does not import past reports, send messages, publish, or spend money. Builds, offline tests and all 16 database lock-test suites passed. A real TikTok approval still needs checking after setup.
+**Anything scary or important?** The feature stays off until Meravo’s TikTok apps are approved and their keys are added securely. No real TikTok account has been connected in this release. Access keys are encrypted in Vault. This step checks access; it does not import past reports, send messages, publish, or spend money. Builds, offline tests and all 17 database lock-test suites passed. A real TikTok approval still needs checking after setup.
 **Next step:** Finish the TikTok developer approvals and secure settings, then test one real brand before inviting clients.
+
+### 2026-10-20 — Weekly briefs that copy what actually sold
+**What we did:** We added a "Weekly briefs" page. The brand uploads the video report from TikTok Shop, which lists each video's views and sales. Meravo works out which kinds of video earn the most money per 1,000 views, such as problem hooks or before-and-after videos. Then, once a week, it writes one to three filming briefs. Each brief has hook lines to try, a shot list and the kind of creator to hire. The brand approves a brief and can go straight to "find creators" or "plan a test".
+**Why:** Likes and views don't pay the bills. Briefs built on what sold give the brand a clear "film this next" every Monday.
+**It's like…:** A baker who checks which cakes sold out last week and bakes more of those, instead of the ones people only looked at.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click "Weekly briefs" in the left menu. You can upload `docs/samples/sample-tiktok-shop-videos.csv` for free to see the "What's selling" numbers. Writing the briefs uses a little AI, so we're not pressing that yet.
+**Anything scary or important?** The video file itself is never kept, only the numbers. Each brand's sales stay in its own cupboard, and a lock test proves it. Labelling videos costs about a cent per 15 videos (we copy labels we already have first, which is free). A set of briefs costs about 3 to 5 cents. The same safety checker as for ideas blocks doctor words and made-up numbers.
+**Next step:** Neil runs lock tests 015 and 016, then we merge both.
 
 ### 2026-10-20 — A launch kit that gets each product ready for TikTok Shop
 **What we did:** We added a "Launch kit" page. For any product, Meravo can write a TikTok Shop listing: the title, selling points, description, search words and a suggested category. It also writes a list of photos to take and a two-week launch plan. It shows which facts are still missing. The brand edits and approves the wording, then copies it into Seller Center with one button.
