@@ -5,9 +5,27 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
 import { buttonClass, inputClass } from "@/lib/ui";
 import { METRICS, STATUS_LABEL, type Feasibility, type MetricKey, type Variant } from "@/lib/experiments/plan";
-import { approveTestPlan, updateTestPlan } from "../actions";
+import { approveTestPlan, recordOutcome, updateTestPlan } from "../actions";
+import type { Readout } from "@/lib/experiments/analyze";
+import { ResultsUpload } from "./results-upload";
+import { AutoRefresh } from "../../products/import/[importId]/auto-refresh";
 
 export const metadata = { title: "Test plan · Meravo" };
+
+const OUTCOME_VERDICT = {
+  b_wins: { text: "B won", cls: "border-emerald-500/40 bg-emerald-500/10", tip: "The new idea beat your usual style, by the rule set before the test." },
+  a_wins: { text: "A won", cls: "border-amber-500/40 bg-amber-500/10", tip: "Your usual style did better than the new idea. That's a real, useful answer." },
+  inconclusive: { text: "Too close to call", cls: "border-current/20 bg-current/5", tip: "The difference could easily be luck, so nobody is declared the winner." },
+  too_early: { text: "Still running", cls: "border-sky-500/40 bg-sky-500/10", tip: "The planned window isn't over yet. Numbers so far are shown, but no winner is called early." },
+  not_enough_data: { text: "Not enough data yet", cls: "border-current/20 bg-current/5", tip: "There isn't enough in the upload to judge." },
+} as const;
+const NEXT = { scale: "Scale it up", iterate: "Try a new version of it", retest: "Test it again", stop: "Stop here" } as const;
+const NEEDED: Record<string, string> = {
+  ctr: "Clicks", hook_rate: "2-second video views", engagement_rate: "Engagements", add_to_cart_rate: "Adds to cart",
+  conversion_rate: "Purchases", gmv_per_1k_views: "Gross revenue",
+};
+const pct = (n: number | null, d = 2) => (n === null ? "–" : `${(n * 100).toFixed(d)}%`);
+const signed = (n: number | null) => (n === null ? "–" : `${n >= 0 ? "+" : ""}${Math.round(n * 100)}%`);
 
 const fmt = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n));
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(n);
@@ -27,9 +45,12 @@ async function TestPlan({
   const { orgId, testId } = await params;
   const sp = await searchParams;
   const supabase = await createClient();
-  const [{ data: e }, { data: approval }] = await Promise.all([
+  const [{ data: e }, { data: approval }, { data: uploads }, { data: readouts }, { data: outcomes }] = await Promise.all([
     supabase.from("experiments").select("*, products(name), creative_hypotheses(title, hypothesis)").eq("id", testId).eq("org_id", orgId).maybeSingle(),
     supabase.from("experiment_approvals").select("approved_by, accepted_risks, max_spend_usd, manifest_hash, created_at").eq("experiment_id", testId).maybeSingle(),
+    supabase.from("experiment_uploads").select("id, file_name, status, saved_rows, error, created_at").eq("experiment_id", testId).order("created_at", { ascending: false }).limit(20),
+    supabase.from("experiment_readouts").select("id, upload_id, verdict, readout, created_at").eq("experiment_id", testId).order("created_at", { ascending: false }).limit(1),
+    supabase.from("experiment_outcomes").select("id, readout_id, decision, note, created_at").eq("experiment_id", testId).order("seq", { ascending: false }).limit(20),
   ]);
   if (!e) notFound();
   const f = e.feasibility as Feasibility;
@@ -41,6 +62,11 @@ async function TestPlan({
   const v = f?.verdict ? VERDICT[f.verdict] : null;
   const stops = (f?.warnings ?? []).filter((w) => w.level === "stop");
   const maxSpend = Number(e.daily_budget_per_variant_usd) * e.days * 2;
+  const lastUpload = uploads?.[0] ?? null;
+  const working = lastUpload?.status === "pending" || lastUpload?.status === "running";
+  const latestReadout = readouts?.[0] ?? null;
+  const r = (latestReadout?.readout ?? null) as Readout | null;
+  const rv = latestReadout ? OUTCOME_VERDICT[latestReadout.verdict as keyof typeof OUTCOME_VERDICT] : null;
 
   return (
     <>
@@ -171,6 +197,98 @@ async function TestPlan({
           </p>
         ) : null}
       </section>
+
+      {/* ---- Results ---- */}
+      {!draft && (
+        <section id="result" className="mt-8 rounded-xl border border-current/15 p-5">
+          <AutoRefresh active={working} />
+          <h2 className="text-lg font-semibold">Results</h2>
+          {sp.decided === "1" && <p className="mt-2 text-sm text-emerald-700">Saved. Your decision feeds into the next round of ideas for this product.</p>}
+          {working && <p className="mt-2 text-sm opacity-70">The kitchen is saving your upload and working out the result… usually a few seconds.</p>}
+          {lastUpload?.status === "failed" && <p className="mt-2 text-sm text-red-600">The last upload didn&apos;t save: {lastUpload.error}</p>}
+
+          {r && rv && latestReadout && (
+            <div className={`mt-4 rounded-xl border p-5 ${rv.cls}`}>
+              <p className="text-xl font-semibold">{rv.text}</p>
+              <p className="mt-1 text-sm">{rv.tip}</p>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[520px] text-sm">
+                  <thead className="text-left opacity-60">
+                    <tr><th className="py-1 pr-3 font-medium">Version</th><th className="py-1 pr-3 font-medium">Days</th><th className="py-1 pr-3 font-medium">Spend</th><th className="py-1 pr-3 font-medium">{r.metric === "gmv_per_1k_views" ? "Impressions" : r.unitName}</th><th className="py-1 pr-3 font-medium">{r.metric === "gmv_per_1k_views" ? "Sales per 1,000" : r.successName}</th><th className="py-1 font-medium">{metric?.label} (likely range)</th></tr>
+                  </thead>
+                  <tbody>
+                    {(["a", "b"] as const).map((k) => {
+                      const arm = r[k];
+                      const money1k = r.metric === "gmv_per_1k_views";
+                      return (
+                        <tr key={k} className="border-t border-current/10">
+                          <td className="py-1 pr-3 font-medium">{k.toUpperCase()}{k === "a" ? " (usual)" : " (new idea)"}</td>
+                          <td className="py-1 pr-3">{arm.days}</td>
+                          <td className="py-1 pr-3">{money(arm.spend)}</td>
+                          <td className="py-1 pr-3">{fmt(arm.units)}</td>
+                          <td className="py-1 pr-3">{money1k ? (arm.value === null ? "–" : money(arm.value)) : arm.successes === null ? "–" : fmt(arm.successes)}</td>
+                          <td className="py-1">
+                            {money1k
+                              ? arm.value === null ? "–" : `${money(arm.value)} (${money(arm.low ?? 0)}–${money(arm.high ?? 0)})`
+                              : `${pct(arm.value)} (${pct(arm.low)}–${pct(arm.high)})`}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-3 text-sm">
+                B vs A: <span className="font-medium">{signed(r.relativeLift)}</span>
+                {r.liftLow !== null && r.liftHigh !== null && <span className="opacity-70"> (likely between {signed(r.liftLow)} and {signed(r.liftHigh)})</span>}
+                {r.pValue !== null && <span className="opacity-70"> · chance a gap this big is just luck: {r.pValue < 0.001 ? "under 0.1%" : `${(r.pValue * 100).toFixed(1)}%`} (needs under 5%)</span>}
+              </p>
+              <p className="mt-1 text-xs opacity-60">
+                {r.daysObserved} of {r.daysPlanned} planned days · window {r.windowStart ?? "?"} to {r.windowEnd ?? "?"} · total spend {money(r.totalSpend)}
+                {approval ? ` of ${money(Number(approval.max_spend_usd))} approved` : ""}
+              </p>
+              {r.warnings.length > 0 && (
+                <ul className="mt-3 space-y-1 text-sm">{r.warnings.map((w, i) => <li key={i}>{w.level === "stop" ? "⛔" : "⚠️"} {w.message}</li>)}</ul>
+              )}
+            </div>
+          )}
+
+          {latestReadout && latestReadout.verdict !== "too_early" && (
+            <ActionForm action={recordOutcome.bind(null, orgId, testId, latestReadout.id)} className="mt-5 space-y-3 text-sm">
+              <p className="font-medium">What happens next?</p>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(NEXT).map(([k, v]) => (
+                  <label key={k} className="flex items-center gap-2 rounded-lg border border-current/20 px-3 py-2">
+                    <input type="radio" name="decision" value={k} required /> {v}
+                  </label>
+                ))}
+              </div>
+              <input name="note" maxLength={1000} className={inputClass} placeholder="Why? (optional, the AI reads this when suggesting new ideas)" />
+              <button className={buttonClass}>Save decision</button>
+            </ActionForm>
+          )}
+          {(outcomes ?? []).length > 0 && (
+            <ol className="mt-3 space-y-1 text-xs opacity-70">
+              {(outcomes ?? []).map((o, i) => (
+                <li key={o.id}>{NEXT[o.decision as keyof typeof NEXT]} · {new Date(o.created_at).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })}{i === 0 ? " · current" : ""}{o.note ? ` · “${o.note}”` : ""}</li>
+              ))}
+            </ol>
+          )}
+
+          <details className="mt-6" open={!latestReadout}>
+            <summary className="cursor-pointer text-sm font-medium">{latestReadout ? "Upload a newer report" : "Upload the TikTok Ads report"}</summary>
+            <ResultsUpload orgId={orgId} testId={testId} code={e.code} neededField={NEEDED[e.primary_metric] ?? null} />
+          </details>
+          {(uploads ?? []).length > 0 && (
+            <ul className="mt-4 space-y-1 text-xs opacity-60">
+              {(uploads ?? []).map((u) => (
+                <li key={u.id}>{u.file_name} · {u.status}{u.status === "completed" ? ` · ${u.saved_rows} day-rows` : ""} · {new Date(u.created_at).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs opacity-50">Each upload is kept. The newest one is the one we read. The original files are stored privately.</p>
+        </section>
+      )}
 
       {/* ---- Ads Manager setup ---- */}
       <section className="mt-8">

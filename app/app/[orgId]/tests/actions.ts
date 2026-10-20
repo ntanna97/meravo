@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { tasks } from "@trigger.dev/sdk";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/components/action-form";
 import { label } from "@/lib/content/tags";
@@ -13,6 +14,7 @@ import {
   type IdeaForPlan,
   type MetricKey,
 } from "@/lib/experiments/plan";
+import type { importTestResults } from "@/src/trigger/import-test-results";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Supa = Awaited<ReturnType<typeof createClient>>;
@@ -132,4 +134,40 @@ export async function approveTestPlan(orgId: string, testId: string, _p: ActionR
     return { error: "Couldn't record the approval. Please try again." };
   }
   redirect(`/app/${orgId}/tests/${testId}?approved=1`);
+}
+
+// The website only records-and-enqueues; the kitchen saves the rows and works out the result.
+export async function startResultsImport(orgId: string, uploadId: string): Promise<{ error?: string }> {
+  if (!UUID.test(orgId) || !UUID.test(uploadId)) return { error: "Unknown upload." };
+  const supabase = await createClient();
+  const { data: up } = await supabase.from("experiment_uploads").select("id, status").eq("id", uploadId).eq("org_id", orgId).maybeSingle();
+  if (!up) return { error: "Upload not found." };
+  if (up.status !== "pending") return {};
+  if (!process.env.TRIGGER_SECRET_KEY) {
+    return { error: "The kitchen isn't connected on this copy of the site (previews can't save results). Use meravo.vercel.app." };
+  }
+  try {
+    await tasks.trigger<typeof importTestResults>(
+      "import-test-results",
+      { uploadId, orgId },
+      { concurrencyKey: orgId, idempotencyKey: `results-${uploadId}`, tags: [`org_${orgId}`] },
+    );
+    return {};
+  } catch {
+    return { error: "Couldn't hand the results to the kitchen. Please try again." };
+  }
+}
+
+const DECISIONS = ["scale", "iterate", "retest", "stop"] as const;
+
+// The brand's next move after a result. Append-only; the newest one counts.
+export async function recordOutcome(orgId: string, testId: string, readoutId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (![orgId, testId, readoutId].every((x) => UUID.test(x))) return { error: "Unknown result." };
+  const decision = String(f.get("decision") ?? "");
+  if (!DECISIONS.includes(decision as (typeof DECISIONS)[number])) return { error: "Pick what happens next." };
+  const note = String(f.get("note") ?? "").trim().slice(0, 1000) || null;
+  const supabase = await createClient();
+  const { error } = await supabase.from("experiment_outcomes").insert({ org_id: orgId, experiment_id: testId, readout_id: readoutId, decision, note });
+  if (error) return { error: "Couldn't save that. Please try again." };
+  redirect(`/app/${orgId}/tests/${testId}?decided=1#result`);
 }

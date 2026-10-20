@@ -59,7 +59,9 @@ const prompt = buildHypothesisPrompt({
   patterns: [{ dimension: "hook_type", value: "problem_callout", videos: 12, expert_checked: 4, median_er: 0.081, lift_vs_library: 0.42 }],
   examples: [],
   feedback: [{ title: "GRWM", hypothesis: "GRWM beats review", decision: "reject", note: "Not our vibe" }],
+  tests: [{ title: "Texture demo", metric: "ctr", verdict: "b_wins", lift: 0.4, next: "scale", note: null }],
 });
+assert.ok(prompt.includes("NEW IDEA WON: Texture demo | metric ctr | B vs A +40% | brand's next move: scale"));
 assert.equal(prompt.match(/<\/product>/g)?.length, 1, "data must not close the tag");
 assert.ok(prompt.includes("[REJECTED, no source] Clears acne overnight"));
 assert.ok(prompt.includes("Calls out a problem | 12 videos (4 expert-checked)"));
