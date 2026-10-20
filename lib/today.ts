@@ -16,6 +16,7 @@ export type Facts = {
   feeMissingWithOrders: boolean;
   unverifiedClaims: { product_id: string; product: string; count: number }[];
   failures: { what: string; error: string | null; href: string; at: string }[];
+  tiktok?: { canManage: boolean; available: boolean; missing: number; needsAttention: boolean };
   /** Latest listing draft per product (launch kit). */
   listings?: { draft_id: string; product_id: string; product: string; status: string; guard: string | null; approved: boolean; created_at: string }[];
 };
@@ -32,6 +33,11 @@ const VERDICT: Record<string, string> = {
 export function buildFeed(f: Facts): FeedItem[] {
   const base = `/app/${f.orgId}`;
   const items: FeedItem[] = [];
+
+  if (f.tiktok?.canManage && f.tiktok.available) {
+    if (f.tiktok.needsAttention) items.push({ key: "tiktok-attention", priority: 2, group: "fix", title: "Reconnect TikTok access that needs attention", detail: "Review the affected account and approve access again.", href: `${base}/connections`, cta: "Review connections" });
+    else if (f.tiktok.missing > 0) items.push({ key: "tiktok-connect", priority: 2, group: "do", title: "Finish connecting your TikTok accounts", detail: "One guided setup for Shop, Ads, organic insights and seller affiliates.", href: `${base}/connections`, cta: "Connect TikTok" });
+  }
 
   for (const x of f.failures)
     items.push({ key: `fail-${x.href}-${x.at}`, priority: 1, group: "fix", title: `${x.what} didn't finish`, detail: x.error ?? undefined, href: x.href, cta: "Look", at: x.at });
