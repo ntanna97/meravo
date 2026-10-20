@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Experts rate videos like scrolling TikTok
+**What we did:** We added a "Rating feed" under Expert review. Experts watch a brand's TikTok videos one by one and tap 1–5 for "Would this sell?", plus an optional hook score and warning flags. Every fifth card shows two videos and asks which would sell more. A new "Expert scores" page combines everyone's answers and checks each expert against real sales, so experts who call it right count for more. The weekly briefs now use these scores too.
+**Why:** Many quick expert opinions, checked against what really sold, make Meravo's advice smarter than any one person's guess.
+**It's like…:** A cooking competition with several judges, where the judges who keep picking the real winners get a louder vote.
+**How Neil can check it worked:** Open a brand, click "Expert review", then "Rating feed". (It needs videos in the Content library or a sales export.)
+**Anything scary or important?** Videos play from TikTok's own player, so nothing is downloaded. Raters don't see views or sales, so the numbers can't sway them. Ratings stay private to each brand.
+**Next step:** Competitor teardowns.
+
 ### 2026-10-20 — New accounts wait for Neil's OK
 **What we did:** Anyone can still sign up and look at the demo brand, but they can't create or open a real brand until Neil approves them. Neil gets a new "Account approvals" page with Approve and Decline buttons.
 **Why:** So Neil can share the link freely without strangers using Meravo for real.

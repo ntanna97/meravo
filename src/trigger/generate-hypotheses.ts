@@ -15,6 +15,7 @@ import {
   type TestResultIn,
 } from "../../lib/content/hypotheses";
 import { findingsBlock, headlineFindings, type Basis, type Finding } from "../../lib/teardown/compare";
+import { expertBlock, raterStats, videoScores, type Rating, type VideoScore } from "../../lib/review/ratings";
 import { buildSalesBlock, guardBrief, WEEKLY_BRIEF_SYSTEM, WeeklyBriefBatchSchema, type SalesPattern, type TopSeller } from "../../lib/briefs/briefs";
 
 const SALES_DIMENSIONS = ["hook_type", "format", "demo_style", "cta", "creator_type", "tone"] as const;
@@ -91,6 +92,7 @@ export const generateHypotheses = task({
       // Weekly briefs: what actually SOLD (sales per 1,000 views) for this product, or brand-wide if it has too little.
       let teardown: Finding[] = [];
       let teardownBasis: Basis = "sales";
+      let expert: { top: VideoScore[]; bottom: VideoScore[]; caps: Map<string, string | null> } | null = null;
       let sales: { overall: number | null; totalViews: number; totalGmv: number; patterns: SalesPattern[]; topSellers: TopSeller[] } | null = null;
       if (run.kind === "weekly_brief") {
         const [own] = await tx`select count(*)::int as n from public.shop_videos_latest(${orgId}::uuid, ${run.product_id}::uuid) where views > 0`;
@@ -110,12 +112,30 @@ export const generateHypotheses = task({
           order by completed_at desc limit 1`;
         teardown = (td?.findings ?? []) as Finding[];
         teardownBasis = (td?.basis ?? "sales") as Basis;
+        // Expert rating feed: combined, track-record-weighted "would this sell" scores.
+        const rs = (await tx`
+          select r.rater_id, r.kind, r.tiktok_id, r.other_tiktok_id, r.would_sell, r.hook, r.flags, r.winner, r.seq::float8 as seq
+          from public.content_ratings r order by r.seq limit 20000`) as unknown as Rating[];
+        if (rs.length) {
+          const per1k = new Map(
+            ((await tx`select tiktok_id, views::float8 as views, gmv_usd::float8 as gmv from public.shop_videos_latest(${orgId}::uuid, null) where tiktok_id is not null and views > 0`) as unknown as { tiktok_id: string; views: number; gmv: number }[])
+              .map((v) => [v.tiktok_id, (v.gmv / v.views) * 1000]),
+          );
+          const weights = new Map(raterStats(rs, per1k).map((r) => [r.rater_id, r.weight]));
+          const scored = videoScores(rs, weights).filter((v) => v.raters >= 2 && v.weighted !== null);
+          const ids = scored.map((v) => v.tiktok_id);
+          const caps = new Map(((await tx`
+            select tiktok_id as id, caption from public.shop_videos_latest(${orgId}::uuid, null) where tiktok_id = any(${ids})
+            union all select external_id, caption from public.content_videos where external_id = any(${ids})`) as unknown as { id: string; caption: string | null }[])
+            .map((c) => [c.id, c.caption]));
+          if (scored.length >= 4) expert = { top: scored.slice(0, Math.min(5, scored.length - 3)), bottom: scored.slice(-3).reverse(), caps };
+        }
         sales = {
           overall: tot.views > 0 ? (tot.gmv / tot.views) * 1000 : null, totalViews: tot.views, totalGmv: tot.gmv, patterns: sp,
           topSellers: top.map((t) => ({ ref: t.video_ref, creator: t.creator, caption: t.caption, views: Number(t.views), gmv: Number(t.gmv_usd), gmv_per_1k: t.gmv_per_1k === null ? null : Number(t.gmv_per_1k), hook_type: t.hook_type, format: t.format, demo_style: t.demo_style })),
         };
       }
-      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales, teardown, teardownBasis };
+      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales, teardown, teardownBasis, expert };
     });
     if (!input) return { skipped: "already handled" };
 
@@ -154,7 +174,7 @@ export const generateHypotheses = task({
             feature: "weekly_briefs",
             model: "claude-sonnet-5-5",
             system: WEEKLY_BRIEF_SYSTEM,
-            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}${input.teardown.length ? `\n\n${findingsBlock(headlineFindings(input.teardown), input.teardownBasis)}` : ""}`,
+            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}${input.teardown.length ? `\n\n${findingsBlock(headlineFindings(input.teardown), input.teardownBasis)}` : ""}${input.expert ? `\n\n${expertBlock(input.expert)}` : ""}`,
             schema: WeeklyBriefBatchSchema,
             toolName: "write_weekly_briefs",
             toolDescription: "Write 3 ready-to-film weekly briefs, best first, grounded in what sold.",
