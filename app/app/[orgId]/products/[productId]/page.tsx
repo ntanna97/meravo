@@ -135,8 +135,8 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
                 <option key={v} value={v}>{l}</option>
               ))}
             </select>
-            <input name="source_url" type="url" placeholder="Source link (https://…)" className={inputClass} />
-            <input name="source_note" maxLength={2000} placeholder="Source note (e.g. 2025 in-house study, n=30)" className={`${inputClass} sm:col-span-2`} />
+            <input name="source_url" type="url" aria-label="Source link (https://…)" placeholder="Source link (https://…)" className={inputClass} />
+            <input name="source_note" maxLength={2000} aria-label="Source note (e.g. 2025 in-house study, n=30)" placeholder="Source note (e.g. 2025 in-house study, n=30)" className={`${inputClass} sm:col-span-2`} />
             <button className={`${buttonClass} sm:col-span-2`}>Save claim (starts unverified)</button>
           </ActionForm>
         </div>
@@ -160,7 +160,7 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
 
 export default function ProductPage(props: PageProps<"/app/[orgId]/products/[productId]">) {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
       <Suspense fallback={<p className="opacity-70">Loading product…</p>}>
         <ProductDetail params={props.params} />
       </Suspense>

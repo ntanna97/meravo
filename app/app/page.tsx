@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/identity";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,10 +13,12 @@ async function Workspace() {
   if (!auth.user) redirect("/login");
 
   // RLS means this only ever returns brands this person belongs to.
-  const { data: brands } = await supabase
+  const { data: brands, error } = await supabase
     .from("organizations")
     .select("id, name, created_at, memberships(role)")
     .order("created_at");
+
+  if (error) throw new Error("Could not load your brands");
 
   return (
     <>
@@ -23,13 +26,20 @@ async function Workspace() {
 
       {brands && brands.length > 0 ? (
         <section className="mt-10">
-          <h2 className="text-sm font-medium uppercase tracking-[0.15em] opacity-60">Your brands</h2>
+          <h2 className="text-sm font-medium uppercase tracking-[0.15em] opacity-60">
+            Your brands
+          </h2>
           <ul className="mt-3 divide-y divide-current/10 rounded-xl border border-current/15">
             {brands.map((b) => (
               <li key={b.id}>
-                <Link href={`/app/${b.id}/today`} className="flex items-center justify-between px-5 py-4 hover:bg-current/5">
+                <Link
+                  href={`/app/${b.id}/today`}
+                  className="flex items-center justify-between px-5 py-4 hover:bg-current/5"
+                >
                   <span className="font-medium">{b.name}</span>
-                  <span className="text-sm opacity-60">{b.memberships?.[0]?.role ?? "member"} · Open →</span>
+                  <span className="text-sm opacity-60">
+                    {b.memberships?.[0]?.role ?? "member"} · Open →
+                  </span>
                 </Link>
               </li>
             ))}
@@ -38,22 +48,31 @@ async function Workspace() {
       ) : (
         <section className="mt-10 rounded-xl border border-current/15 p-5">
           <h2 className="font-medium">Create your brand</h2>
-          <p className="mt-1 text-sm opacity-70">This makes your brand&apos;s private, locked space.</p>
+          <p className="mt-1 text-sm opacity-70">
+            Give your team a private home for product knowledge, creative
+            decisions and growth evidence.
+          </p>
+          <label htmlFor="brand-name" className="mt-4 block text-sm font-medium">Brand name</label>
           <form action={createBrand} className="mt-4 flex gap-2">
             <input
               name="name"
               required
               maxLength={120}
+              id="brand-name"
               placeholder="Brand name"
               className="flex-1 rounded-lg border border-current/20 bg-transparent px-4 py-2 outline-none focus:border-current/60"
             />
-            <button className="rounded-lg bg-foreground px-4 py-2 font-medium text-background">Create</button>
+            <button className="rounded-lg bg-foreground px-4 py-2 font-medium text-background">
+              Create
+            </button>
           </form>
         </section>
       )}
 
       <form action={signOut} className="mt-10">
-        <button className="text-sm underline opacity-70 hover:opacity-100">Sign out</button>
+        <button className="text-sm underline opacity-70 hover:opacity-100">
+          Sign out
+        </button>
       </form>
     </>
   );
@@ -61,9 +80,14 @@ async function Workspace() {
 
 export default function AppHome() {
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 px-6 py-20">
-      <h1 className="text-3xl font-semibold tracking-tight">Welcome to Meravo</h1>
-      <Suspense fallback={<p className="mt-2 opacity-70">Loading your brands…</p>}>
+    <main className="brand-picker">
+      <Wordmark />
+      <h1 className="text-3xl font-semibold tracking-tight">
+        Your brands. Your next chapter.
+      </h1>
+      <Suspense
+        fallback={<p className="mt-2 opacity-70">Loading your brands…</p>}
+      >
         <Workspace />
       </Suspense>
     </main>

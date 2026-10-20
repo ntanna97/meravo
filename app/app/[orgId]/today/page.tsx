@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/identity";
 import { BrandTabs } from "@/components/brand-tabs";
 import { buildFeed, type Facts, type FeedItem } from "@/lib/today";
 
@@ -25,146 +26,603 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
   const since7 = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
   const [
-    { data: org }, { data: ideas }, { data: tests }, { data: shortlists }, { data: approvals }, { data: events },
-    { data: reviewer }, { data: byProduct }, { data: brand }, { data: claims },
-    { data: f1 }, { data: f2 }, { data: f3 }, { data: f4 }, { data: f5 },
+    { data: org, error: orgError },
+    { data: ideas, error: ideasError },
+    { data: tests, error: testsError },
+    { data: shortlists, error: shortlistsError },
+    { data: approvals, error: approvalsError },
+    { data: events, error: eventsError },
+    { data: reviewer, error: reviewerError },
+    { data: byProduct, error: byProductError },
+    { data: brand, error: brandError },
+    { data: claims, error: claimsError },
+    { data: f1, error: f1Error },
+    { data: f2, error: f2Error },
+    { data: f3, error: f3Error },
+    { data: f4, error: f4Error },
+    { data: f5, error: f5Error },
   ] = await Promise.all([
-    supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle(),
-    supabase.from("creative_hypotheses").select("id, product_id, title, guard_status, created_at, products(name)").eq("org_id", orgId).order("created_at", { ascending: false }).limit(200),
-    supabase.from("experiments").select("id, code, status, hypothesis_id, start_date, days, created_at, creative_hypotheses(title)").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
-    supabase.from("creator_shortlists").select("id, hypothesis_id, product_id").eq("org_id", orgId).order("created_at", { ascending: false }).limit(200),
-    supabase.from("creator_outreach_approvals").select("creator_id, product_id, brand_creators(handle), products(name)").eq("org_id", orgId).limit(1000),
-    supabase.from("creator_pipeline_events").select("creator_id, product_id, stage, created_at, brand_creators(handle), products(name)").eq("org_id", orgId).order("seq", { ascending: false }).limit(2000),
-    supabase.from("org_reviewers").select("active").eq("org_id", orgId).eq("user_id", auth.user?.id ?? "").maybeSingle(),
-    supabase.rpc("economics_by_product", { p_org: orgId, p_from: since90, p_to: today }),
-    supabase.from("brand_profiles").select("shop_fee_pct").eq("org_id", orgId).maybeSingle(),
-    supabase.from("product_claims").select("product_id, products(name)").eq("org_id", orgId).eq("status", "unverified").limit(1000),
-    supabase.from("hypothesis_runs").select("product_id, error, created_at").eq("org_id", orgId).in("status", ["failed", "blocked"]).gte("created_at", since7),
-    supabase.from("experiment_uploads").select("experiment_id, error, created_at").eq("org_id", orgId).eq("status", "failed").gte("created_at", since7),
-    supabase.from("commerce_uploads").select("kind, error, created_at").eq("org_id", orgId).eq("status", "failed").gte("created_at", since7),
-    supabase.from("creator_shortlists").select("id, error, created_at").eq("org_id", orgId).eq("status", "failed").gte("created_at", since7),
-    supabase.from("content_collections").select("name, error, created_at").eq("org_id", orgId).in("status", ["failed", "blocked"]).gte("created_at", since7),
+    supabase
+      .from("organizations")
+      .select("id, name")
+      .eq("id", orgId)
+      .maybeSingle(),
+    supabase
+      .from("creative_hypotheses")
+      .select("id, product_id, title, guard_status, created_at, products(name)")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase
+      .from("experiments")
+      .select(
+        "id, code, status, hypothesis_id, start_date, days, created_at, creative_hypotheses(title)",
+      )
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("creator_shortlists")
+      .select("id, hypothesis_id, product_id")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase
+      .from("creator_outreach_approvals")
+      .select("creator_id, product_id, brand_creators(handle), products(name)")
+      .eq("org_id", orgId)
+      .limit(1000),
+    supabase
+      .from("creator_pipeline_events")
+      .select(
+        "creator_id, product_id, stage, created_at, brand_creators(handle), products(name)",
+      )
+      .eq("org_id", orgId)
+      .order("seq", { ascending: false })
+      .limit(2000),
+    supabase
+      .from("org_reviewers")
+      .select("active")
+      .eq("org_id", orgId)
+      .eq("user_id", auth.user?.id ?? "")
+      .maybeSingle(),
+    supabase.rpc("economics_by_product", {
+      p_org: orgId,
+      p_from: since90,
+      p_to: today,
+    }),
+    supabase
+      .from("brand_profiles")
+      .select("shop_fee_pct, positioning, target_audience, tone_of_voice")
+      .eq("org_id", orgId)
+      .maybeSingle(),
+    supabase
+      .from("product_claims")
+      .select("product_id, products(name)")
+      .eq("org_id", orgId)
+      .eq("status", "unverified")
+      .limit(1000),
+    supabase
+      .from("hypothesis_runs")
+      .select("product_id, error, created_at")
+      .eq("org_id", orgId)
+      .in("status", ["failed", "blocked"])
+      .gte("created_at", since7),
+    supabase
+      .from("experiment_uploads")
+      .select("experiment_id, error, created_at")
+      .eq("org_id", orgId)
+      .eq("status", "failed")
+      .gte("created_at", since7),
+    supabase
+      .from("commerce_uploads")
+      .select("kind, error, created_at")
+      .eq("org_id", orgId)
+      .eq("status", "failed")
+      .gte("created_at", since7),
+    supabase
+      .from("creator_shortlists")
+      .select("id, error, created_at")
+      .eq("org_id", orgId)
+      .eq("status", "failed")
+      .gte("created_at", since7),
+    supabase
+      .from("content_collections")
+      .select("name, error, created_at")
+      .eq("org_id", orgId)
+      .in("status", ["failed", "blocked"])
+      .gte("created_at", since7),
   ]);
+  if (
+    [
+      orgError,
+      ideasError,
+      testsError,
+      shortlistsError,
+      approvalsError,
+      eventsError,
+      reviewerError,
+      byProductError,
+      brandError,
+      claimsError,
+      f1Error,
+      f2Error,
+      f3Error,
+      f4Error,
+      f5Error,
+    ].some(Boolean)
+  )
+    throw new Error("Could not load your priorities");
   if (!org) notFound();
+
+  const [
+    { count: productCount, error: productError },
+    { count: collectionCount, error: collectionError },
+  ] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", orgId),
+    supabase
+      .from("content_collections")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", orgId),
+  ]);
+  if (productError || collectionError)
+    throw new Error("Could not load workspace progress");
 
   const ideaIds = (ideas ?? []).map((i) => i.id as string);
   const testIds = (tests ?? []).map((t) => t.id as string);
-  const [{ data: decisions }, { data: readouts }, { data: outcomes }, { data: uploads }, { data: queue }] = await Promise.all([
-    ideaIds.length ? supabase.from("hypothesis_decisions").select("hypothesis_id, decision").in("hypothesis_id", ideaIds).order("seq", { ascending: false }) : Promise.resolve({ data: [] }),
-    testIds.length ? supabase.from("experiment_readouts").select("id, experiment_id, verdict").in("experiment_id", testIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
-    testIds.length ? supabase.from("experiment_outcomes").select("readout_id").in("experiment_id", testIds) : Promise.resolve({ data: [] }),
-    testIds.length ? supabase.from("experiment_uploads").select("experiment_id").in("experiment_id", testIds) : Promise.resolve({ data: [] }),
-    reviewer?.active ? supabase.rpc("review_queue", { p_org: orgId, p_done: false, p_limit: 200 }) : Promise.resolve({ data: null }),
+  const [
+    { data: decisions, error: decisionsError },
+    { data: readouts, error: readoutsError },
+    { data: outcomes, error: outcomesError },
+    { data: uploads, error: uploadsError },
+    { data: queue, error: queueError },
+  ] = await Promise.all([
+    ideaIds.length
+      ? supabase
+          .from("hypothesis_decisions")
+          .select("hypothesis_id, decision")
+          .in("hypothesis_id", ideaIds)
+          .order("seq", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    testIds.length
+      ? supabase
+          .from("experiment_readouts")
+          .select("id, experiment_id, verdict")
+          .in("experiment_id", testIds)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    testIds.length
+      ? supabase
+          .from("experiment_outcomes")
+          .select("readout_id")
+          .in("experiment_id", testIds)
+      : Promise.resolve({ data: [], error: null }),
+    testIds.length
+      ? supabase
+          .from("experiment_uploads")
+          .select("experiment_id")
+          .in("experiment_id", testIds)
+      : Promise.resolve({ data: [], error: null }),
+    reviewer?.active
+      ? supabase.rpc("review_queue", {
+          p_org: orgId,
+          p_done: false,
+          p_limit: 200,
+        })
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
+  if (
+    [
+      decisionsError,
+      readoutsError,
+      outcomesError,
+      uploadsError,
+      queueError,
+    ].some(Boolean)
+  )
+    throw new Error("Could not load your action queue");
+
   const latestDecision = new Map<string, "approve" | "reject">();
-  for (const d of (decisions ?? []) as { hypothesis_id: string; decision: "approve" | "reject" }[]) if (!latestDecision.has(d.hypothesis_id)) latestDecision.set(d.hypothesis_id, d.decision);
-  const testedIdeas = new Set((tests ?? []).map((t) => t.hypothesis_id as string));
-  const shortlistedIdeas = new Set((shortlists ?? []).map((s) => s.hypothesis_id as string));
+  for (const d of (decisions ?? []) as {
+    hypothesis_id: string;
+    decision: "approve" | "reject";
+  }[])
+    if (!latestDecision.has(d.hypothesis_id))
+      latestDecision.set(d.hypothesis_id, d.decision);
+  const testedIdeas = new Set(
+    (tests ?? []).map((t) => t.hypothesis_id as string),
+  );
+  const shortlistedIdeas = new Set(
+    (shortlists ?? []).map((s) => s.hypothesis_id as string),
+  );
   const latestReadout = new Map<string, { id: string; verdict: string }>();
-  for (const r of (readouts ?? []) as { id: string; experiment_id: string; verdict: string }[]) if (!latestReadout.has(r.experiment_id)) latestReadout.set(r.experiment_id, r);
-  const decided = new Set(((outcomes ?? []) as { readout_id: string }[]).map((o) => o.readout_id));
+  for (const r of (readouts ?? []) as {
+    id: string;
+    experiment_id: string;
+    verdict: string;
+  }[])
+    if (!latestReadout.has(r.experiment_id))
+      latestReadout.set(r.experiment_id, r);
+  const decided = new Set(
+    ((outcomes ?? []) as { readout_id: string }[]).map((o) => o.readout_id),
+  );
   const uploadCount = new Map<string, number>();
-  for (const u of (uploads ?? []) as { experiment_id: string }[]) uploadCount.set(u.experiment_id, (uploadCount.get(u.experiment_id) ?? 0) + 1);
+  for (const u of (uploads ?? []) as { experiment_id: string }[])
+    uploadCount.set(
+      u.experiment_id,
+      (uploadCount.get(u.experiment_id) ?? 0) + 1,
+    );
 
   type Rel = { handle?: string; name?: string } | null;
   const one = (x: unknown) => (Array.isArray(x) ? x[0] : x) as Rel;
   const shortlistFor = new Map<string, string>();
-  for (const s of (shortlists ?? []) as { id: string; product_id: string }[]) if (!shortlistFor.has(s.product_id)) shortlistFor.set(s.product_id, s.id);
+  for (const s of (shortlists ?? []) as { id: string; product_id: string }[])
+    if (!shortlistFor.has(s.product_id)) shortlistFor.set(s.product_id, s.id);
   const creatorMap = new Map<string, Facts["creators"][number]>();
-  for (const e of (events ?? []) as { creator_id: string; product_id: string; stage: string; created_at: string; brand_creators: unknown; products: unknown }[]) {
+  for (const e of (events ?? []) as {
+    creator_id: string;
+    product_id: string;
+    stage: string;
+    created_at: string;
+    brand_creators: unknown;
+    products: unknown;
+  }[]) {
     const k = `${e.creator_id}|${e.product_id}`;
     if (!creatorMap.has(k))
-      creatorMap.set(k, { creator_id: e.creator_id, product_id: e.product_id, handle: one(e.brand_creators)?.handle ?? "?", product: one(e.products)?.name ?? "", stage: e.stage, stage_at: e.created_at, hasApproval: false, shortlist_id: shortlistFor.get(e.product_id) ?? null });
+      creatorMap.set(k, {
+        creator_id: e.creator_id,
+        product_id: e.product_id,
+        handle: one(e.brand_creators)?.handle ?? "?",
+        product: one(e.products)?.name ?? "",
+        stage: e.stage,
+        stage_at: e.created_at,
+        hasApproval: false,
+        shortlist_id: shortlistFor.get(e.product_id) ?? null,
+      });
   }
-  for (const a of (approvals ?? []) as { creator_id: string; product_id: string; brand_creators: unknown; products: unknown }[]) {
+  for (const a of (approvals ?? []) as {
+    creator_id: string;
+    product_id: string;
+    brand_creators: unknown;
+    products: unknown;
+  }[]) {
     const k = `${a.creator_id}|${a.product_id}`;
-    const c = creatorMap.get(k) ?? { creator_id: a.creator_id, product_id: a.product_id, handle: one(a.brand_creators)?.handle ?? "?", product: one(a.products)?.name ?? "", stage: null, stage_at: null, hasApproval: false, shortlist_id: shortlistFor.get(a.product_id) ?? null };
+    const c = creatorMap.get(k) ?? {
+      creator_id: a.creator_id,
+      product_id: a.product_id,
+      handle: one(a.brand_creators)?.handle ?? "?",
+      product: one(a.products)?.name ?? "",
+      stage: null,
+      stage_at: null,
+      hasApproval: false,
+      shortlist_id: shortlistFor.get(a.product_id) ?? null,
+    };
     c.hasApproval = true;
     creatorMap.set(k, c);
   }
 
-  type BP = { product_id: string | null; product_name: string; units: number; unit_cost_cents: number | null };
+  type BP = {
+    product_id: string | null;
+    product_name: string;
+    units: number;
+    unit_cost_cents: number | null;
+  };
   const sales = (byProduct ?? []) as BP[];
-  const unverified = new Map<string, { product_id: string; product: string; count: number }>();
-  for (const c of (claims ?? []) as { product_id: string; products: unknown }[]) {
-    const u = unverified.get(c.product_id) ?? { product_id: c.product_id, product: one(c.products)?.name ?? "a product", count: 0 };
+  const unverified = new Map<
+    string,
+    { product_id: string; product: string; count: number }
+  >();
+  for (const c of (claims ?? []) as {
+    product_id: string;
+    products: unknown;
+  }[]) {
+    const u = unverified.get(c.product_id) ?? {
+      product_id: c.product_id,
+      product: one(c.products)?.name ?? "a product",
+      count: 0,
+    };
     u.count += 1;
     unverified.set(c.product_id, u);
   }
 
   const failures: Facts["failures"] = [
-    ...(f1 ?? []).map((x) => ({ what: "Writing creative ideas", error: x.error, href: `/app/${orgId}/products/${x.product_id}#ideas`, at: x.created_at })),
-    ...(f2 ?? []).map((x) => ({ what: "A test results upload", error: x.error, href: `/app/${orgId}/tests/${x.experiment_id}#result`, at: x.created_at })),
-    ...(f3 ?? []).map((x) => ({ what: x.kind === "shop_orders" ? "An orders upload" : "An ads spend upload", error: x.error, href: `/app/${orgId}/economics`, at: x.created_at })),
-    ...(f4 ?? []).map((x) => ({ what: "Finding creators", error: x.error, href: `/app/${orgId}/creators/${x.id}`, at: x.created_at })),
-    ...(f5 ?? []).map((x) => ({ what: `The collection “${x.name}”`, error: x.error, href: `/app/${orgId}/library`, at: x.created_at })),
+    ...(f1 ?? []).map((x) => ({
+      what: "Writing creative ideas",
+      error: x.error,
+      href: `/app/${orgId}/products/${x.product_id}#ideas`,
+      at: x.created_at,
+    })),
+    ...(f2 ?? []).map((x) => ({
+      what: "A test results upload",
+      error: x.error,
+      href: `/app/${orgId}/tests/${x.experiment_id}#result`,
+      at: x.created_at,
+    })),
+    ...(f3 ?? []).map((x) => ({
+      what:
+        x.kind === "shop_orders" ? "An orders upload" : "An ads spend upload",
+      error: x.error,
+      href: `/app/${orgId}/economics`,
+      at: x.created_at,
+    })),
+    ...(f4 ?? []).map((x) => ({
+      what: "Finding creators",
+      error: x.error,
+      href: `/app/${orgId}/creators/${x.id}`,
+      at: x.created_at,
+    })),
+    ...(f5 ?? []).map((x) => ({
+      what: `The collection “${x.name}”`,
+      error: x.error,
+      href: `/app/${orgId}/library`,
+      at: x.created_at,
+    })),
   ];
 
   const feed = buildFeed({
-    orgId, today,
+    orgId,
+    today,
     ideas: (ideas ?? []).map((i) => ({
-      id: i.id, product_id: i.product_id, product: one(i.products)?.name ?? "", title: i.title, guard: i.guard_status, created_at: i.created_at,
-      decision: latestDecision.get(i.id) ?? null, hasTest: testedIdeas.has(i.id), hasShortlist: shortlistedIdeas.has(i.id),
+      id: i.id,
+      product_id: i.product_id,
+      product: one(i.products)?.name ?? "",
+      title: i.title,
+      guard: i.guard_status,
+      created_at: i.created_at,
+      decision: latestDecision.get(i.id) ?? null,
+      hasTest: testedIdeas.has(i.id),
+      hasShortlist: shortlistedIdeas.has(i.id),
     })),
     tests: (tests ?? []).map((t) => {
       const r = latestReadout.get(t.id);
       return {
-        id: t.id, code: t.code, title: (one(t.creative_hypotheses) as { title?: string } | null)?.title ?? "", status: t.status, start_date: t.start_date, days: t.days,
-        uploads: uploadCount.get(t.id) ?? 0, latestVerdict: r?.verdict ?? null, latestReadoutId: r?.id ?? null, decidedReadoutIds: r && decided.has(r.id) ? [r.id] : [], created_at: t.created_at,
+        id: t.id,
+        code: t.code,
+        title:
+          (one(t.creative_hypotheses) as { title?: string } | null)?.title ??
+          "",
+        status: t.status,
+        start_date: t.start_date,
+        days: t.days,
+        uploads: uploadCount.get(t.id) ?? 0,
+        latestVerdict: r?.verdict ?? null,
+        latestReadoutId: r?.id ?? null,
+        decidedReadoutIds: r && decided.has(r.id) ? [r.id] : [],
+        created_at: t.created_at,
       };
     }),
     creators: [...creatorMap.values()],
     reviewQueue: reviewer?.active ? ((queue ?? []) as unknown[]).length : null,
-    missingCostProducts: sales.filter((s) => s.product_id && s.unit_cost_cents === null && s.units > 0).map((s) => ({ id: s.product_id as string, name: s.product_name, units: s.units })),
+    missingCostProducts: sales
+      .filter((s) => s.product_id && s.unit_cost_cents === null && s.units > 0)
+      .map((s) => ({
+        id: s.product_id as string,
+        name: s.product_name,
+        units: s.units,
+      })),
     unmatchedSalesNames: sales.filter((s) => !s.product_id).length,
-    feeMissingWithOrders: sales.length > 0 && (brand?.shop_fee_pct === null || brand?.shop_fee_pct === undefined),
+    feeMissingWithOrders:
+      sales.length > 0 &&
+      (brand?.shop_fee_pct === null || brand?.shop_fee_pct === undefined),
     unverifiedClaims: [...unverified.values()],
     failures,
   });
 
-  const groups = (Object.keys(GROUPS) as FeedItem["group"][]).map((g) => ({ g, items: feed.filter((i) => i.group === g) })).filter((x) => x.items.length);
+  const steps = [
+    {
+      key: "brand",
+      title: "Define your brand",
+      detail: "Set the voice, audience and boundaries behind every idea.",
+      done: Boolean(
+        brand?.positioning && brand?.target_audience && brand?.tone_of_voice,
+      ),
+    },
+    {
+      key: "products",
+      title: "Add your product knowledge",
+      detail:
+        "Import your catalog, then verify the claims you can stand behind.",
+      done: (productCount ?? 0) > 0,
+    },
+    {
+      key: "library",
+      title: "Find your first creative signals",
+      detail: "Collect relevant content to inform your next direction.",
+      done: (collectionCount ?? 0) > 0,
+    },
+  ];
+  const completedSteps = steps.filter((step) => step.done).length;
+  const groups = (Object.keys(GROUPS) as FeedItem["group"][])
+    .map((g) => ({ g, items: feed.filter((i) => i.group === g) }))
+    .filter((x) => x.items.length);
 
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="today" />
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight">Today</h1>
-      <p className="mt-2 max-w-2xl text-sm opacity-70">
-        Everything waiting for you across ideas, tests, creators and money, most urgent first. Nothing goes live until you say yes.
-      </p>
-      {feed.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-current/15 p-5 text-sm">
-          <p className="font-medium">You&apos;re all caught up.</p>
-          <p className="mt-1 opacity-70">
-            Next good moves: add products, collect videos in the <Link href={`/app/${orgId}/library`} className="underline">Content library</Link>,
-            then ask for creative ideas on a product page.
+      <div className="today-heading">
+        <div>
+          <h1>Your next move, in focus.</h1>
+          <p>
+            Your priorities across creative, creators and commerce. Start with
+            what matters most, then follow the evidence.
           </p>
         </div>
-      ) : (
-        groups.map(({ g, items }) => (
-          <section key={g} className="mt-8">
-            <h2 className="text-sm font-medium uppercase tracking-[0.15em] opacity-60">{GROUPS[g]} ({items.length})</h2>
-            <ul className="mt-2 divide-y divide-current/10 rounded-xl border border-current/15 text-sm">
-              {items.map((i) => (
-                <li key={i.key} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="font-medium">{i.priority === 1 ? "● " : ""}{i.title}</span>
-                    {i.detail && <span className="block text-xs opacity-60">{i.detail}</span>}
-                  </span>
-                  <Link href={i.href} className="shrink-0 rounded-lg border border-current/30 px-3 py-1.5 font-medium hover:bg-current/5">{i.cta}</Link>
-                </li>
-              ))}
-            </ul>
+        <span className="live-label">Your brand workspace</span>
+      </div>
+      <div className="metric-grid" aria-label="Workspace overview">
+        {[
+          {
+            label: "Awaiting a decision",
+            value: feed.filter((i) => i.group === "decide").length,
+            hint: "Your approval moves things forward",
+            icon: "review",
+          },
+          {
+            label: "Active experiments",
+            value: (tests ?? []).filter((t) => t.status === "running").length,
+            hint: "Latest 100 tests · running now",
+            icon: "tests",
+          },
+          {
+            label: "Creative ideas",
+            value: ideas?.length ?? 0,
+            hint: "Latest ideas · up to 200",
+            icon: "library",
+          },
+          {
+            label: "Products",
+            value: productCount ?? 0,
+            hint: "Your foundation for better creative",
+            icon: "products",
+          },
+        ].map((metric) => (
+          <div className="metric" key={metric.label}>
+            <span className="metric-top">
+              <Icon name={metric.icon} />
+              {metric.label}
+            </span>
+            <strong>{metric.value}</strong>
+            <small>{metric.hint}</small>
+          </div>
+        ))}
+      </div>
+      <div className="today-columns">
+        <div>
+          {completedSteps < steps.length && (
+            <section className="setup-panel mb-7">
+              <div className="section-heading">
+                <span className="eyebrow">Build your foundation</span>
+                <span className="count-pill">
+                  {completedSteps} of {steps.length} ready
+                </span>
+              </div>
+              <h2>Make this workspace your own.</h2>
+              <p>
+                A little context now makes every recommendation more relevant.
+              </p>
+              <ol className="setup-steps">
+                {steps.map((step, i) => (
+                  <li key={step.key}>
+                    <Link href={`/app/${orgId}/${step.key}`}>
+                      <span
+                        className={`step-number ${step.done ? "step-done" : ""}`}
+                      >
+                        {step.done ? "✓" : `0${i + 1}`}
+                      </span>
+                      <span>
+                        <strong>
+                          {step.title}
+                          {step.done ? " · Ready" : ""}
+                        </strong>
+                        <small>{step.detail}</small>
+                      </span>
+                      <Icon name="arrow" />
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          <div className="section-heading">
+            <h2>Your action queue</h2>
+            <span className="count-pill">{feed.length} items</span>
+          </div>
+          {feed.length === 0 ? (
+            <div className="queue-empty">
+              <Icon name="check" />
+              <h3>Room for your next good idea.</h3>
+              <p>
+                No decisions or follow-ups are waiting right now. As you build
+                your product knowledge and plan experiments, your next actions
+                appear here.
+              </p>
+              <Link
+                href={`/app/${orgId}/products`}
+                className="secondary-button mt-5"
+              >
+                Explore your products <Icon name="arrow" />
+              </Link>
+            </div>
+          ) : (
+            groups.map(({ g, items }) => (
+              <section key={g} className="mt-8">
+                <h2 className="text-sm font-medium uppercase tracking-[0.15em] opacity-60">
+                  {GROUPS[g]} ({items.length})
+                </h2>
+                <ul className="mt-2 divide-y divide-current/10 rounded-xl border border-current/15 text-sm">
+                  {items.map((i) => (
+                    <li
+                      key={i.key}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium">
+                          {i.priority === 1 ? "● " : ""}
+                          {i.title}
+                        </span>
+                        {i.detail && (
+                          <span className="block text-xs opacity-60">
+                            {i.detail}
+                          </span>
+                        )}
+                      </span>
+                      <Link
+                        href={i.href}
+                        className="shrink-0 rounded-lg border border-current/30 px-3 py-1.5 font-medium hover:bg-current/5"
+                      >
+                        {i.cta}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
+        </div>
+        <aside className="today-aside" aria-label="Workspace guidance">
+          <section className="insight-card">
+            <p className="eyebrow">The Meravo approach</p>
+            <h2>
+              Signal is a starting point.
+              <br />
+              Evidence is the goal.
+            </h2>
+            <p>
+              Strong creative starts with your product truth. Connect what you
+              know to what you observe, then give each idea a fair test.
+            </p>
+            <Link href={`/app/${orgId}/library`}>
+              Explore creative signals <Icon name="arrow" />
+            </Link>
           </section>
-        ))
-      )}
+          <section className="guide-card">
+            <h2>Considered, by design.</h2>
+            <p>
+              <Icon name="review" />
+              Approvals stay with your team.
+            </p>
+            <p>
+              <Icon name="brand" />
+              Brand context informs each suggestion.
+            </p>
+            <p>
+              <Icon name="economics" />
+              Costs stay visible alongside outcomes.
+            </p>
+          </section>
+        </aside>
+      </div>
     </>
   );
 }
 
 export default function TodayPage(props: PageProps<"/app/[orgId]/today">) {
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-16">
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
       <Suspense fallback={<p className="opacity-70">Loading today…</p>}>
         <Today params={props.params} />
       </Suspense>

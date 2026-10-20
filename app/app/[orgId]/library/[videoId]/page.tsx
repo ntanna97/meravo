@@ -192,7 +192,7 @@ async function VideoDetail({
 
 export default function VideoPage(props: PageProps<"/app/[orgId]/library/[videoId]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
       <Suspense fallback={<p className="opacity-70">Loading…</p>}>
         <VideoDetail params={props.params} searchParams={props.searchParams} />
       </Suspense>
