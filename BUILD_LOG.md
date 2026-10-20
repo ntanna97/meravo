@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Is each creator worth it? Meravo does the maths
+**What we did:** Each creator's "Performance" tab now adds up everything they cost (samples, shipping, fees, paid boosts and commission) and compares it with the sales from their videos, after product cost and TikTok Shop fees. It then suggests the next move: keep working together, renegotiate, try a new idea, stop, or wait. A new "Creator results" page ranks every creator and shows the big numbers, like how many active creators are profitable and the cost per creator who posts. Brands can now record what they paid each creator.
+**Why:** So brands spend their creator budget on the people who actually sell, not on follower counts.
+**It's like…:** A restaurant checking which suppliers' ingredients made the most popular dishes, after paying for them.
+**How Neil can check it worked:** Click "Creator results" on the Creators page, or open a creator's "Performance" tab.
+**Anything scary or important?** Commission is an estimate (from the campaign %) until the brand records what it paid, and the page says so. Meravo never claims a creator caused extra sales without a proper test. Payments can't be edited, only corrected with a new line.
+**Next step:** Release 1 of the affiliate plan is complete; next is choosing between the TikTok/Shopify connections (once approved) and earlier items like "Already talking about you".
+
 ### 2026-10-20 — Meravo suggests the right follow-up at the right time
 **What we did:** Meravo now watches for real events: no reply after 5 days, a sample approved, delayed or delivered, a long quiet spell after delivery, a new post, or strong sales. For each one it suggests one short, friendly message. The brand clicks "Write this follow-up", edits, approves, sends it, and presses "I sent it". There's a new "Follow-ups" page, and suggestions also appear on each creator's Conversation tab.
 **Why:** Timely, relevant check-ins turn a one-off sample into a lasting partnership, without nagging.
