@@ -28,8 +28,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
-- **Resend** — the service that sends and receives the brand's creator emails. Like the restaurant's delivery driver.
-- **DNS records** — little settings at your domain provider that prove an email really comes from you. Like a signed delivery note.
+- **Resend:** the service that sends and receives the brand's creator emails. Like the restaurant's delivery driver.
+- **DNS records:** little settings at your domain provider that prove an email really comes from you. Like a signed delivery note.
 - **Vault:** the locked safe where each brand’s TikTok access keys are encrypted.
 - **Callback:** the return door TikTok uses after a brand approves access.
 
