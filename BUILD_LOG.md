@@ -63,6 +63,9 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Hypothesis (creative idea to test):** a guess we can prove right or wrong, like "videos that show the cream's texture will get more likes than talking-head reviews."
 - **Control:** the "normal" version we compare a new idea against, so we know if the new idea really won.
 - **Safety check (guard):** rules written in code that block risky ideas. The AI can't talk its way past them.
+- **A/B test:** showing two versions (A and B) to similar people at the same time, to see which one really does better.
+- **Locked plan / fingerprint:** once approved, the test's rules can't change. The fingerprint is a code that would change if anyone tried, so we'd notice.
+- **Inconclusive:** the test couldn't tell which version is better. That's an honest answer, not a failure.
 - **Transcript / spoken script:** the words said out loud in a video, written down.
 - **Migration:** a saved instruction for changing the pantry shelves, such as adding a new shelf. We never move shelves by hand.
 - **Environment variable / `.env.local`:** a secret note with keys and passwords. It stays on your computer and in the tools' settings, **never** on GitHub.
@@ -76,6 +79,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-19 — Meravo can now plan a fair, locked A/B test
+**What we did:** Every approved idea now has a "Plan a test" button. Meravo plans a test with two versions: A is the brand's usual video, and B is the new idea. It works out whether the budget is big enough to tell them apart, and it writes down, before anything starts, how the winner will be picked. When the brand approves, the plan is locked forever and gets a fingerprint. Meravo also gives step-by-step setup instructions for TikTok Ads Manager. The lock test also found a small leak in how the database said "no" to other brands, and we fixed it.
+**Why:** A test that's too small, or whose rules change after the results come in, can trick you. Locking the plan first keeps everyone honest.
+**It's like…:** Writing down the rules of a race and sealing them in an envelope before the runners start, so nobody can move the finish line later.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click the new "Tests" tab. (A full plan appears once an idea is approved.)
+**Anything scary or important?** Meravo never spends money itself. People set up the ads by hand using the steps. Approving a plan records who approved it and the most it can spend. The budget and benchmark numbers are rough guides, so a brand's own numbers make plans more accurate. The lock test passed after the fix.
+**Next step:** Upload the TikTok Ads results file and show a clear "who won" page.
 
 ### 2026-10-19 — The AI now suggests video ideas to test for each product
 **What we did:** Each product page has a "Get creative ideas" button. The AI reads the product's checked facts, the brand's memory and what works in the video library. Then it writes 2 to 4 test ideas, best first. Each idea says what to try, what to compare it with, and the one number that tells us who won. A safety checker then stops any idea that uses a rejected claim, a made-up number, doctor-style words or a banned word. The brand approves, edits or rejects each idea.
