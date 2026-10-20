@@ -12,6 +12,7 @@ const labels = {
   economics: "Business performance",
   launch: "Launch kit",
   briefs: "Weekly briefs",
+  teardown: "Creative teardown",
 };
 
 export function BrandTabs({

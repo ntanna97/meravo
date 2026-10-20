@@ -14,6 +14,7 @@ import {
   type PatternIn,
   type TestResultIn,
 } from "../../lib/content/hypotheses";
+import { findingsBlock, headlineFindings, type Finding } from "../../lib/teardown/compare";
 import { buildSalesBlock, guardBrief, WEEKLY_BRIEF_SYSTEM, WeeklyBriefBatchSchema, type SalesPattern, type TopSeller } from "../../lib/briefs/briefs";
 
 const SALES_DIMENSIONS = ["hook_type", "format", "demo_style", "cta", "creator_type", "tone"] as const;
@@ -88,6 +89,7 @@ export const generateHypotheses = task({
         order by r.created_at desc
         limit 10`;
       // Weekly briefs: what actually SOLD (sales per 1,000 views) for this product, or brand-wide if it has too little.
+      let teardown: Finding[] = [];
       let sales: { overall: number | null; totalViews: number; totalGmv: number; patterns: SalesPattern[]; topSellers: TopSeller[] } | null = null;
       if (run.kind === "weekly_brief") {
         const [own] = await tx`select count(*)::int as n from public.shop_videos_latest(${orgId}::uuid, ${run.product_id}::uuid) where views > 0`;
@@ -102,12 +104,16 @@ export const generateHypotheses = task({
             sp.push({ dimension: dim, value: r.value, videos: r.videos, views: Number(r.views), gmv: Number(r.gmv), gmv_per_1k: r.gmv_per_1k === null ? null : Number(r.gmv_per_1k), lift: r.lift === null ? null : Number(r.lift) });
         }
         const top = await tx`select * from public.top_sellers(${orgId}::uuid, ${scope}::uuid, 10)`;
+        const [td] = await tx`
+          select findings from public.teardown_runs where status = 'completed' and jsonb_array_length(findings) > 0
+          order by completed_at desc limit 1`;
+        teardown = (td?.findings ?? []) as Finding[];
         sales = {
           overall: tot.views > 0 ? (tot.gmv / tot.views) * 1000 : null, totalViews: tot.views, totalGmv: tot.gmv, patterns: sp,
           topSellers: top.map((t) => ({ ref: t.video_ref, creator: t.creator, caption: t.caption, views: Number(t.views), gmv: Number(t.gmv_usd), gmv_per_1k: t.gmv_per_1k === null ? null : Number(t.gmv_per_1k), hook_type: t.hook_type, format: t.format, demo_style: t.demo_style })),
         };
       }
-      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales };
+      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales, teardown };
     });
     if (!input) return { skipped: "already handled" };
 
@@ -146,7 +152,7 @@ export const generateHypotheses = task({
             feature: "weekly_briefs",
             model: "claude-sonnet-5-5",
             system: WEEKLY_BRIEF_SYSTEM,
-            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}`,
+            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}${input.teardown.length ? `\n\n${findingsBlock(headlineFindings(input.teardown))}` : ""}`,
             schema: WeeklyBriefBatchSchema,
             toolName: "write_weekly_briefs",
             toolDescription: "Write 3 ready-to-film weekly briefs, best first, grounded in what sold.",

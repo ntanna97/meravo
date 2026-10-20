@@ -101,6 +101,12 @@ export function Icon({
         <circle cx="14.5" cy="9.5" r="1.5" />
       </>
     ),
+    teardown: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M3 9h18M8 4v5M13 4v5M18 4v5M10 13l4 2.5-4 2.5z" />
+      </>
+    ),
     briefs: (
       <>
         <path d="M6 3h9l3 3v15H6z" />
