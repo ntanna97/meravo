@@ -91,8 +91,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 **Why:** People should see what matters and know their next step. A new brand should get guidance instead of a blank room.
 **It's like…:** Giving the restaurant a calm new dining room, signs to every table, and a menu that is easy to read.
 **How Neil can check it worked:** Open the pull request's preview link. Sign in, open a brand, and visit Today, Products, Brand memory, Content library, Expert review, Experiments, Creators, and Economics. Try the phone menu with a narrow window.
-**Anything scary or important?** No pantry recipes or customer records changed. All 12 small code checks and all 14 live lock checks passed; lock checks clean up after themselves. The website build passed. Protected Vercel preview access needs the Vercel connection to allow the neil-fete team before final preview verification. The existing tool packages have security advisories, including one critical issue in tar; these packages were not changed by the new look.
-**Next step:** Verify the protected preview with the right Vercel access, then release the reviewed change.
+**Anything scary or important?** No pantry recipes or customer records changed. All 12 small code checks and all 14 live lock checks passed; lock checks clean up after themselves. The website build passed. The protected Vercel preview was checked in the browser and through a signed-in connection. The preview has no kitchen key, as before; the live site has one and its connection checks passed. The existing tool packages have security advisories, including one critical issue in tar; these packages were not changed by the new look.
+**Next step:** Release the checked change, then walk through a real brand on the live site.
 
 
 ### 2026-10-19 — One "Today" page shows everything waiting for a yes or no
