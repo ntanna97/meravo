@@ -1,132 +1,166 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Wordmark, Icon } from "@/components/identity";
+import campaign from "@/public/images/meravo-campaign-still-life.png";
+
+const chapters = [
+  {
+    number: "01",
+    title: "Know your point of difference.",
+    label: "The brand foundation",
+    text: "Your products, your voice, your verified claims. A private brand memory that gives every creative decision its context.",
+    tag: "Product truth / Brand memory",
+  },
+  {
+    number: "02",
+    title: "Find the signal in the culture.",
+    label: "The creative intelligence",
+    text: "Explore creative patterns and the people shaping them. Turn observations into considered hypotheses, with expert judgment in the loop.",
+    tag: "Content intelligence / Creator fit",
+  },
+  {
+    number: "03",
+    title: "Make your next move mean more.",
+    label: "The commercial clarity",
+    text: "Give an idea a fair test. Bring results, orders and costs into focus, then carry what you learn into your next direction.",
+    tag: "Experiments / Economics",
+  },
+];
 
 export default function Home() {
   return (
-    <>
-      <a className="skip-link" href="#main-content">Skip to content</a>
+    <div className="editorial-site">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <div className="edition-strip">
+        <span>FOR THE BRANDS PEOPLE FEEL SOMETHING ABOUT.</span>
+        <span>BEAUTY, WITH A POINT OF VIEW.</span>
+      </div>
       <header className="public-header">
         <Wordmark />
         <nav aria-label="Main navigation">
           <a className="process-link" href="#approach">
-            The approach
+            Our point of view
           </a>
-          <Link href="/login" className="secondary-button">
-            Enter workspace <Icon name="arrow" />
+          <Link href="/login" className="header-entry">
+            Your workspace <Icon name="arrow" />
           </Link>
         </nav>
       </header>
       <main id="main-content">
-        <section className="landing-hero">
-          <div>
+        <section className="atelier-hero" aria-labelledby="hero-heading">
+          <div className="hero-copy">
             <p className="eyebrow">
-              For beauty brands building what comes next
+              A considered growth practice for beauty brands
             </p>
-            <h1>
-              Good instincts.
+            <h1 id="hero-heading">
+              For brands
               <br />
-              <em>Better evidence.</em>
+              with a <em>point</em>
               <br />
-              Real growth.
+              of view<span className="headline-stop">.</span>
             </h1>
-            <p>
-              Turn product knowledge, creative signals and creator partnerships
-              into a repeatable growth practice on TikTok Shop.
+            <p className="hero-description">
+              You bring the instinct. We bring the intelligence to turn your
+              product truth, creative direction and creator partnerships into
+              your next good move.
             </p>
-            <div className="hero-actions">
-              <Link href="/login" className="primary-button">
-                Open your workspace <Icon name="arrow" />
-              </Link>
-              <a href="#approach" className="secondary-button">
-                Explore the approach
-              </a>
-            </div>
-            <div className="hero-footnote">
-              Built around your brand. Every decision stays yours.
+            <Link href="/login" className="primary-button">
+              Enter your brand world <Icon name="arrow" />
+            </Link>
+            <div className="hero-signature">
+              <span className="signature-rule" />
+              Good taste. Clear thinking. Growth with intention.
             </div>
           </div>
-          <div
-            className="growth-map"
-            aria-label="Meravo workflow: product knowledge, creative experiments, measured outcomes"
-          >
-            <div className="map-heading">
-              <h2>THE GROWTH PRACTICE</h2>
-              <span>01 — 03</span>
+          <figure className="campaign-figure">
+            <div className="campaign-image">
+              <Image
+                src={campaign}
+                alt="Sculptural blush and oxblood beauty objects, a calla lily and burgundy satin in warm studio light"
+                fill
+                sizes="(max-width: 760px) 100vw, 52vw"
+                preload
+                placeholder="blur"
+              />
             </div>
-            <div className="map-card">
-              <span className="eyebrow">01 / Foundation</span>
-              <h3>Know what makes you different.</h3>
-              <p>
-                Your products, verified claims and brand voice. One shared
-                source of context.
-              </p>
+            <div className="campaign-seal" aria-hidden="true">
+              <span>INSTINCT</span>
+              <span className="seal-flower">✳</span>
+              <span>& INTELLIGENCE</span>
             </div>
-            <div className="map-line" aria-hidden="true">
-              ↓
-            </div>
-            <div className="map-card">
-              <span className="eyebrow">02 / Exploration</span>
-              <h3>Find a signal. Test an idea.</h3>
-              <p>
-                Creative patterns → approved hypotheses → controlled
-                experiments.
-              </p>
-            </div>
-            <div className="map-line" aria-hidden="true">
-              ↓
-            </div>
-            <div className="map-card map-card-dark">
-              <span className="eyebrow">03 / Evidence</span>
-              <h3>Learn what earns its place.</h3>
-              <p>
-                Measure outcomes. Understand costs. Put the learning into your
-                next move.
-              </p>
-            </div>
+            <figcaption>
+              <span>THE MERAVO PERSPECTIVE</span>
+              <span>01 / THE ART OF WHAT&apos;S NEXT</span>
+            </figcaption>
+          </figure>
+        </section>
+        <div className="perspective-ribbon" aria-label="Our connected approach">
+          <span>Product truth</span>
+          <span aria-hidden="true">✳</span>
+          <span>Creative instinct</span>
+          <span aria-hidden="true">✳</span>
+          <span>Cultural signals</span>
+          <span aria-hidden="true">✳</span>
+          <span>Commercial clarity</span>
+        </div>
+        <section id="approach" className="brand-perspective">
+          <div className="perspective-intro">
+            <p className="eyebrow">THE PERSPECTIVE / 01—03</p>
+            <h2>
+              Your brand has a world.
+              <br />
+              <em>Let&apos;s help it grow.</em>
+            </h2>
+            <p>
+              Beautiful brands deserve more than disconnected tools. Meravo
+              brings the creative and the commercial into one thoughtful working
+              rhythm.
+            </p>
+          </div>
+          <div className="chapter-index">
+            {chapters.map((chapter) => (
+              <article className="chapter" key={chapter.number}>
+                <span className="chapter-number">{chapter.number}</span>
+                <div>
+                  <p className="eyebrow">{chapter.label}</p>
+                  <h3>{chapter.title}</h3>
+                  <p className="chapter-description">{chapter.text}</p>
+                  <span className="chapter-tag">{chapter.tag}</span>
+                </div>
+                <Icon name="arrow" />
+              </article>
+            ))}
           </div>
         </section>
-        <section id="approach" className="landing-process">
-          <div>
-            <p className="eyebrow">A connected system, from signal to sale</p>
-            <h2>
-              Less guesswork.
-              <br />A more considered way to grow.
-            </h2>
-            <div className="process-grid">
-              <article>
-                <span className="eyebrow">01 / Intelligence</span>
-                <h3>Start with what you know.</h3>
-                <p>
-                  Build a private memory of your brand and products. Bring
-                  creative patterns into focus, with expert review and verified
-                  claims behind every idea.
-                </p>
-              </article>
-              <article>
-                <span className="eyebrow">02 / Activation</span>
-                <h3>Give every idea a fair test.</h3>
-                <p>
-                  Approve creative directions, plan experiments and find
-                  creators who fit. Keep budgets, messages and next steps under
-                  human control.
-                </p>
-              </article>
-              <article>
-                <span className="eyebrow">03 / Measurement</span>
-                <h3>Follow the evidence.</h3>
-                <p>
-                  Bring in test results, orders and ad spend. Understand what
-                  happened, what it cost and what deserves another round.
-                </p>
-              </article>
-            </div>
+        <section className="atelier-invitation">
+          <div className="invitation-flower" aria-hidden="true">
+            ✳
           </div>
+          <p className="eyebrow">INSTINCT, MEET INTELLIGENCE.</p>
+          <h2>
+            A little more clarity.
+            <br />
+            <em>A world of possibility.</em>
+          </h2>
+          <p>
+            A private workspace for your brand&apos;s next chapter.
+            <br />
+            Every decision stays yours.
+          </p>
+          <Link href="/login" className="invitation-link">
+            Make yourself at home <Icon name="arrow" />
+          </Link>
         </section>
       </main>
-      <footer className="public-footer">
-        <span>Meravo — Growth, with evidence.</span>
-        <span>Built for beauty. Designed for considered decisions.</span>
+      <footer className="atelier-footer">
+        <Wordmark />
+        <span>A GROWTH PRACTICE. A POINT OF VIEW.</span>
+        <Link href="/login">
+          Your next chapter <Icon name="arrow" />
+        </Link>
       </footer>
-    </>
+    </div>
   );
 }

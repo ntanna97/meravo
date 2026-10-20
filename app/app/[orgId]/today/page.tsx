@@ -443,15 +443,23 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="today" />
+      <div className="workspace-edition">
+        <span>THE DAILY EDIT</span>
+        <span>CURATED AROUND {org.name.toUpperCase()}</span>
+      </div>
       <div className="today-heading">
         <div>
-          <h1>Your next move, in focus.</h1>
+          <h1>
+            Your next <em>good move.</em>
+          </h1>
           <p>
             Your priorities across creative, creators and commerce. Start with
             what matters most, then follow the evidence.
           </p>
         </div>
-        <span className="live-label">Your brand workspace</span>
+        <span className="brand-monogram" aria-hidden="true">
+          {org.name.slice(0, 1).toUpperCase()}
+        </span>
       </div>
       <div className="metric-grid" aria-label="Workspace overview">
         {[
@@ -500,7 +508,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
                   {completedSteps} of {steps.length} ready
                 </span>
               </div>
-              <h2>Make this workspace your own.</h2>
+              <h2>A world that feels like you.</h2>
               <p>
                 A little context now makes every recommendation more relevant.
               </p>
@@ -585,7 +593,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
         </div>
         <aside className="today-aside" aria-label="Workspace guidance">
           <section className="insight-card">
-            <p className="eyebrow">The Meravo approach</p>
+            <p className="eyebrow">THE MERAVO POINT OF VIEW</p>
             <h2>
               Signal is a starting point.
               <br />

@@ -39,7 +39,9 @@ export function WorkspaceShell({
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 701px)");
-    const closeOnDesktop = () => { if (desktop.matches) drawer.current?.close(); };
+    const closeOnDesktop = () => {
+      if (desktop.matches) drawer.current?.close();
+    };
     desktop.addEventListener("change", closeOnDesktop);
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
@@ -70,7 +72,7 @@ export function WorkspaceShell({
         </span>
         <span>
           <strong>{orgName}</strong>
-          <small>Brand workspace</small>
+          <small>Your private brand world</small>
         </span>
         <span aria-hidden="true">⌄</span>
       </Link>

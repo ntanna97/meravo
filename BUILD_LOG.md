@@ -86,6 +86,15 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-19 — A beauty-magazine look made just for Meravo
+**What we did:** Made a new look with deep berry, soft pink, butter yellow, and warm ivory. Added special lettering, a flower-shaped mark, original beauty artwork, and a Daily Edit that uses each brand's own name and first letter. Gave the welcome page, menus, forms, tables, and phone layouts the same look.
+**Why:** A beautiful brand should feel at home when it opens Meravo. The website should show care and personality before someone even signs in.
+**It's like…:** Dressing the restaurant like a favorite design magazine while keeping the menus easy to read.
+**How Neil can check it worked:** Open the preview or live Meravo link, then sign in and open Today. Check it on a phone too.
+**Anything scary or important?** No recipes, pantry locks, customer records, or kitchen jobs changed. The artwork is made for Meravo, not a real client's product. The new lettering is saved with the app and its licenses are included. Build, small code checks, and browser checks are run before release.
+**Next step:** Review the new look with a real brand and gather customer feedback.
+
+
 ### 2026-10-19 — A new front door and a clearer home for every brand
 **What we did:** Gave Meravo a new look with warm paper colors, deep green, and clear menus. Added a helpful first-day checklist, real activity counts, clearer forms, a phone menu, and a way to try again when a page cannot load. Kept the pantry locks, recipes, and kitchen jobs in place.
 **Why:** People should see what matters and know their next step. A new brand should get guidance instead of a blank room.
