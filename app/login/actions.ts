@@ -46,7 +46,7 @@ export async function signUpWithPassword(_prev: LoginState, f: FormData): Promis
     return { status: "error", message: "We couldn't create the account. Please try again." };
   }
   if (data.session) redirect("/app"); // email confirmation is off
-  return { status: "sent", message: `Check ${email} to confirm your account, then sign in with your password.` };
+  return { status: "sent", message: `Check ${email} to confirm your account. Meravo is invite-only for now, so your account is approved before you can open a brand. You can explore the demo meanwhile.` };
 }
 
 /** Sends a "set a new password" link (also how an existing magic-link user gets a password). */

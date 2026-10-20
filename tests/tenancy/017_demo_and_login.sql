@@ -20,6 +20,7 @@ begin
       (user_a, 'tenancy-test-a@example.com', 'authenticated', 'authenticated', false),
       (user_o, 'tenancy-test-o@example.com', 'authenticated', 'authenticated', false),
       (user_v, null, 'authenticated', 'authenticated', true);
+    update public.account_approvals set status = 'approved' where email like '%@example.com'; -- test users count as approved (rolled back)
     insert into public.organizations (id, name, created_by, is_demo) values (demo, 'Test Demo Brand', user_o, true);
     insert into public.memberships (org_id, user_id, role) values (demo, user_o, 'owner');
     insert into public.products (id, org_id, name) values (gen_random_uuid(), demo, 'Demo Serum') returning id into prod_demo;
