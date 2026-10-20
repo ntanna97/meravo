@@ -96,6 +96,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — The demo brand now shows teardowns with pictures
+**What we did:** The demo brand now has 10 sample video breakdowns: 6 best sellers and 4 weaker videos, each with 4–6 still pictures, a second-by-second timeline and the six themes filled in. The pictures are drawings, labelled "Sample illustration", so no real person's video is used.
+**Why:** So people can see how the teardown works in a meeting, before any brand connects its own videos.
+**It's like…:** A show home with the furniture already in it, so you can picture living there.
+**How Neil can check it worked:** After pasting the new demo file into Supabase and pressing "Reset demo", open the demo brand and click "Creative teardown".
+**Anything scary or important?** Nothing scary. The drawings are public files because they're made up. Real brands' pictures stay in their locked folder.
+**Next step:** Add the storage key in Trigger.dev, then run a real teardown on one brand together.
+
 ### 2026-10-20 — Meravo watches your best videos second by second
 **What we did:** We added a "Creative teardown" page. Meravo takes a brand's 15 best-selling TikTok Shop videos and 5 weaker ones, watches and listens to each, and writes down what happens every second. It checks six things: the hook, the structure, the editing pace, the sound, how "made for TikTok" it feels, and the filming style. Each has 6–9 small, measurable points, like "the product appears at 1.4 seconds". Then it compares the winners with the weaker videos, and those differences go straight into the weekly briefs.
 **Why:** "Use a problem hook" is too vague to film. "Show the bottle by 1.5 seconds and put text on screen in the first 2 seconds" is something a creator can actually do.

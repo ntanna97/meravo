@@ -14,8 +14,10 @@ import { toGeminiSchema } from "./gemini-schema";
  */
 let gemini: GoogleGenAI | null = null;
 function getGemini() {
-  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set in the kitchen");
-  gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  // GEMINI_API_KEY is the documented name; GEMINI_KEY is accepted too (that's what Neil set first).
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not set in the kitchen");
+  gemini ??= new GoogleGenAI({ apiKey });
   return gemini;
 }
 

@@ -69,8 +69,10 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
     ? await supabase.from("teardown_frames").select("teardown_id, storage_path").in("teardown_id", ids).eq("n", 0)
     : { data: [] };
   const paths = (firstFrames ?? []).map((f) => f.storage_path as string);
-  const { data: signed } = paths.length ? await supabase.storage.from("teardown-frames").createSignedUrls(paths, 3600) : { data: [] };
+  // The demo brand's frames are sample illustrations shipped with the site; real brands get signed links.
+  const { data: signed } = paths.length && !org.is_demo ? await supabase.storage.from("teardown-frames").createSignedUrls(paths, 3600) : { data: [] };
   const urlOf = new Map<string, string>();
+  if (org.is_demo) for (const f of firstFrames ?? []) urlOf.set(f.teardown_id as string, `/demo/teardown/${f.teardown_id}/0.jpg`);
   for (const f of firstFrames ?? []) {
     const s = (signed ?? []).find((x) => x.path === f.storage_path);
     if (s?.signedUrl) urlOf.set(f.teardown_id as string, s.signedUrl);

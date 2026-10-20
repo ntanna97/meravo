@@ -24,15 +24,19 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
   if (!UUID.test(teardownId)) notFound();
   const supabase = await createClient();
   const [{ data: org }, { data: t }, { data: frames }] = await Promise.all([
-    supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle(),
+    supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle(),
     supabase.from("creative_teardowns").select("id, tiktok_id, creator, caption, views, gmv_usd, cohort, status, error, duration_s, transcript, beats, themes, summary, copy_this, created_at").eq("id", teardownId).eq("org_id", orgId).maybeSingle(),
     supabase.from("teardown_frames").select("n, at_s, storage_path").eq("teardown_id", teardownId).order("n"),
   ]);
   if (!org || !t) notFound();
   const row = t as Row;
   const paths = (frames ?? []).map((f) => f.storage_path as string);
-  const { data: signed } = paths.length ? await supabase.storage.from("teardown-frames").createSignedUrls(paths, 3600) : { data: [] };
-  const stills = (frames ?? []).map((f) => ({ at: Number(f.at_s), url: (signed ?? []).find((s) => s.path === f.storage_path)?.signedUrl ?? null }));
+  // The demo brand's frames are sample illustrations shipped with the site; real brands get signed links.
+  const { data: signed } = paths.length && !org.is_demo ? await supabase.storage.from("teardown-frames").createSignedUrls(paths, 3600) : { data: [] };
+  const stills = (frames ?? []).map((f) => ({
+    at: Number(f.at_s),
+    url: org.is_demo ? `/demo/teardown/${teardownId}/${f.n}.jpg` : (signed ?? []).find((s) => s.path === f.storage_path)?.signedUrl ?? null,
+  }));
   const views = Number(row.views);
   const gmv = Number(row.gmv_usd);
 
@@ -50,7 +54,11 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
             {row.duration_s ? ` · ${fmtSec(Number(row.duration_s))} long` : ""}
           </p>
         </div>
-        <a href={tiktokUrl(row.tiktok_id, row.creator)} target="_blank" rel="noopener noreferrer" className="secondary-button">Watch on TikTok ↗</a>
+        {org.is_demo ? (
+          <p className="text-sm opacity-70">Sample video: frames are illustrations.</p>
+        ) : (
+          <a href={tiktokUrl(row.tiktok_id, row.creator)} target="_blank" rel="noopener noreferrer" className="secondary-button">Watch on TikTok ↗</a>
+        )}
       </div>
 
       {row.status !== "completed" ? (
