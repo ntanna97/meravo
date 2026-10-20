@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import "./editorial.css";
+import "./marketing.css";
 
 const editorial = localFont({
   src: [
@@ -24,7 +25,7 @@ const sans = localFont({
 export const metadata: Metadata = {
   title: "Meravo",
   description:
-    "Launch a product. Test how to sell it. Learn what really works.",
+    "The growth system for beauty brands on TikTok Shop: weekly creative briefs from what sells, creator activation and tests you can trust.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

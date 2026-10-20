@@ -33,23 +33,23 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           />
         </div>
         <div>
-          <span className="eyebrow">YOUR BRAND, IN GOOD COMPANY</span>
+          <span className="eyebrow">BUILT FOR TIKTOK SHOP</span>
           <h2>
-            A place for your instinct.
+            Know what to film,
             <br />
-            <em>And everything after.</em>
+            fund and scale next.
           </h2>
           <p>
-            Your brand knowledge, creative direction and commercial evidence.
-            Together in one considered workspace.
+            Your TikTok Shop sales, creator videos, claims and tests in one
+            workspace, so every decision comes with its evidence.
           </p>
         </div>
         <small>MERAVO / GROWTH, WITH EVIDENCE.</small>
       </section>
       <section className="login-panel">
         <div>
-          <p className="eyebrow">A NEW CHAPTER STARTS HERE</p>
-          <h1>Make yourself at home.</h1>
+          <p className="eyebrow">SIGN IN</p>
+          <h1>Open your workspace.</h1>
           <p>
             Enter your work email. We&apos;ll send a secure link to open your
             workspace — no password to remember.

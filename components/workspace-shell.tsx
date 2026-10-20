@@ -72,7 +72,7 @@ export function WorkspaceShell({
         </span>
         <span>
           <strong>{orgName}</strong>
-          <small>Your private brand world</small>
+          <small>TikTok Shop workspace</small>
         </span>
         <span aria-hidden="true">⌄</span>
       </Link>

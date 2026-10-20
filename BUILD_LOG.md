@@ -86,6 +86,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-19 — The front page now says clearly what Meravo does on TikTok Shop
+**What we did:** We kept the new beauty look: the fancy headline letters, the plum colours and the campaign photo. But we rewrote the words so a brand's head of marketing understands in seconds that Meravo is for TikTok Shop. It shows an example weekly brief, explains the four steps (launch, create, activate, prove), and lists the safety rules that a brand's legal and finance teams care about. It also answers the first questions they'd ask.
+**Why:** The page was beautiful but never said "TikTok." A marketing boss at a beauty company needs to know what it is, what it does for sales, and whether it's safe, before they'll try it.
+**It's like…:** A beautiful shop window that finally has a sign over the door saying what the shop sells.
+**How Neil can check it worked:** Open https://meravo.vercel.app and read the top of the page. It should say "What sells on TikTok Shop, and why."
+**Anything scary or important?** The page says Meravo is independent and not part of TikTok. That matters legally. The numbers in the example brief are labelled "Example."
+**Next step:** Build the launch kit (TikTok Shop listings) and the weekly briefs based on sales.
+
 ### 2026-10-19 — A beauty-magazine look made just for Meravo
 **What we did:** Made a new look with deep berry, soft pink, butter yellow, and warm ivory. Added special lettering, a flower-shaped mark, original beauty artwork, and a Daily Edit that uses each brand's own name and first letter. Gave the welcome page, menus, forms, tables, and phone layouts the same look.
 **Why:** A beautiful brand should feel at home when it opens Meravo. The website should show care and personality before someone even signs in.
