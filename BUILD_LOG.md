@@ -96,6 +96,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Easier-to-read words everywhere
+**What we did:** We made small text bigger (nothing is tiny anymore), made the grey text darker, and made the faded text in the workspace less faded. We also swapped the fancy heading font for a smarter version of the same font that draws thicker lines when the words are smaller.
+**Why:** The style looked good but some words were too thin and too pale to read easily on the cream background.
+**It's like…:** Keeping the same handwriting but using a darker pen and writing a little bigger.
+**How Neil can check it worked:** Open https://meravo.vercel.app and any brand page. Small labels, grey notes and mid-size headings should be easier to read.
+**Anything scary or important?** Nothing scary.
+**Next step:** Build the "approve new accounts" gate.
+
 ### 2026-10-20 — Teardowns work even before a brand shares its sales
 **What we did:** If a brand hasn't uploaded its TikTok Shop sales file yet, the Creative teardown now uses the public videos in its Content library. It ranks them by views and likes instead of sales, and says so clearly on the page.
 **Why:** So we can test with a brand like Liquid I.V. using only public TikTok videos, and so new brands get value on day one.

@@ -4,7 +4,7 @@
   --background: #f8f3eb;
   --foreground: #38272d;
   --surface: #fff;
-  --muted: #806972;
+  --muted: #66525b;
   --line: #e3d5d2;
   --accent: #61263b;
   --lime: #f3e6a3;
@@ -15,6 +15,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-manrope);
   --font-mono: var(--font-geist-mono);
+  /* Slightly larger small text for readability (Tailwind defaults: 12px / 14px). */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.90625rem;
 }
 * {
   box-sizing: border-box;
@@ -24,8 +27,10 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-manrope), system-ui, sans-serif;
-  font-size: 14px;
+  font-size: 15.5px;
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 button,
 a,
@@ -136,7 +141,7 @@ button:disabled {
 }
 .brand-switch strong {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -144,7 +149,7 @@ button:disabled {
 }
 .brand-switch small {
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--muted);
 }
 .brand-avatar {
@@ -162,7 +167,7 @@ button:disabled {
   margin-bottom: 25px;
 }
 .nav-group > p {
-  font-size: 10px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 1.3px;
   color: #7a5d6b;
@@ -177,7 +182,7 @@ button:disabled {
   min-height: 43px;
   border-radius: 6px;
   color: #765b67;
-  font-size: 13px;
+  font-size: 15px;
   margin: 3px 0;
 }
 .nav-group a:hover {
@@ -205,7 +210,7 @@ button:disabled {
   gap: 9px;
   padding: 14px 10px;
   color: #775463;
-  font-size: 11px;
+  font-size: 13.5px;
   border-top: 1px solid var(--line);
 }
 .approval-note svg {
@@ -213,7 +218,7 @@ button:disabled {
 }
 .approval-note small {
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
   margin-top: 4px;
   color: #795e69;
@@ -221,7 +226,7 @@ button:disabled {
 .sidebar-footer {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 13.5px;
   padding: 12px 10px 0;
   color: #775463;
 }
@@ -250,7 +255,7 @@ button:disabled {
   align-items: center;
   gap: 15px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .topbar-location strong {
   font-weight: 500;
@@ -264,7 +269,7 @@ button:disabled {
   background: #fff;
   border-radius: 5px;
   padding: 7px 12px;
-  font-size: 11px;
+  font-size: 13.5px;
   min-height: 36px;
 }
 .topbar-action svg {
@@ -282,7 +287,7 @@ button:disabled {
 .page-eyebrow {
   display: flex;
   gap: 10px;
-  font-size: 10px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 1.3px;
   color: #7e5b6b;
@@ -347,7 +352,7 @@ button:disabled {
 }
 .workspace-page th {
   background: #f4e9e5;
-  font-size: 10px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   padding-top: 13px;
@@ -377,7 +382,7 @@ button:disabled {
   justify-content: space-between;
   padding: 20px 40px;
   border-top: 1px solid var(--line);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1px;
   color: #785d6a;
 }
@@ -385,7 +390,7 @@ button:disabled {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  font-size: 11px;
+  font-size: 13.5px;
   border-radius: 4px;
   padding: 4px 9px;
   white-space: nowrap;
@@ -406,7 +411,7 @@ button:disabled {
 .eyebrow {
   text-transform: uppercase;
   letter-spacing: 1.6px;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
 }
 .editorial {
@@ -422,7 +427,7 @@ button:disabled {
   gap: 18px;
   padding: 12px 20px;
   border-radius: 5px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 550;
   min-height: 44px;
 }
@@ -457,14 +462,14 @@ button:disabled {
 .today-heading p {
   margin-top: 10px;
   color: #7a5c6c;
-  font-size: 12px;
+  font-size: 14px;
   max-width: 580px;
 }
 .live-label {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: 13px;
   color: #7e5f39;
 }
 .live-label:before {
@@ -494,7 +499,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 11px;
+  font-size: 13.5px;
   color: #765e67;
 }
 .metric-top svg {
@@ -512,7 +517,7 @@ button:disabled {
 }
 .metric small {
   color: #785d6a;
-  font-size: 10px;
+  font-size: 13px;
 }
 .today-columns {
   display: grid;
@@ -531,7 +536,7 @@ button:disabled {
 }
 .count-pill {
   background: #ecdbd5;
-  font-size: 10px;
+  font-size: 13px;
   padding: 2px 7px;
   border-radius: 4px;
   color: #53654d;
@@ -550,7 +555,7 @@ button:disabled {
   letter-spacing: -0.7px;
 }
 .setup-panel > p {
-  font-size: 12px;
+  font-size: 14px;
   color: #785f58;
 }
 .setup-steps {
@@ -573,7 +578,7 @@ button:disabled {
   height: 28px;
   border: 1px solid #d9c3a1;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 13.5px;
   flex-shrink: 0;
   background: #fcf8ed;
 }
@@ -582,12 +587,12 @@ button:disabled {
   color: white;
 }
 .setup-steps strong {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 550;
 }
 .setup-steps small {
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   color: #785f58;
   margin-top: 3px;
 }
@@ -604,7 +609,7 @@ button:disabled {
 }
 .insight-card .eyebrow {
   color: #f3e6a3;
-  font-size: 9px;
+  font-size: 12px;
 }
 .insight-card h2 {
   font: 27px/1.2 var(--font-editorial);
@@ -612,7 +617,7 @@ button:disabled {
   letter-spacing: -0.5px;
 }
 .insight-card p {
-  font-size: 11px;
+  font-size: 13.5px;
   color: #ead0d3;
   line-height: 1.9;
 }
@@ -623,7 +628,7 @@ button:disabled {
   margin-top: 24px;
   border-bottom: 1px solid #789071;
   padding-bottom: 5px;
-  font-size: 11px;
+  font-size: 13.5px;
   color: #f3e6a3;
 }
 .guide-card {
@@ -634,7 +639,7 @@ button:disabled {
   background: white;
 }
 .guide-card h2 {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   margin-bottom: 15px;
 }
@@ -642,7 +647,7 @@ button:disabled {
   display: flex;
   gap: 10px;
   color: #785e65;
-  font-size: 11px;
+  font-size: 13.5px;
   margin-top: 12px;
 }
 .guide-card svg {
@@ -661,7 +666,7 @@ button:disabled {
 }
 .queue-empty p {
   color: #647264;
-  font-size: 12px;
+  font-size: 14px;
 }
 .empty-state {
   border: 1px dashed #bdcbb8;
@@ -671,7 +676,7 @@ button:disabled {
   border-radius: 8px;
 }
 .empty-state > svg {
-  color: #66835b;
+  color: #4d6a43;
   margin-bottom: 16px;
 }
 .empty-state h2 {
@@ -680,7 +685,7 @@ button:disabled {
   margin-bottom: 8px;
 }
 .empty-state p {
-  font-size: 12px;
+  font-size: 14px;
   max-width: 560px;
   color: #5f735a;
   margin-bottom: 18px;
@@ -689,7 +694,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 550;
 }
 .field-label input,
@@ -697,7 +702,7 @@ button:disabled {
   font-weight: 400;
 }
 .action-pending {
-  font-size: 11px;
+  font-size: 13.5px;
   color: #80526a;
   padding: 8px 0;
 }
@@ -746,10 +751,10 @@ button:disabled {
   display: flex;
   gap: 28px;
   align-items: center;
-  font-size: 12px;
+  font-size: 14px;
 }
 .public-header nav > a:hover {
-  color: #618550;
+  color: #4a6b3c;
 }
 .map-card-dark {
   background: #61263b;
@@ -783,13 +788,13 @@ button:disabled {
 }
 .login-story p {
   color: #e7c8ce;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.9;
   max-width: 350px;
 }
 .login-story > small {
   color: #d9b9c2;
-  font-size: 10px;
+  font-size: 13px;
   letter-spacing: 1.3px;
   margin-top: 60px;
 }
@@ -810,7 +815,7 @@ button:disabled {
 }
 .login-panel p {
   color: #775e68;
-  font-size: 12px;
+  font-size: 14px;
 }
 .login-trust {
   margin-top: 32px;
@@ -823,7 +828,7 @@ button:disabled {
 .login-back {
   display: inline-block;
   margin-top: 28px;
-  font-size: 11px;
+  font-size: 13.5px;
   color: #85435d;
 }
 .brand-picker {
@@ -875,7 +880,7 @@ button:disabled {
     padding: 17px 14px;
   }
   .metric-top {
-    font-size: 10px;
+    font-size: 13px;
   }
   .login-story {
     padding: 40px;
@@ -929,7 +934,7 @@ button:disabled {
   }
   .topbar-location {
     gap: 10px;
-    font-size: 10px;
+    font-size: 13px;
   }
   .topbar-location > span:first-of-type {
     max-width: 90px;
@@ -938,7 +943,7 @@ button:disabled {
     white-space: nowrap;
   }
   .topbar-action {
-    font-size: 10px;
+    font-size: 13px;
     padding: 6px 9px;
     gap: 6px;
   }
@@ -973,7 +978,7 @@ button:disabled {
   }
   .workspace-footer {
     padding: 20px 18px;
-    font-size: 8px;
+    font-size: 11.5px;
   }
   .workspace-page form.space-y-7 {
     padding: 18px;
@@ -1065,7 +1070,7 @@ button:disabled {
 }
 .metric small,
 .setup-steps small {
-  font-size: 11px;
+  font-size: 13.5px;
 }
 .nav-group a {
   min-height: 44px;
@@ -1085,3 +1090,16 @@ button:disabled {
 html:has(.mobile-drawer[open]) {
   overflow: hidden;
 }
+
+
+/* Readability (2026-10-20): faded text was too faint on the cream background.
+   Tailwind's opacity helpers are used on text throughout the workspace; keep them, but lighter-touch. */
+.workspace-page .opacity-50, .login-panel .opacity-50 { opacity: 0.74; }
+.workspace-page .opacity-60, .login-panel .opacity-60 { opacity: 0.8; }
+.workspace-page .opacity-70, .login-panel .opacity-70 { opacity: 0.86; }
+.workspace-page .opacity-75, .workspace-page .opacity-80 { opacity: 0.9; }
+/* Small text never thinner than regular weight, and slightly heavier in caps labels. */
+.eyebrow, .page-eyebrow, [class*="tracking-["] { font-weight: 600; }
+
+/* Bodoni at reading sizes: let the optical-size axis thicken hairlines, and add a touch of weight. */
+:where(h1, h2, h3, h4, [class*="font-editorial"]) { font-optical-sizing: auto; }
