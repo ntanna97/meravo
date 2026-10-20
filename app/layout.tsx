@@ -7,8 +7,10 @@ import "./marketing.css";
 
 const editorial = localFont({
   src: [
-    { path: "./fonts/bodoni-moda-medium.ttf", weight: "500", style: "normal" },
-    { path: "./fonts/bodoni-moda-italic.ttf", weight: "400", style: "italic" },
+    // Variable Bodoni Moda (weight 400–900 + optical size): thin hairlines thicken automatically at smaller
+    // sizes, so headings stay elegant but readable. Fontsource, SIL Open Font License.
+    { path: "./fonts/bodoni-moda-variable.woff2", weight: "400 900", style: "normal" },
+    { path: "./fonts/bodoni-moda-variable-italic.woff2", weight: "400 900", style: "italic" },
   ],
   variable: "--font-bodoni",
   display: "swap",
