@@ -3,6 +3,10 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/components/action-form";
+import { tasks } from "@trigger.dev/sdk";
+import type { draftOutreach } from "@/src/trigger/draft-outreach";
+import { guardOutreach } from "@/lib/creators/outreach";
+import type { ClaimIn } from "@/lib/content/hypotheses";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = ["prospect", "active", "paused", "do_not_contact"] as const;
@@ -100,4 +104,84 @@ export async function updateRelationship(orgId: string, creatorId: string, _p: A
   }).eq("org_id", orgId).eq("creator_id", creatorId);
   if (error) return { error: error.code === "42501" ? "Only a brand owner can take someone off the do-not-contact list." : "Couldn't save. Please try again." };
   redirect(`/app/${orgId}/creators/people/${creatorId}?saved=1`);
+}
+
+// ---------------------------------------------------------------------------
+// Outreach writer (step 32)
+// ---------------------------------------------------------------------------
+
+const CHANNELS = ["tiktok_im", "creator_marketplace", "email", "instagram", "other"] as const;
+const conv = (orgId: string, creatorId: string) => `/app/${orgId}/creators/people/${creatorId}?tab=conversation`;
+
+/** Asks the kitchen to write a personal invitation for this creator in this campaign. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function requestInvitation(orgId: string, campaignId: string, creatorId: string, _p: ActionResult, _f: FormData): Promise<ActionResult> {
+  if (![orgId, campaignId, creatorId].every((x) => UUID.test(x))) return { error: "Unknown creator." };
+  if (!process.env.TRIGGER_SECRET_KEY) return { error: "The kitchen isn't connected on this copy of the site (previews can't run it). Use meravo.vercel.app." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("outreach_drafts").insert({ org_id: orgId, campaign_id: campaignId, creator_id: creatorId }).select("id").single();
+  if (error || !data) {
+    if (error?.code === "23505") return { error: "An invitation is already being written." };
+    if (error?.code === "P0D01") return { error: "This is the demo brand, so the AI writer is switched off." };
+    if (error?.code === "23514") return { error: error.message };
+    return { error: "Couldn't start. Please try again." };
+  }
+  try {
+    await tasks.trigger<typeof draftOutreach>("draft-outreach", { draftId: data.id, orgId },
+      { concurrencyKey: orgId, idempotencyKey: `outreach-${data.id}`, tags: [`org_${orgId}`] });
+  } catch {
+    return { error: "Couldn't hand this to the kitchen. Please try again." };
+  }
+  redirect(conv(orgId, creatorId));
+}
+
+/** Approves the (possibly edited) invitation. The offer is checked against the campaign's limits again. */
+export async function approveInvitation(orgId: string, campaignId: string, creatorId: string, draftId: string | null, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (![orgId, campaignId, creatorId].every((x) => UUID.test(x)) || (draftId !== null && !UUID.test(draftId))) return { error: "Unknown creator." };
+  const message = String(f.get("message") ?? "").trim();
+  const brief = String(f.get("brief") ?? "").trim() || "See the message.";
+  if (!message || message.length > 4000) return { error: "Write a message (up to 4,000 characters)." };
+  if (brief.length > 8000) return { error: "The brief is too long." };
+  const supabase = await createClient();
+  const { data: camp } = await supabase.from("affiliate_campaigns")
+    .select("product_id, hypothesis_id, commission_pct, max_commission_pct, flat_fee_usd, max_flat_fee_usd").eq("id", campaignId).eq("org_id", orgId).maybeSingle();
+  if (!camp) return { error: "Unknown campaign." };
+  const [{ data: claims }, { data: brand }, { data: draft }] = await Promise.all([
+    supabase.from("product_claims").select("id, claim_text, status, source_type").eq("product_id", camp.product_id),
+    supabase.from("brand_profiles").select("banned_phrases").eq("org_id", orgId).maybeSingle(),
+    draftId ? supabase.from("outreach_drafts").select("message, guard_status").eq("id", draftId).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const unchanged = !!draft?.message && draft.message.trim() === message;
+  if (unchanged && draft?.guard_status === "blocked") return { error: "This draft didn't pass the safety check. Edit it, or write a new one." };
+  const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
+  const g = guardOutreach(message, {
+    terms: { commission_pct: num(camp.commission_pct), max_commission_pct: num(camp.max_commission_pct), flat_fee_usd: num(camp.flat_fee_usd), max_flat_fee_usd: num(camp.max_flat_fee_usd) },
+    claims: ((claims ?? []) as Omit<ClaimIn, "has_source">[]).map((c) => ({ ...c, has_source: true })), banned: brand?.banned_phrases ?? [],
+  });
+  const block = g.findings.find((x) => x.level === "block");
+  if (block) return { error: `Not approved: ${block.message}` };
+  const { error } = await supabase.from("creator_outreach_approvals").insert({
+    org_id: orgId, creator_id: creatorId, product_id: camp.product_id, hypothesis_id: camp.hypothesis_id, campaign_id: campaignId,
+    draft_id: unchanged ? draftId : null, message, brief,
+  });
+  if (error) return { error: "Couldn't save the approval. Please try again." };
+  redirect(`${conv(orgId, creatorId)}&approved=1`);
+}
+
+/** Records that the brand sent the approved message (itself, outside Meravo). */
+export async function recordSent(orgId: string, creatorId: string, approvalId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (![orgId, creatorId, approvalId].every((x) => UUID.test(x))) return { error: "Unknown message." };
+  const channel = String(f.get("channel") ?? "");
+  const kind = String(f.get("kind") ?? "invitation");
+  if (!(CHANNELS as readonly string[]).includes(channel)) return { error: "Pick where you sent it." };
+  if (!["invitation", "follow_up"].includes(kind)) return { error: "Pick what kind of message it was." };
+  const supabase = await createClient();
+  const { data: appr } = await supabase.from("creator_outreach_approvals").select("product_id, campaign_id, message").eq("id", approvalId).eq("org_id", orgId).maybeSingle();
+  if (!appr) return { error: "Unknown approval." };
+  const { error } = await supabase.from("creator_messages").insert({
+    org_id: orgId, creator_id: creatorId, product_id: appr.product_id, campaign_id: appr.campaign_id, approval_id: approvalId,
+    direction: "out", kind, channel, body: appr.message, status: "sent",
+  });
+  if (error) return { error: error.code === "23514" ? error.message : "Couldn't record it. Please try again." };
+  redirect(`${conv(orgId, creatorId)}&sent=1`);
 }

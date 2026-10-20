@@ -97,6 +97,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Meravo writes each creator a personal invitation
+**What we did:** On a creator's page (Conversation tab), "Write invitation" asks the AI to write a short, personal message. It may only mention things from that creator's real videos, and it shows which video each detail came from. The brand edits it, approves it, sends it themselves, then presses "I sent it". Meravo keeps a log of every message: when, where and who.
+**Why:** Personal messages that show you actually watched someone's videos get far more replies than copy-paste pitches.
+**It's like…:** A waiter who remembers your usual order, instead of reading the same menu speech to every table.
+**How Neil can check it worked:** Open a creator who's in a campaign, click "Conversation", and you'll see the "Write invitation" button. (Writing costs about 2 cents, so only press it when ready.)
+**Anything scary or important?** The safety check blocks a message that offers more than the campaign's limit, uses medical words, or mentions a "video" that doesn't exist. Only the exact approved text can be marked as sent. Meravo still never sends anything itself.
+**Next step:** The creator inbox: paste their reply and get a suggested answer.
+
 ### 2026-10-20 — One home for every creator relationship
 **What we did:** The Creators page is now "Affiliate operations": headline numbers, a pipeline from Contacted to Published, and a "Requires attention" list. Each creator has their own page with tabs (Overview, Conversation, Products & samples, Creative briefs, Performance) and a "Next action" box. Brands can create campaigns with the commission and fee they offer, the most they'd go to, and a sample cap and budget. A creator can be put on a "do not contact" list that only an owner can lift. Creator ranking now uses the six scores from the new plan, including real sales and past history.
 **Why:** So a brand can run creator partnerships from first hello to published video without a spreadsheet.

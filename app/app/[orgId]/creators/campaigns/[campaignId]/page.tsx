@@ -91,7 +91,8 @@ async function Campaign({ params, searchParams }: { params: Promise<{ orgId: str
                     <span className="opacity-80"> · {e ? STAGES[e.stage as Stage] : "Not contacted"}</span>
                     {dnc.has(id) && <span className="ml-2 font-semibold text-red-800">Do not contact</span>}
                   </span>
-                  <span className="text-right"><span className="font-medium">{na.title}</span><span className="block text-xs opacity-75">{na.detail}</span></span>
+                  <span className="text-right"><span className="font-medium">{na.title}</span><span className="block text-xs opacity-75">{na.detail}</span>
+                    {!dnc.has(id) && <Link className="text-xs underline" href={`/app/${orgId}/creators/people/${id}?tab=conversation`}>Write or send invitation</Link>}</span>
                 </li>
               );
             })}
