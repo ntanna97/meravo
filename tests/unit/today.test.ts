@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { buildFeed, type Facts } from "../../lib/today.ts";
+
+const empty: Facts = {
+  orgId: "org", today: "2026-11-20", ideas: [], tests: [], creators: [], reviewQueue: null, missingCostProducts: [],
+  unmatchedSalesNames: 0, feeMissingWithOrders: false, unverifiedClaims: [], failures: [],
+};
+assert.deepEqual(buildFeed(empty), []);
+
+const f: Facts = {
+  ...empty,
+  ideas: [
+    { id: "i1", product_id: "p1", product: "Dew Serum", title: "Texture demo", guard: "flagged", created_at: "2026-11-01", decision: null, hasTest: false, hasShortlist: false },
+    { id: "i2", product_id: "p1", product: "Dew Serum", title: "Cures acne", guard: "blocked", created_at: "2026-11-01", decision: null, hasTest: false, hasShortlist: false },
+    { id: "i3", product_id: "p1", product: "Dew Serum", title: "GRWM", guard: "ok", created_at: "2026-11-01", decision: "approve", hasTest: false, hasShortlist: false },
+    { id: "i4", product_id: "p1", product: "Dew Serum", title: "POV", guard: "ok", created_at: "2026-11-01", decision: "approve", hasTest: true, hasShortlist: false },
+  ],
+  tests: [
+    { id: "t1", code: "MRV-AAAAAA", title: "A", status: "draft", start_date: null, days: 10, uploads: 0, latestVerdict: null, latestReadoutId: null, decidedReadoutIds: [], created_at: "2026-11-02" },
+    { id: "t2", code: "MRV-BBBBBB", title: "B", status: "approved", start_date: "2026-11-25", days: 10, uploads: 0, latestVerdict: null, latestReadoutId: null, decidedReadoutIds: [], created_at: "2026-11-02" },
+    { id: "t3", code: "MRV-CCCCCC", title: "C", status: "approved", start_date: "2026-11-15", days: 10, uploads: 0, latestVerdict: null, latestReadoutId: null, decidedReadoutIds: [], created_at: "2026-11-02" },
+    { id: "t4", code: "MRV-DDDDDD", title: "D", status: "running", start_date: "2026-11-01", days: 7, uploads: 1, latestVerdict: "too_early", latestReadoutId: "r4", decidedReadoutIds: [], created_at: "2026-11-02" },
+    { id: "t5", code: "MRV-EEEEEE", title: "E", status: "completed", start_date: "2026-11-01", days: 7, uploads: 1, latestVerdict: "b_wins", latestReadoutId: "r5", decidedReadoutIds: [], created_at: "2026-11-02" },
+    { id: "t6", code: "MRV-FFFFFF", title: "F", status: "completed", start_date: "2026-11-01", days: 7, uploads: 1, latestVerdict: "inconclusive", latestReadoutId: "r6", decidedReadoutIds: ["r6"], created_at: "2026-11-02" },
+  ],
+  creators: [
+    { creator_id: "c1", product_id: "p1", handle: "sam", product: "Dew Serum", stage: "reviewed", stage_at: "2026-11-10", hasApproval: true, shortlist_id: "s1" },
+    { creator_id: "c2", product_id: "p1", handle: "lee", product: "Dew Serum", stage: "sample_sent", stage_at: "2026-11-01T10:00:00Z", hasApproval: true, shortlist_id: "s1" },
+    { creator_id: "c3", product_id: "p1", handle: "kim", product: "Dew Serum", stage: "invited", stage_at: "2026-11-15", hasApproval: true, shortlist_id: "s1" },
+  ],
+  reviewQueue: 7,
+  missingCostProducts: [{ id: "p1", name: "Dew Serum", units: 12 }],
+  unmatchedSalesNames: 2,
+  feeMissingWithOrders: true,
+  unverifiedClaims: [{ product_id: "p1", product: "Dew Serum", count: 1 }],
+  failures: [{ what: "An orders upload", error: "No usable rows", href: "/app/org/economics", at: "2026-11-19" }],
+};
+const feed = buildFeed(f);
+const keys = feed.map((i) => i.key);
+
+assert.ok(keys.includes("idea-i1"));
+assert.ok(!keys.includes("idea-i2"), "blocked ideas never ask for approval");
+assert.ok(keys.includes("idea-next-i3"));
+assert.ok(!keys.includes("idea-next-i4"));
+assert.ok(keys.includes("test-draft-t1"));
+assert.equal(feed.find((i) => i.key === "test-setup-t2")?.priority, 2);
+assert.equal(feed.find((i) => i.key === "test-setup-t3")?.priority, 1, "late start is urgent");
+assert.ok(keys.includes("test-upload-t4"), "window ended with only interim data");
+assert.ok(feed.find((i) => i.key === "test-decide-t5")?.title.includes("the new idea won"));
+assert.ok(!keys.some((k) => k.endsWith("t6")), "already decided");
+assert.ok(keys.includes("cr-send-c1-p1"));
+assert.ok(keys.includes("cr-posted-c2-p1"));
+assert.ok(!keys.some((k) => k.includes("c3")));
+assert.ok(keys.includes("review") && keys.includes("fee") && keys.includes("cost-p1") && keys.includes("unmatched") && keys.includes("claims-p1"));
+assert.ok(feed[0].priority === 1 && feed[0].group === "decide");
+assert.equal(feed[feed.length - 1].priority, 3);
+// Sorted by priority throughout.
+for (let i = 1; i < feed.length; i++) assert.ok(feed[i - 1].priority <= feed[i].priority);
+
+console.log("ALL TODAY TESTS PASSED");
