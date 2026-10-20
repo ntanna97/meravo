@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/components/action-form";
 import { tasks } from "@trigger.dev/sdk";
 import type { draftOutreach } from "@/src/trigger/draft-outreach";
+import type { triageReply } from "@/src/trigger/triage-reply";
 import { guardOutreach } from "@/lib/creators/outreach";
 import type { ClaimIn } from "@/lib/content/hypotheses";
 
@@ -174,7 +175,7 @@ export async function recordSent(orgId: string, creatorId: string, approvalId: s
   const channel = String(f.get("channel") ?? "");
   const kind = String(f.get("kind") ?? "invitation");
   if (!(CHANNELS as readonly string[]).includes(channel)) return { error: "Pick where you sent it." };
-  if (!["invitation", "follow_up"].includes(kind)) return { error: "Pick what kind of message it was." };
+  if (!["invitation", "follow_up", "reply"].includes(kind)) return { error: "Pick what kind of message it was." };
   const supabase = await createClient();
   const { data: appr } = await supabase.from("creator_outreach_approvals").select("product_id, campaign_id, message").eq("id", approvalId).eq("org_id", orgId).maybeSingle();
   if (!appr) return { error: "Unknown approval." };
@@ -184,4 +185,112 @@ export async function recordSent(orgId: string, creatorId: string, approvalId: s
   });
   if (error) return { error: error.code === "23514" ? error.message : "Couldn't record it. Please try again." };
   redirect(`${conv(orgId, creatorId)}&sent=1`);
+}
+
+// ---------------------------------------------------------------------------
+// Creator inbox (step 33)
+// ---------------------------------------------------------------------------
+async function startTriage(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string, messageId: string): Promise<string | null> {
+  if (!process.env.TRIGGER_SECRET_KEY) return "Reply saved. Suggestions need the kitchen, which previews can't reach: use meravo.vercel.app.";
+  const { data, error } = await supabase.from("reply_suggestions").insert({ org_id: orgId, message_id: messageId }).select("id").single();
+  if (error || !data) {
+    if (error?.code === "P0D01") return "Reply saved. Suggestions are switched off for the demo brand.";
+    if (error?.code === "23505") return "A suggestion is already being written.";
+    return "Reply saved, but the suggestion couldn't start. Try \"Suggest again\".";
+  }
+  try {
+    await tasks.trigger<typeof triageReply>("triage-reply", { suggestionId: data.id, orgId },
+      { concurrencyKey: orgId, idempotencyKey: `reply-${data.id}`, tags: [`org_${orgId}`] });
+  } catch {
+    return "Reply saved, but the kitchen couldn't be reached. Try \"Suggest again\".";
+  }
+  return null;
+}
+
+/** Saves a creator's reply (pasted by the brand) and asks for a sorted, suggested answer. */
+export async function addReply(orgId: string, creatorId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(creatorId)) return { error: "Unknown creator." };
+  const productId = String(f.get("product_id") ?? "");
+  const channel = String(f.get("channel") ?? "");
+  const body = String(f.get("body") ?? "").trim();
+  if (!UUID.test(productId)) return { error: "Pick which product this is about." };
+  if (!(CHANNELS as readonly string[]).includes(channel)) return { error: "Pick where they replied." };
+  if (!body || body.length > 4000) return { error: "Paste their reply (up to 4,000 characters)." };
+  const supabase = await createClient();
+  const { data: camp } = await supabase.from("campaign_creators").select("campaign_id, affiliate_campaigns!inner(product_id, created_at)")
+    .eq("creator_id", creatorId).eq("affiliate_campaigns.product_id", productId).limit(1).maybeSingle();
+  const { data, error } = await supabase.from("creator_messages").insert({
+    org_id: orgId, creator_id: creatorId, product_id: productId, campaign_id: camp?.campaign_id ?? null,
+    direction: "in", kind: "reply", channel, body, status: "received",
+  }).select("id").single();
+  if (error || !data) return { error: "Couldn't save the reply. Please try again." };
+  const problem = await startTriage(supabase, orgId, data.id);
+  if (problem) return { error: problem };
+  redirect(conv(orgId, creatorId));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function suggestAgain(orgId: string, creatorId: string, messageId: string, _p: ActionResult, _f: FormData): Promise<ActionResult> {
+  if (![orgId, creatorId, messageId].every((x) => UUID.test(x))) return { error: "Unknown reply." };
+  const supabase = await createClient();
+  const problem = await startTriage(supabase, orgId, messageId);
+  if (problem) return { error: problem };
+  redirect(conv(orgId, creatorId));
+}
+
+/** Approves the (edited) answer to a reply. Money is checked against the campaign's limits. */
+export async function approveReply(orgId: string, creatorId: string, suggestionId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (![orgId, creatorId, suggestionId].every((x) => UUID.test(x))) return { error: "Unknown reply." };
+  const message = String(f.get("message") ?? "").trim();
+  if (!message || message.length > 4000) return { error: "Write the answer (up to 4,000 characters)." };
+  const supabase = await createClient();
+  const { data: s } = await supabase.from("reply_suggestions").select("product_id, campaign_id, intent").eq("id", suggestionId).eq("org_id", orgId).maybeSingle();
+  if (!s?.product_id) return { error: "Unknown reply." };
+  if (s.intent === "opt_out") return { error: "They asked not to be contacted, so there's nothing to send." };
+  const { data: camp } = s.campaign_id
+    ? await supabase.from("affiliate_campaigns").select("hypothesis_id, commission_pct, max_commission_pct, flat_fee_usd, max_flat_fee_usd").eq("id", s.campaign_id).maybeSingle()
+    : { data: null };
+  const [{ data: claims }, { data: brand }] = await Promise.all([
+    supabase.from("product_claims").select("id, claim_text, status, source_type").eq("product_id", s.product_id),
+    supabase.from("brand_profiles").select("banned_phrases").eq("org_id", orgId).maybeSingle(),
+  ]);
+  const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
+  const g = guardOutreach(message, {
+    terms: { commission_pct: num(camp?.commission_pct), max_commission_pct: num(camp?.max_commission_pct), flat_fee_usd: num(camp?.flat_fee_usd), max_flat_fee_usd: num(camp?.max_flat_fee_usd) },
+    claims: ((claims ?? []) as Omit<ClaimIn, "has_source">[]).map((c) => ({ ...c, has_source: true })), banned: brand?.banned_phrases ?? [],
+  });
+  const block = g.findings.find((x) => x.level === "block");
+  if (block) return { error: `Not approved: ${block.message}` };
+  const { error } = await supabase.from("creator_outreach_approvals").insert({
+    org_id: orgId, creator_id: creatorId, product_id: s.product_id, hypothesis_id: camp?.hypothesis_id ?? null, campaign_id: s.campaign_id,
+    message, brief: "Reply in an ongoing conversation.",
+  });
+  if (error) return { error: "Couldn't save the approval. Please try again." };
+  redirect(`${conv(orgId, creatorId)}&approved=1`);
+}
+
+/** Saves something the creator said about themselves to their record (a person confirms it first). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function savePreference(orgId: string, creatorId: string, suggestionId: string, _p: ActionResult, _f: FormData): Promise<ActionResult> {
+  if (![orgId, creatorId, suggestionId].every((x) => UUID.test(x))) return { error: "Unknown reply." };
+  const supabase = await createClient();
+  const [{ data: s }, { data: rel }] = await Promise.all([
+    supabase.from("reply_suggestions").select("shared_preference").eq("id", suggestionId).eq("org_id", orgId).maybeSingle(),
+    supabase.from("creator_relationships").select("preferences").eq("org_id", orgId).eq("creator_id", creatorId).maybeSingle(),
+  ]);
+  if (!s?.shared_preference) return { error: "Nothing to save." };
+  const next = [rel?.preferences, s.shared_preference].filter(Boolean).join("\n").slice(-2000);
+  const { error } = await supabase.from("creator_relationships").update({ preferences: next }).eq("org_id", orgId).eq("creator_id", creatorId);
+  if (error) return { error: "Couldn't save. Please try again." };
+  redirect(`${conv(orgId, creatorId)}&saved=1`);
+}
+
+/** Records a step from the inbox (accepted / declined). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function markStage(orgId: string, creatorId: string, productId: string, stage: "accepted" | "declined", _p: ActionResult): Promise<ActionResult> {
+  if (![orgId, creatorId, productId].every((x) => UUID.test(x)) || !["accepted", "declined"].includes(stage)) return { error: "Unknown step." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("creator_pipeline_events").insert({ org_id: orgId, creator_id: creatorId, product_id: productId, stage, note: "From the inbox" });
+  if (error) return { error: error.code === "23514" ? error.message : "Couldn't save. Please try again." };
+  redirect(conv(orgId, creatorId));
 }
