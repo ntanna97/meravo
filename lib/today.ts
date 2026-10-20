@@ -16,6 +16,8 @@ export type Facts = {
   feeMissingWithOrders: boolean;
   unverifiedClaims: { product_id: string; product: string; count: number }[];
   failures: { what: string; error: string | null; href: string; at: string }[];
+  /** Latest listing draft per product (launch kit). */
+  listings?: { draft_id: string; product_id: string; product: string; status: string; guard: string | null; approved: boolean; created_at: string }[];
 };
 
 const addDays = (day: string, n: number) => {
@@ -79,6 +81,13 @@ export function buildFeed(f: Facts): FeedItem[] {
       items.push({ key: `cr-sample-${c.creator_id}-${c.product_id}`, priority: 2, group: "do", title: `Send a sample to @${c.handle}`, detail: `${c.product} · they accepted`, href, cta: "Open" });
     else if (stage === "sample_sent" && c.stage_at && c.stage_at.slice(0, 10) <= addDays(f.today, -14))
       items.push({ key: `cr-posted-${c.creator_id}-${c.product_id}`, priority: 3, group: "do", title: `Check whether @${c.handle} has posted`, detail: `${c.product} · sample sent over 2 weeks ago`, href, cta: "Open" });
+  }
+
+  for (const l of f.listings ?? []) {
+    if (l.status === "completed" && !l.approved && l.guard !== "blocked")
+      items.push({ key: `listing-${l.draft_id}`, priority: 1, group: "decide", title: `Approve the TikTok Shop listing for ${l.product}`, detail: "Draft ready in the launch kit", href: `${base}/launch/${l.product_id}`, cta: "Review", at: l.created_at });
+    else if (l.status === "completed" && l.guard === "blocked")
+      items.push({ key: `listing-fix-${l.draft_id}`, priority: 2, group: "fix", title: `The listing draft for ${l.product} was blocked by the safety check`, detail: "Fix the fact sheet or write a fresh draft", href: `${base}/launch/${l.product_id}`, cta: "Look", at: l.created_at });
   }
 
   if (f.reviewQueue)

@@ -35,7 +35,14 @@ const f: Facts = {
   unverifiedClaims: [{ product_id: "p1", product: "Dew Serum", count: 1 }],
   failures: [{ what: "An orders upload", error: "No usable rows", href: "/app/org/economics", at: "2026-11-19" }],
 };
-const feed = buildFeed(f);
+const feed = buildFeed({
+  ...f,
+  listings: [
+    { draft_id: "d1", product_id: "p1", product: "Dew Serum", status: "completed", guard: "ok", approved: false, created_at: "2026-11-19" },
+    { draft_id: "d2", product_id: "p2", product: "Cloud Cream", status: "completed", guard: "ok", approved: true, created_at: "2026-11-19" },
+    { draft_id: "d3", product_id: "p3", product: "Lip Balm", status: "completed", guard: "blocked", approved: false, created_at: "2026-11-19" },
+  ],
+});
 const keys = feed.map((i) => i.key);
 
 assert.ok(keys.includes("idea-i1"));
@@ -56,5 +63,7 @@ assert.ok(feed[0].priority === 1 && feed[0].group === "decide");
 assert.equal(feed[feed.length - 1].priority, 3);
 // Sorted by priority throughout.
 for (let i = 1; i < feed.length; i++) assert.ok(feed[i - 1].priority <= feed[i].priority);
+
+assert.ok(keys.includes("listing-d1") && !keys.includes("listing-d2") && keys.includes("listing-fix-d3"));
 
 console.log("ALL TODAY TESTS PASSED");

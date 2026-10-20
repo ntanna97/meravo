@@ -86,6 +86,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — A launch kit that gets each product ready for TikTok Shop
+**What we did:** We added a "Launch kit" page. For any product, Meravo can write a TikTok Shop listing: the title, selling points, description, search words and a suggested category. It also writes a list of photos to take and a two-week launch plan. It shows which facts are still missing. The brand edits and approves the wording, then copies it into Seller Center with one button.
+**Why:** Brands coming from Amazon or Shopify spend hours rebuilding listings for TikTok Shop. This gives them a safe first draft in under a minute.
+**It's like…:** A shop assistant who writes the price tag and the sign for the window, using only facts from the box, then hands it to the owner to check.
+**How Neil can check it worked:** Open a brand on https://meravo.vercel.app and click "Launch kit" in the left menu. Pick a product to see what's missing. (Writing a listing uses a little AI, so we're not pressing it yet.)
+**Anything scary or important?** The AI only sees verified claims. The safety checker blocks doctor-style words, made-up numbers and banned words, and the database won't let a blocked draft be approved. Meravo never posts to TikTok Shop by itself. Each draft costs about 2 to 4 cents.
+**Next step:** Build the weekly briefs that use real sales numbers.
+
 ### 2026-10-19 — The front page now says clearly what Meravo does on TikTok Shop
 **What we did:** We kept the new beauty look: the fancy headline letters, the plum colours and the campaign photo. But we rewrote the words so a brand's head of marketing understands in seconds that Meravo is for TikTok Shop. It shows an example weekly brief, explains the four steps (launch, create, activate, prove), and lists the safety rules that a brand's legal and finance teams care about. It also answers the first questions they'd ask.
 **Why:** The page was beautiful but never said "TikTok." A marketing boss at a beauty company needs to know what it is, what it does for sales, and whether it's safe, before they'll try it.
