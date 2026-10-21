@@ -100,6 +100,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-21 — Send an approved brief to a creator or agency with one link
+**What we did:** An approved brief now has a "Share it" box. It makes a private link, for the creator version or the agency version, that opens without logging in. You can see how often it was opened and turn it off any time. Each brief also has a "Download PDF" button.
+**Why:** Creators and agencies don't have Meravo logins, but they need the brief.
+**It's like…:** Handing the cook a printed recipe card instead of inviting them into the kitchen's office.
+**How Neil can check it worked:** Approve a brief, click "Make a share link", copy the link and open it in a private browser window. Then click "Turn off" and reload: it should say the link isn't working.
+**Anything scary or important?** Anyone who has the link can read that brief until it's turned off, expires (30 days) or the brief is rejected. The agency version shows other creators' frames with credits, so share it only with people you work with. Nothing costs money.
+**Next step:** Walk through the whole journey (top content → breakdown → compare → brief → share) on a real test brand.
+
 ### 2026-10-21 — Turn the videos you studied into a brief
 **What we did:** On the compare page (or any single breakdown) there's now a "Write a brief" button. Pick the product, and Meravo writes one brief modelled on those videos: three opening lines, a shot list timed to the second, do's and don'ts, and what the creator may say about the product. Each brief has two buttons: "For a creator" (simple) and "For an agency" (with the reference frames, credits and why it works).
 **Why:** Studying great videos only helps if it turns into clear instructions someone can film from.

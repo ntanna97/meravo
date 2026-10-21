@@ -45,3 +45,23 @@ export async function decideReferenceBrief(orgId: string, briefId: string, decis
   if (error) return { error: error.code === "23514" || error.code === "42501" ? error.message : "Couldn't save. Please try again." };
   redirect(`/app/${orgId}/briefs/ref/${briefId}?decided=${decision}`);
 }
+
+/** Make a private share link for an approved brief (creator or agency version). */
+export async function createShareLink(orgId: string, briefId: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(briefId)) return { error: "Unknown brief." };
+  const view = f.get("view") === "agency" ? "agency" : "creator";
+  const supabase = await createClient();
+  const { error } = await supabase.from("brief_shares").insert({ org_id: orgId, brief_id: briefId, view });
+  if (error) return { error: error.code === "23514" || error.code === "42501" ? error.message : "Couldn't make the link. Please try again." };
+  redirect(`/app/${orgId}/briefs/ref/${briefId}?shared=1#share`);
+}
+
+/** Turn a share link off (it stops working straight away). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function turnOffShareLink(orgId: string, briefId: string, shareId: string, _p: ActionResult, _f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(briefId) || !UUID.test(shareId)) return { error: "Unknown link." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("brief_shares").update({ revoked_at: new Date().toISOString() }).eq("id", shareId).eq("org_id", orgId);
+  if (error) return { error: error.code === "23514" ? error.message : "Couldn't turn it off. Please try again." };
+  redirect(`/app/${orgId}/briefs/ref/${briefId}#share`);
+}

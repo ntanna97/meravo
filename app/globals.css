@@ -1103,3 +1103,12 @@ html:has(.mobile-drawer[open]) {
 
 /* Bodoni at reading sizes: let the optical-size axis thicken hairlines, and add a touch of weight. */
 :where(h1, h2, h3, h4, [class*="font-editorial"]) { font-optical-sizing: auto; }
+
+/* Briefs print cleanly ("Download PDF" uses the browser's Save as PDF). */
+@media print {
+  .sidebar, .skip-link, .page-eyebrow, .workspace-topbar, .demo-banner, .mobile-menu, .mobile-drawer { display: none !important; }
+  .workspace, .workspace-body { display: block !important; }
+  .workspace-page { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  body { background: white !important; color: black !important; }
+  a { color: inherit; }
+}

@@ -10,7 +10,9 @@ import { tiktokUrl } from "@/lib/teardown/compare";
 import { kindLabel, MOMENTS } from "@/lib/teardown/side-by-side";
 import { nearestFrame, type ReferenceBrief } from "@/lib/briefs/reference";
 import { AutoRefresh } from "../../../products/import/[importId]/auto-refresh";
-import { decideReferenceBrief } from "../../reference-actions";
+import { createShareLink, decideReferenceBrief, turnOffShareLink } from "../../reference-actions";
+import { CopyLink } from "@/components/copy-link";
+import { PrintButton } from "@/components/print-button";
 
 export const metadata = { title: "Brief · Meravo" };
 
@@ -43,6 +45,8 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
     supabase.from("teardown_frames").select("teardown_id, n, at_s, storage_path").in("teardown_id", ids).order("n"),
     (row.claim_ids as string[]).length ? supabase.from("product_claims").select("id, claim_text").in("id", row.claim_ids as string[]) : Promise.resolve({ data: [] }),
   ]);
+  const { data: shares } = await supabase.from("brief_shares").select("id, view, token, created_at, expires_at, revoked_at, open_count, last_opened_at")
+    .eq("brief_id", briefId).order("created_at", { ascending: false }).limit(20);
   const refs = ids.map((id) => ((refsRaw ?? []) as Ref[]).find((r) => r.id === id)).filter((r): r is Ref => !!r);
   const adIds = refs.map((r) => r.ad_id).filter((x): x is string => !!x);
   const { data: ads } = adIds.length ? await supabase.from("top_ads").select("id, brand_name, details_url").in("id", adIds) : { data: [] };
@@ -82,9 +86,10 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
               <p className="mt-2 max-w-3xl text-[15px]">{b.big_idea}</p>
               <p className="mt-1 text-sm opacity-75">About {Math.round(b.length_s)} seconds · {b.sound}</p>
             </div>
-            <nav className="flex gap-2" aria-label="Brief version">
+            <nav className="flex flex-wrap gap-2 print:hidden" aria-label="Brief version">
               <Link href={base} className={view === "creator" ? "primary-button" : "secondary-button"}>For a creator</Link>
               <Link href={`${base}?view=agency`} className={view === "agency" ? "primary-button" : "secondary-button"}>For an agency</Link>
+              <PrintButton />
             </nav>
           </div>
 
@@ -208,7 +213,41 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
             </>
           )}
 
-          <section className="mt-10 rounded-xl border border-current/15 p-5">
+          {latest?.decision === "approve" && (
+            <section id="share" className="mt-10 rounded-xl border border-current/15 p-5 print:hidden">
+              <h2 className="text-lg font-semibold">Share it</h2>
+              <p className="mt-1 text-sm opacity-75">
+                A private link anyone can open without logging in: send it to a creator or an agency. Each link works for 30 days, and you can
+                turn it off any time. If you reject this brief later, every link stops working.
+              </p>
+              <ActionForm action={createShareLink.bind(null, orgId, briefId)} className="mt-3 flex flex-wrap items-end gap-2 text-sm">
+                <label className="flex flex-col gap-1"><span className="font-medium">Which version?</span>
+                  <select name="view" defaultValue={view} className={inputClass}><option value="creator">For a creator</option><option value="agency">For an agency (with reference frames)</option></select></label>
+                <button className="primary-button">Make a share link</button>
+              </ActionForm>
+              {(shares ?? []).length > 0 && (
+                <ul className="mt-4 space-y-2 text-sm">
+                  {(shares ?? []).map((l) => {
+                    const live = !l.revoked_at && Date.parse(l.expires_at as string) > Date.parse(new Date().toISOString());
+                    return (
+                      <li key={l.id as string} className={`flex flex-wrap items-center gap-3 rounded-lg border border-current/15 p-2 ${live ? "" : "opacity-60"}`}>
+                        <span className="w-28 shrink-0 font-medium">{l.view === "agency" ? "Agency" : "Creator"} version</span>
+                        {live ? <CopyLink path={`/b/${l.token as string}`} /> : <span className="flex-1">{l.revoked_at ? "Turned off" : "Expired"}</span>}
+                        <span className="text-xs opacity-75">Opened {l.open_count as number}×{live ? ` · until ${new Date(l.expires_at as string).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}</span>
+                        {live && (
+                          <ActionForm action={turnOffShareLink.bind(null, orgId, briefId, l.id as string)}>
+                            <button className="text-xs underline">Turn off</button>
+                          </ActionForm>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+
+          <section className="mt-10 rounded-xl border border-current/15 p-5 print:hidden">
             <h2 className="text-lg font-semibold">Approve this brief</h2>
             <p className="mt-1 text-sm opacity-75">Only an approved brief can be shared with a creator or agency. {latest ? `Latest decision: ${latest.decision === "approve" ? "approved" : "rejected"}${latest.note ? ` (“${latest.note}”)` : ""}.` : ""}</p>
             {row.guard_status === "blocked" ? (
