@@ -101,6 +101,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-21 — Meravo checks its own guesses against a brand's real sales
+**What we did:** Approved ideas and briefs now show a "Prediction check" once creators have posted videos for them. It looks like "predicted 1.4× → actually 1.5× your average ✓". The Weekly briefs page has a report card: "the score called it right for 7 of 9 ideas", plus its biggest misses.
+**Why:** A brand will only trust the score if they see it work on their own sales. This shows them, honestly, including when it's wrong.
+**It's like…:** A weather forecaster who pins up last week's forecasts next to what the weather actually did.
+**How Neil can check it worked:** Approve an idea, record a creator's posted video link for it, then upload a TikTok Shop video export that includes that video. The idea shows the prediction check, and the report card appears on Weekly briefs.
+**Anything scary or important?** No cost (plain maths). It only uses the score an idea got when it was written, so it can't cheat with hindsight. It waits until an idea's videos have at least 10,000 views.
+**Next step:** Use the hits and misses to tune the score automatically.
+
 ### 2026-10-21 — The AI now aims for ideas that sell
 **What we did:** Before Claude writes ideas or weekly briefs, Meravo now shows it the style combinations that score best for selling, and the styles that score badly. Every new idea saves its "Will this sell?" score. Ideas and briefs are shown best first, and the Today page asks you to decide on the strongest one first.
 **Why:** Before, the score only graded ideas after they were written. Now it guides the writing, so the first idea you see is the one most likely to make money.
