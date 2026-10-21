@@ -101,6 +101,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-21 — Top content shows which trending videos are likely to sell
+**What we did:** Every video on the Top content page now has a "Likely to sell: 1.3×" tag when Meravo knows enough about its style. A new "Likely to sell first" button puts the videos with the best sales styles at the top, instead of just the most viewed.
+**Why:** A video with 10 million views can still sell nothing. Brands should copy the styles that sell, not just the ones that get watched.
+**It's like…:** Looking at the busiest restaurants in town, but sorting them by how much money they make, not by how long the queue is.
+**How Neil can check it worked:** Open Top content and click "Likely to sell first". Click a green tag to see why it scored that way. Videos without enough evidence show no tag.
+**Anything scary or important?** No cost (plain maths). The score comes from the video's style, not from that video's own sales, which we usually can't see.
+**Next step:** Use the score inside Meravo's AI briefs so it aims for the styles most likely to sell.
+
 ### 2026-10-21 — Every idea and brief gets a "Will this sell?" score
 **What we did:** Each creative idea and weekly brief now shows a score like "Predicted 1.4× your average". Click it to see why: which hook, format or demo helped or hurt, and how many videos that's based on. The Skincare sales page also shows the score's track record: how often it guessed right on videos it hadn't seen.
 **Why:** Brands want to know which idea to film first. This turns everything Meravo has learned about what sells into one simple number, and proves whether that number can be trusted.

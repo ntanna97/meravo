@@ -106,3 +106,11 @@ export function backtest(videos: LabelledVideo[], min = 10, maxVideos = 600): Ba
     beatPicked: picked.length, beatHit: picked.filter(([, a]) => a > 1).length, rankCorr: spearman(preds, actuals),
   };
 }
+
+/** "Likely to sell" order: highest predicted multiplier first; unscored videos go last, most viewed first. */
+export function rankBySell<T extends { views: number | null }>(rows: T[], scoreOf: (r: T) => SellScore): T[] {
+  return rows
+    .map((r, i) => ({ r, i, m: scoreOf(r).multiplier }))
+    .sort((a, b) => (b.m ?? -1) - (a.m ?? -1) || Number(b.r.views ?? 0) - Number(a.r.views ?? 0) || a.i - b.i)
+    .map((x) => x.r);
+}

@@ -7,6 +7,10 @@ import { ActionForm } from "@/components/action-form";
 import { inputClass } from "@/lib/ui";
 import { collectMonthlyCapUsd, PRICE_PER_RESULT_USD } from "@/lib/content/apify";
 import { TAXONOMY } from "@/lib/content/tags";
+import { SellScoreChip } from "@/components/sell-score";
+import { rankBySell, sellScore } from "@/lib/market/score";
+import { isSkincare } from "@/lib/market/patterns";
+import { scoreEvidence } from "@/lib/market/client-data";
 import { feedCostEstimate, feedPlan, rankVideos, suggestTags, TABS, type FeedPurpose, type Tab } from "@/lib/discover/discover";
 import { refreshTopContentNow, saveTopContentSettings } from "./actions";
 import { TikTokPlayer } from "./video-card";
@@ -27,8 +31,9 @@ type Video = {
   id: string; external_id: string; url: string; caption: string | null; author_handle: string | null; author_followers: number | null;
   views: number | null; likes: number | null; saves: number | null; shares: number | null; engagement_rate: number | null;
   posted_at: string | null; duration_s: number | null; has_shop_product: boolean | null; is_ad: boolean | null; cover_url: string | null;
-  content_video_tags: { hook_type: string | null; format: string | null }[] | { hook_type: string | null; format: string | null } | null;
+  content_video_tags: VideoTags[] | VideoTags | null;
 };
+type VideoTags = { hook_type: string | null; format: string | null; demo_style: string | null; cta: string | null };
 type Ad = {
   id: string; external_id: string; brand_name: string | null; title: string | null; likes: number | null; comments: number | null; shares: number | null;
   ctr_score: number | null; cost_tier: number | null; duration_s: number | null; landing_page: string | null; details_url: string | null;
@@ -44,6 +49,7 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
   const days = sp.days === "7" ? 7 : sp.days === "all" ? null : 30;
   const shopOnly = sp.shop === "1";
   const hook = typeof sp.hook === "string" && sp.hook in HOOKS ? sp.hook : null;
+  const bySell = sp.sort === "sell";
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -51,7 +57,7 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
     supabase.from("organizations").select("name, is_demo").eq("id", orgId).maybeSingle(),
     supabase.from("memberships").select("role").eq("org_id", orgId).eq("user_id", auth.user?.id ?? "").maybeSingle(),
     supabase.from("discover_settings").select("enabled, category_tags, ad_keyword, region, last_refresh_at").eq("org_id", orgId).maybeSingle(),
-    supabase.from("products").select("category").eq("org_id", orgId).not("category", "is", null).limit(50),
+    supabase.from("products").select("name, category").eq("org_id", orgId).limit(50),
     supabase.from("content_collections").select("id, purpose, status, error, terms, created_at, completed_at").eq("org_id", orgId)
       .neq("purpose", "manual").order("created_at", { ascending: false }).limit(24),
   ]);
@@ -61,24 +67,29 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
   const latestDone = (p: FeedPurpose) => collections.find((c) => c.purpose === p && c.status === "completed") ?? null;
   const running = collections.some((c) => ["pending", "running"].includes(c.status));
   const problems = collections.filter((c) => ["failed", "blocked"].includes(c.status) && collections.find((x) => x.purpose === c.purpose) === c);
-  const suggested = suggestTags((cats ?? []).map((c) => c.category as string));
+  const suggested = suggestTags((cats ?? []).map((c) => c.category as string | null).filter((c): c is string => !!c));
   const weeklyCost = feedCostEstimate(feedPlan({ category_tags: settings?.category_tags ?? [], ad_keyword: settings?.ad_keyword ?? null }, suggested, ["a", "b", "c", "d", "e"]), PRICE_PER_RESULT_USD.standard);
 
   // The tab's content.
   let videos: (Video & { matched_term: string | null })[] = [];
+  let evidence: Awaited<ReturnType<typeof scoreEvidence>> = { brand: [], market: [] };
+  const scoreOf = (v: Video) => { const t = tagOf(v); return sellScore({ hook_type: t?.hook_type, format: t?.format, demo_style: t?.demo_style, cta: t?.cta }, evidence.brand, evidence.market); };
   let ads: (Ad & { source: string; rank: number; video: string | null; cover: string | null })[] = [];
   const sources = TABS[tab].purposes.map(latestDone).filter((c): c is Collection => c !== null);
   if (tab !== "ads" && sources[0]) {
     const { data } = await supabase.from("content_collection_items")
-      .select("matched_term, content_videos(id, external_id, url, caption, author_handle, author_followers, views, likes, saves, shares, engagement_rate, posted_at, duration_s, has_shop_product, is_ad, cover_url, content_video_tags(hook_type, format))")
+      .select("matched_term, content_videos(id, external_id, url, caption, author_handle, author_followers, views, likes, saves, shares, engagement_rate, posted_at, duration_s, has_shop_product, is_ad, cover_url, content_video_tags(hook_type, format, demo_style, cta))")
       .eq("collection_id", sources[0].id).limit(400);
     const cutoff = days ? Date.parse(new Date().toISOString()) - days * 86_400_000 : null;
-    videos = rankVideos(((data ?? []) as unknown as { matched_term: string | null; content_videos: Video | null }[])
+    const pool = rankVideos(((data ?? []) as unknown as { matched_term: string | null; content_videos: Video | null }[])
       .filter((r) => r.content_videos)
       .map((r) => ({ ...r.content_videos!, matched_term: r.matched_term }))
       .filter((v) => !cutoff || (v.posted_at && Date.parse(v.posted_at) >= cutoff))
       .filter((v) => !shopOnly || v.has_shop_product)
-      .filter((v) => !hook || tagOf(v)?.hook_type === hook)).slice(0, 60);
+      .filter((v) => !hook || tagOf(v)?.hook_type === hook));
+    // "Will this sell?" from each video's style (Step 47 score): the brand's own sales first, skincare patterns next.
+    if (pool.length) evidence = await scoreEvidence(supabase, orgId, (cats ?? []).some((c) => isSkincare(c.category as string | null, c.name as string | null)));
+    videos = (bySell ? rankBySell(pool, scoreOf) : pool).slice(0, 60);
   }
   if (tab === "ads" && sources.length) {
     const { data } = await supabase.from("top_ad_items")
@@ -111,7 +122,7 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
   const base = `/app/${orgId}/discover`;
   const href = (p: Record<string, string | null>) => {
     const q = new URLSearchParams();
-    const merged = { tab, days: days === null ? "all" : String(days), shop: shopOnly ? "1" : null, hook, ...p };
+    const merged = { tab, days: days === null ? "all" : String(days), shop: shopOnly ? "1" : null, hook, sort: bySell ? "sell" : null, ...p };
     for (const [k, v] of Object.entries(merged)) if (v && !(k === "tab" && v === "category") && !(k === "days" && v === "30")) q.set(k, v);
     return `${base}${q.size ? `?${q}` : ""}`;
   };
@@ -183,10 +194,12 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
           {([["7", "Last 7 days"], ["30", "Last 30 days"], ["all", "Any time"]] as const).map(([k, l]) =>
             <Link key={k} href={href({ days: k })} className={chip((days === null ? "all" : String(days)) === k)}>{l}</Link>)}
           <Link href={href({ shop: shopOnly ? null : "1" })} className={chip(shopOnly)}>Sells a product</Link>
+          <Link href={href({ sort: bySell ? null : "sell" })} className={chip(bySell)}>Likely to sell first</Link>
           <form action={base} className="flex items-center gap-2">
             <input type="hidden" name="tab" value={tab} />
             {days !== 30 && <input type="hidden" name="days" value={days === null ? "all" : String(days)} />}
             {shopOnly && <input type="hidden" name="shop" value="1" />}
+            {bySell && <input type="hidden" name="sort" value="sell" />}
             <select name="hook" defaultValue={hook ?? ""} className={`${inputClass} py-1`} aria-label="Hook type">
               <option value="">Any hook</option>{Object.entries(HOOKS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
@@ -202,7 +215,7 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
       ) : tab !== "ads" ? (
         <>
           <p className="mt-4 text-xs opacity-75">
-            From {sources[0].terms.map((t) => `#${t}`).join(", ")} · collected {day(sources[0].completed_at)} · {videos.length} shown, most viewed first.
+            From {sources[0].terms.map((t) => `#${t}`).join(", ")} · collected {day(sources[0].completed_at)} · {videos.length} shown, {bySell ? "most likely to sell first (predicted from each video's style)" : "most viewed first"}.
             {tab === "trending" && " Includes this week's trending hashtags from TikTok Creative Center."}
           </p>
           {videos.length === 0 && <p className="mt-4 text-sm opacity-80">No videos match these filters.</p>}
@@ -225,6 +238,7 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
                     {v.has_shop_product && <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-white">Sells a product</span>}
                     {v.is_ad && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-amber-950">Ad</span>}
                   </p>
+                  <SellScoreChip score={scoreOf(v)} />
                   {v.caption && <p className="mt-1 line-clamp-2 text-xs opacity-75">{v.caption}</p>}
                   {picker(v.external_id, `v:${v.id}`)}
                   <p className="mt-1 text-xs opacity-60">{day(v.posted_at)}{v.duration_s ? ` · ${Math.round(Number(v.duration_s))}s` : ""}{v.matched_term ? ` · via #${v.matched_term.replace(/^#/, "")}` : ""} · <a href={v.url} target="_blank" rel="noreferrer" className="underline">TikTok</a> · <Link href={`/app/${orgId}/library/${v.id}`} className="underline">Details</Link></p>
