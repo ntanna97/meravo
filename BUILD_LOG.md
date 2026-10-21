@@ -100,6 +100,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-21 — Meravo starts counting skincare sales on TikTok Shop every day
+**What we did:** We built a daily tracker that reads the public "sold" number on the top ~600 skincare products on TikTok Shop. It works out how many units each sold per day, and spots the days when sales suddenly jumped. A new "Skincare sales" page shows the top sellers, their last 4 weeks, and the biggest jumps.
+**Why:** We need to know which videos actually sell, not just which get likes, and we can't wait for clients' data. This builds our own sales history, starting now.
+**It's like…:** Counting how many of each dish every restaurant in town sold each day. When one dish suddenly sells 5× more, we go and look at what happened right before.
+**How Neil can check it worked:** Open a brand → "Skincare sales" in the sidebar. It says "Not yet" until the tracker is switched on (see below). After two days it shows units per day.
+**Anything scary or important?** It's off until Neil sets SALES_TRACKER_ENABLED to true in Trigger.dev. It then costs about 25 cents a day, with a $5 monthly cap. It reads public TikTok Shop pages through Apify, which TikTok doesn't officially allow, and it's estimates, not shop reports.
+**Next step:** Match each sales jump to the videos posted just before it.
+
 ### 2026-10-21 — Send an approved brief to a creator or agency with one link
 **What we did:** An approved brief now has a "Share it" box. It makes a private link, for the creator version or the agency version, that opens without logging in. You can see how often it was opened and turn it off any time. Each brief also has a "Download PDF" button.
 **Why:** Creators and agencies don't have Meravo logins, but they need the brief.
