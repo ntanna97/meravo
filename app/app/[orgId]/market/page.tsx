@@ -6,6 +6,7 @@ import { BrandTabs } from "@/components/brand-tabs";
 import { ActionForm } from "@/components/action-form";
 import { summarise, todayNY } from "@/lib/market/sales";
 import { labelledVideosSince, snapshotsFor, videosFor } from "./data";
+import { backtest } from "@/lib/market/score";
 import { MARKET_DIMENSIONS, SOLID, marketLabel, marketPatterns, type MarketDim } from "@/lib/market/patterns";
 import { MarketVideoLink } from "./video-link";
 import { topMovers, unitsPer1k } from "@/lib/market/attribution";
@@ -53,7 +54,9 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
   const moverVideos = await videosFor(supabase, movers.map((m) => m.video_id));
   const productOf = new Map(credits.map((c) => [c.video_id, c.product_id]));
   const titleOf = new Map(list.map((p) => [p.id, p.title]));
-  const sells = marketPatterns(await labelledVideosSince(supabase, new Date(Date.parse(`${todayNY()}T00:00:00Z`) - 90 * 86_400_000).toISOString().slice(0, 10)));
+  const labelledVideos = await labelledVideosSince(supabase, new Date(Date.parse(`${todayNY()}T00:00:00Z`) - 90 * 86_400_000).toISOString().slice(0, 10));
+  const sells = marketPatterns(labelledVideos);
+  const record = backtest(labelledVideos);
   const SHOW: MarketDim[] = ["hook_type", "format", "creator_type", "creator_size", "length", "demo_style"];
   const lastRun = (runs ?? []).find((r) => r.status === "completed") ?? null;
   const historyDays = Math.max(0, ...rows.map((r) => r.s.historyDays));
@@ -136,6 +139,23 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
             })}
           </div>
         )}
+        <div className="mt-4 rounded-xl border border-current/15 p-4 text-sm">
+          <h3 className="font-semibold">&ldquo;Will this sell?&rdquo; score: track record</h3>
+          {record ? (
+            <>
+              <p className="mt-1">
+                Scored on {record.checked} videos it hadn&apos;t seen: it called <strong>above or below average correctly {Math.round(record.hitRate * 100)}%</strong> of
+                the time (a coin flip gets 50%).{record.beatPicked > 0 && <> Of the {record.beatPicked} videos it said would beat average, <strong>{record.beatHit}</strong> did.</>}
+              </p>
+              <p className="mt-1 text-xs opacity-60">
+                Each video is scored using only the other videos&apos; data, then compared with how it actually sold.
+                {record.rankCorr !== null && ` Ranking agreement: ${record.rankCorr} (1 = perfect, 0 = none).`}
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 opacity-70">Needs at least 10 labelled videos with sales before it can be checked. Ideas and briefs still show their score with its reasons.</p>
+          )}
+        </div>
         <p className="mt-2 text-xs opacity-60">
           Labels come from each video&apos;s caption and spoken words (AI, text only). &ldquo;Early signal&rdquo; = fewer than {SOLID.videos} videos or {new Intl.NumberFormat("en-US").format(SOLID.views)} views: interesting, not proven.
           Public estimates; skincare brands&apos; weekly briefs use the proven rows as extra evidence.
