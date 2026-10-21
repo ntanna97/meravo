@@ -7,7 +7,7 @@ declare
   user_a constant uuid := '00000000-0000-4000-a000-00000000000a';
   user_b constant uuid := '00000000-0000-4000-a000-00000000000b';
   admin_role constant text := current_user;
-  org_a uuid; org_b uuid; prod_a uuid; prod_b uuid; td1 uuid; td2 uuid; td_running uuid; td_b uuid; brief uuid;
+  org_a uuid; org_b uuid; prod_a uuid; prod_b uuid; td1 uuid; td2 uuid; td_running uuid; td_b uuid; rb_id uuid;
   blocked boolean;
 begin
   begin
@@ -48,56 +48,56 @@ begin
     blocked := false;
     begin insert into public.reference_briefs (org_id, product_id, teardown_ids, status) values (org_a, prod_a, array[td1], 'completed'); exception when insufficient_privilege then blocked := true; end;
     assert blocked, 'FAIL: a person set the brief''s status';
-    insert into public.reference_briefs (org_id, product_id, teardown_ids) values (org_a, prod_a, array[td1, td2]) returning id into brief;
-    assert (select status = 'pending' and brief = '{}'::jsonb and requested_by = user_a from public.reference_briefs where id = brief), 'FAIL: request not blank/pending';
+    insert into public.reference_briefs (org_id, product_id, teardown_ids) values (org_a, prod_a, array[td1, td2]) returning id into rb_id;
+    assert (select status = 'pending' and brief = '{}'::jsonb and requested_by = user_a from public.reference_briefs where id = rb_id), 'FAIL: request not blank/pending';
     blocked := false;
     begin insert into public.reference_briefs (org_id, product_id, teardown_ids) values (org_a, prod_a, array[td1]); exception when unique_violation then blocked := true; end;
     assert blocked, 'FAIL: two briefs were written at once for one brand';
     blocked := false;
-    begin update public.reference_briefs set title = 'Hacked' where id = brief; exception when insufficient_privilege then blocked := true; end;
+    begin update public.reference_briefs set title = 'Hacked' where id = rb_id; exception when insufficient_privilege then blocked := true; end;
     assert blocked, 'FAIL: a person edited the AI''s brief';
     blocked := false;
-    begin insert into public.reference_brief_decisions (org_id, brief_id, decision) values (org_a, brief, 'approve'); exception when check_violation then blocked := true; end;
+    begin insert into public.reference_brief_decisions (org_id, brief_id, decision) values (org_a, rb_id, 'approve'); exception when check_violation then blocked := true; end;
     assert blocked, 'FAIL: an unfinished brief was approved';
 
     -- ---- Other brands see and do nothing --------------------------------------------------------------
     perform set_config('request.jwt.claims', json_build_object('sub', user_b, 'role', 'authenticated')::text, true);
     assert (select count(*) from public.reference_briefs) = 0, 'FAIL: B sees A''s briefs';
     blocked := false;
-    begin insert into public.reference_brief_decisions (org_id, brief_id, decision) values (org_a, brief, 'reject'); exception when insufficient_privilege then blocked := true; end;
+    begin insert into public.reference_brief_decisions (org_id, brief_id, decision) values (org_a, rb_id, 'reject'); exception when insufficient_privilege then blocked := true; end;
     assert blocked, 'FAIL: B decided on A''s brief';
 
     -- ---- Kitchen writes the result for its own brand only ---------------------------------------------
     perform set_config('role', 'meravo_worker', true);
     perform set_config('request.jwt.claims', '', true);
     perform set_config('app.org_id', org_b::text, true);
-    update public.reference_briefs set status = 'completed' where id = brief;
+    update public.reference_briefs set status = 'completed' where id = rb_id;
     perform set_config('app.org_id', org_a::text, true);
-    assert (select status from public.reference_briefs where id = brief) = 'pending', 'FAIL: kitchen B changed A''s brief';
-    update public.reference_briefs set status = 'completed', title = 'Glow test', guard_status = 'blocked', completed_at = now() where id = brief;
+    assert (select status from public.reference_briefs where id = rb_id) = 'pending', 'FAIL: kitchen B changed A''s brief';
+    update public.reference_briefs set status = 'completed', title = 'Glow test', guard_status = 'blocked', completed_at = now() where id = rb_id;
     blocked := false;
-    begin update public.reference_briefs set teardown_ids = array[td1] where id = brief; exception when insufficient_privilege then blocked := true; end;
+    begin update public.reference_briefs set teardown_ids = array[td1] where id = rb_id; exception when insufficient_privilege then blocked := true; end;
     assert blocked, 'FAIL: the kitchen changed what the brand asked for';
 
     -- ---- Decisions: blocked briefs can't be approved; decisions are append-only ------------------------
     perform set_config('role', 'authenticated', true);
     perform set_config('request.jwt.claims', json_build_object('sub', user_a, 'role', 'authenticated')::text, true);
     blocked := false;
-    begin insert into public.reference_brief_decisions (org_id, brief_id, decision) values (org_a, brief, 'approve'); exception when check_violation then blocked := true; end;
+    begin insert into public.reference_brief_decisions (org_id, brief_id, decision) values (org_a, rb_id, 'approve'); exception when check_violation then blocked := true; end;
     assert blocked, 'FAIL: a blocked brief was approved';
-    insert into public.reference_brief_decisions (org_id, brief_id, decision, note) values (org_a, brief, 'reject', 'Off brand');
-    assert (select decided_by from public.reference_brief_decisions where brief_id = brief) = user_a, 'FAIL: decision not stamped';
+    insert into public.reference_brief_decisions (org_id, brief_id, decision, note) values (org_a, rb_id, 'reject', 'Off brand');
+    assert (select decided_by from public.reference_brief_decisions where brief_id = rb_id) = user_a, 'FAIL: decision not stamped';
     blocked := false;
-    begin update public.reference_brief_decisions set decision = 'approve' where brief_id = brief; exception when insufficient_privilege then blocked := true; end;
+    begin update public.reference_brief_decisions set decision = 'approve' where brief_id = rb_id; exception when insufficient_privilege then blocked := true; end;
     assert blocked, 'FAIL: a decision was changed afterwards';
     blocked := false;
-    begin delete from public.reference_brief_decisions where brief_id = brief; exception when insufficient_privilege then blocked := true; end;
+    begin delete from public.reference_brief_decisions where brief_id = rb_id; exception when insufficient_privilege then blocked := true; end;
     assert blocked, 'FAIL: a decision was deleted';
 
     -- ---- Demo brand can't; anon sees nothing ------------------------------------------------------------
     perform set_config('role', admin_role, true);
     perform set_config('request.jwt.claims', '', true);
-    update public.reference_briefs set status = 'failed' where id = brief;
+    update public.reference_briefs set status = 'failed' where id = rb_id;
     update public.organizations set is_demo = true where id = org_a;
     perform set_config('role', 'authenticated', true);
     perform set_config('request.jwt.claims', json_build_object('sub', user_a, 'role', 'authenticated')::text, true);
