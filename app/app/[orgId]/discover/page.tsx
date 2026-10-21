@@ -10,6 +10,7 @@ import { TAXONOMY } from "@/lib/content/tags";
 import { feedCostEstimate, feedPlan, rankVideos, suggestTags, TABS, type FeedPurpose, type Tab } from "@/lib/discover/discover";
 import { refreshTopContentNow, saveTopContentSettings } from "./actions";
 import { TikTokPlayer } from "./video-card";
+import { breakDownPicked } from "../teardown/actions";
 
 export const metadata = { title: "Top content · Meravo" };
 
@@ -98,6 +99,15 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
       .sort((a, b) => Number(b.likes ?? 0) - Number(a.likes ?? 0));
   }
 
+  // Already broken down? Link to it instead of offering the button again.
+  const refs = [...videos.map((v) => v.external_id), ...ads.map((a) => `a${a.external_id}`)];
+  const { data: tds } = refs.length && !org.is_demo
+    ? await supabase.from("creative_teardowns").select("id, video_ref, status").eq("org_id", orgId).in("video_ref", refs).in("status", ["completed", "running"]).order("created_at", { ascending: false })
+    : { data: [] };
+  const broken = new Map<string, { id: string; status: string }>();
+  for (const t of tds ?? []) if (!broken.has(t.video_ref as string)) broken.set(t.video_ref as string, { id: t.id as string, status: t.status as string });
+  const canPick = !org.is_demo;
+
   const base = `/app/${orgId}/discover`;
   const href = (p: Record<string, string | null>) => {
     const q = new URLSearchParams();
@@ -105,6 +115,24 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
     for (const [k, v] of Object.entries(merged)) if (v && !(k === "tab" && v === "category") && !(k === "days" && v === "30")) q.set(k, v);
     return `${base}${q.size ? `?${q}` : ""}`;
   };
+  const pickAction = breakDownPicked.bind(null, orgId, base);
+  const picker = (ref: string, value: string | null) => {
+    const b = broken.get(ref);
+    if (b) return <p className="mt-1 text-xs"><Link href={`/app/${orgId}/teardown/${b.id}`} className="font-medium underline">{b.status === "running" ? "Breaking down…" : "See the breakdown →"}</Link></p>;
+    if (!canPick || !value) return null;
+    return (
+      <p className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+        <label className="flex items-center gap-1"><input type="checkbox" name="pick" value={value} /> Pick</label>
+        <button name="only" value={value} className="font-medium underline">Break this down</button>
+      </p>
+    );
+  };
+  const pickBar = canPick && (
+    <div className="sticky bottom-3 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-current/15 bg-[var(--background,white)] p-3 text-sm shadow-sm">
+      <span className="opacity-80">Tick up to 4 videos, then break them down together (about 10 cents each, from your AI budget). Then compare them side by side.</span>
+      <button className="primary-button">Break down the ticked videos</button>
+    </div>
+  );
   const chip = (active: boolean) => `rounded-full border px-3 py-1 text-sm ${active ? "border-current bg-current/10 font-semibold" : "border-current/20 opacity-80"}`;
 
   return (
@@ -178,7 +206,8 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
             {tab === "trending" && " Includes this week's trending hashtags from TikTok Creative Center."}
           </p>
           {videos.length === 0 && <p className="mt-4 text-sm opacity-80">No videos match these filters.</p>}
-          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <ActionForm action={pickAction} className="mt-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
             {videos.map((v) => {
               const t = tagOf(v);
               return (
@@ -197,11 +226,14 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
                     {v.is_ad && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-amber-950">Ad</span>}
                   </p>
                   {v.caption && <p className="mt-1 line-clamp-2 text-xs opacity-75">{v.caption}</p>}
+                  {picker(v.external_id, `v:${v.id}`)}
                   <p className="mt-1 text-xs opacity-60">{day(v.posted_at)}{v.duration_s ? ` · ${Math.round(Number(v.duration_s))}s` : ""}{v.matched_term ? ` · via #${v.matched_term.replace(/^#/, "")}` : ""} · <a href={v.url} target="_blank" rel="noreferrer" className="underline">TikTok</a> · <Link href={`/app/${orgId}/library/${v.id}`} className="underline">Details</Link></p>
                 </article>
               );
             })}
           </div>
+          {videos.length > 0 && pickBar}
+          </ActionForm>
         </>
       ) : (
         <>
@@ -209,7 +241,8 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
             TikTok Creative Center&apos;s most-liked ads this week ({sources.map((s) => (s.purpose === "feed_ads_all" ? "all industries" : `“${s.terms[0]}”`)).join(" and ")}).
             &ldquo;Click score&rdquo; is TikTok&apos;s 0–1 rating, not a real click rate. Videos are kept for 14 days.
           </p>
-          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <ActionForm action={pickAction} className="mt-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
             {ads.map((a) => (
               <article key={a.id} className="flex flex-col text-sm">
                 <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl bg-black">
@@ -220,6 +253,7 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
                 <p className="mt-2 font-medium">{a.brand_name ?? "Advertiser"}</p>
                 <p className="opacity-80">{compact(a.likes)} likes · click score {a.ctr_score === null ? "–" : Number(a.ctr_score).toFixed(2)}{a.cost_tier !== null ? ` · spend tier ${a.cost_tier}/5` : ""}</p>
                 {a.title && <p className="mt-1 line-clamp-2 text-xs opacity-75">{a.title}</p>}
+                {picker(`a${a.external_id}`, a.video ? `a:${a.id}` : null)}
                 <p className="mt-1 text-xs opacity-60">
                   {a.source}{a.duration_s ? ` · ${Math.round(Number(a.duration_s))}s` : ""}{host(a.landing_page) ? ` · goes to ${host(a.landing_page)}` : ""}
                   {a.details_url && <> · <a href={a.details_url} target="_blank" rel="noreferrer" className="underline">Creative Center</a></>}
@@ -227,6 +261,8 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
               </article>
             ))}
           </div>
+          {ads.some((a) => a.video) && pickBar}
+          </ActionForm>
         </>
       )}
     </>

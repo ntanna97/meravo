@@ -70,3 +70,31 @@ export async function collectCompetitor(orgId: string, competitorId: string, _p:
   }
   redirect(`/app/${orgId}/teardown#competitors`);
 }
+
+/** "Break this down" / "Break down selected": up to 4 library videos or kept Top ads the brand picked. */
+export async function breakDownPicked(orgId: string, back: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId)) return { error: "Unknown brand." };
+  if (!back.startsWith(`/app/${orgId}/`)) return { error: "Unknown page." };
+  const { parsePicks } = await import("@/lib/teardown/side-by-side");
+  const only = f.get("only");
+  const picks = parsePicks(only ? [String(only)] : f.getAll("pick").map(String));
+  if (picks.tooMany) return { error: "Pick up to 4 videos at a time." };
+  if (!picks.videos.length && !picks.ads.length) return { error: "Tick at least one video first." };
+  if (!process.env.TRIGGER_SECRET_KEY) return { error: "The AI kitchen isn't connected on this copy of the site (previews can't run it). Use meravo.vercel.app." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("teardown_runs")
+    .insert({ org_id: orgId, kind: "picked", picked_videos: picks.videos, picked_ads: picks.ads }).select("id").single();
+  if (error || !data) {
+    if (error?.code === "23505") return { error: "A breakdown is already running for this brand. Try again when it finishes (a few minutes)." };
+    if (error?.code === "P0D01") return { error: "This is the demo brand, so breakdowns are switched off." };
+    if (error?.code === "23514") return { error: error.message };
+    return { error: "Couldn't start. Please try again." };
+  }
+  try {
+    await tasks.trigger<typeof runTeardowns>("run-teardowns", { teardownRunId: data.id, orgId },
+      { concurrencyKey: orgId, idempotencyKey: `teardowns-${data.id}`, tags: [`org_${orgId}`] });
+  } catch {
+    return { error: "Couldn't hand this to the kitchen. Please try again." };
+  }
+  redirect(`/app/${orgId}/teardown?picked=1`);
+}

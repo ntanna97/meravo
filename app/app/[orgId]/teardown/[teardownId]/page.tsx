@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { fmtSec, formatValue, THEMES, type ThemeKey, type ThemeResult } from "@/lib/teardown/schema";
 import { tiktokUrl } from "@/lib/teardown/compare";
+import { kindLabel } from "@/lib/teardown/side-by-side";
 
 export const metadata = { title: "Teardown · Meravo" };
 
@@ -14,7 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Beat = { start: number; end: number; visual: string; spoken: string | null; on_screen_text: string | null; sound: string | null; key_frame: boolean };
 type Row = {
-  id: string; tiktok_id: string; creator: string | null; caption: string | null; views: number; gmv_usd: number; engagement_rate: number | null; cohort: "top" | "weak"; competitor_id: string | null;
+  id: string; tiktok_id: string | null; ad_id: string | null; creator: string | null; caption: string | null; views: number; gmv_usd: number; engagement_rate: number | null; cohort: "top" | "weak" | "picked"; competitor_id: string | null;
   status: string; error: string | null; duration_s: number | null; transcript: string | null; beats: Beat[];
   themes: Record<ThemeKey, ThemeResult>; summary: string | null; copy_this: string[]; created_at: string;
 };
@@ -25,7 +26,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
   const supabase = await createClient();
   const [{ data: org }, { data: t }, { data: frames }] = await Promise.all([
     supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle(),
-    supabase.from("creative_teardowns").select("id, tiktok_id, competitor_id, creator, caption, views, gmv_usd, engagement_rate, cohort, status, error, duration_s, transcript, beats, themes, summary, copy_this, created_at").eq("id", teardownId).eq("org_id", orgId).maybeSingle(),
+    supabase.from("creative_teardowns").select("id, tiktok_id, ad_id, competitor_id, creator, caption, views, gmv_usd, engagement_rate, cohort, status, error, duration_s, transcript, beats, themes, summary, copy_this, created_at").eq("id", teardownId).eq("org_id", orgId).maybeSingle(),
     supabase.from("teardown_frames").select("n, at_s, storage_path").eq("teardown_id", teardownId).order("n"),
   ]);
   if (!org || !t) notFound();
@@ -40,6 +41,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
   const views = Number(row.views);
   const gmv = Number(row.gmv_usd);
   const publicMode = row.engagement_rate !== null && gmv === 0;
+  const { data: ad } = row.ad_id ? await supabase.from("top_ads").select("brand_name, likes, details_url").eq("id", row.ad_id).maybeSingle() : { data: null };
 
   return (
     <>
@@ -47,11 +49,13 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
       <p className="mt-4 text-sm"><Link href={`/app/${orgId}/teardown`} className="underline">← All teardowns</Link></p>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${row.cohort === "top" ? "text-emerald-800" : "opacity-60"}`}>{row.competitor_id ? "Competitor video" : publicMode ? (row.cohort === "top" ? "Most engaging" : "Least engaging") : row.cohort === "top" ? "Best seller" : "Weaker video"}</p>
+          <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${row.cohort === "top" ? "text-emerald-800" : "opacity-60"}`}>{row.competitor_id ? "Competitor video" : kindLabel(row)}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">{row.creator ? `@${row.creator}` : "Unknown creator"}</h1>
           {row.caption && <p className="mt-1 max-w-3xl text-sm opacity-70">{row.caption}</p>}
           <p className="mt-2 text-sm tabular-nums">
-            {publicMode
+            {row.ad_id
+              ? `TikTok ad${ad?.likes ? ` · ${compact(Number(ad.likes))} likes` : ""} (TikTok Creative Center)`
+              : publicMode
               ? `${compact(views)} views · ${(Number(row.engagement_rate) * 100).toFixed(1)}% engagement (public data, no sales)`
               : `${usd(gmv)} sales · ${compact(views)} views · ${views ? usd((gmv / views) * 1000) : "–"} per 1,000 views`}
             {row.duration_s ? ` · ${fmtSec(Number(row.duration_s))} long` : ""}
@@ -59,9 +63,11 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
         </div>
         {org.is_demo ? (
           <p className="text-sm opacity-70">Sample video: frames are illustrations.</p>
-        ) : (
+        ) : row.tiktok_id ? (
           <a href={tiktokUrl(row.tiktok_id, row.creator)} target="_blank" rel="noopener noreferrer" className="secondary-button">Watch on TikTok ↗</a>
-        )}
+        ) : ad?.details_url ? (
+          <a href={ad.details_url} target="_blank" rel="noopener noreferrer" className="secondary-button">See in Creative Center ↗</a>
+        ) : null}
       </div>
 
       {row.status !== "completed" ? (
@@ -152,7 +158,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
             </details>
           )}
           <p className="mt-6 text-xs opacity-60">
-            Every point above is tied to a moment in the video; points the AI couldn&apos;t tie to a moment were removed. The video itself was
+            Every point above is tied to a moment in the video; points the AI couldn&apos;t tie to a moment were removed. The downloaded copy was
             deleted after this breakdown. Frames are kept privately for your brand.
           </p>
         </>
