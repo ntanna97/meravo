@@ -444,6 +444,14 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
       ),
     },
     listings: [...latestListing.values()],
+    referenceBriefs: await (async () => {
+      const { data: rb } = await supabase.from("reference_briefs").select("id, title, created_at, guard_status").eq("org_id", orgId)
+        .eq("status", "completed").neq("guard_status", "blocked").order("created_at", { ascending: false }).limit(10);
+      const ids = (rb ?? []).map((r) => r.id as string);
+      const { data: dec } = ids.length ? await supabase.from("reference_brief_decisions").select("brief_id").in("brief_id", ids) : { data: [] };
+      const decided = new Set((dec ?? []).map((d) => d.brief_id as string));
+      return (rb ?? []).filter((r) => !decided.has(r.id as string)).map((r) => ({ id: r.id as string, title: r.title as string | null, created_at: r.created_at as string }));
+    })(),
     weekly: {
       hasProducts: (productCount ?? 0) > 0,
       briefsThisWeek: (weeklyRuns ?? []).length > 0,

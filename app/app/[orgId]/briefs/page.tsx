@@ -213,6 +213,15 @@ async function Briefs({
   const testsOf = (id: string) => ((tests ?? []) as { id: string; code: string; hypothesis_id: string }[]).filter((t) => t.hypothesis_id === id);
   const listsOf = (id: string) => ((shortlists ?? []) as { id: string; hypothesis_id: string }[]).filter((t) => t.hypothesis_id === id).map((t) => t.id);
   const pastRuns = (runs ?? []).filter((r) => r.id !== thisWeek?.id && r.status === "completed");
+  const { data: refRaw } = await supabase.from("reference_briefs").select("id, product_id, teardown_ids, status, title, guard_status, created_at")
+    .eq("org_id", orgId).order("created_at", { ascending: false }).limit(20);
+  const refBriefs = (refRaw ?? []) as { id: string; product_id: string; teardown_ids: string[]; status: string; title: string | null; guard_status: string | null }[];
+  const { data: refDec } = refBriefs.length
+    ? await supabase.from("reference_brief_decisions").select("brief_id, decision").in("brief_id", refBriefs.map((r) => r.id)).order("seq", { ascending: false })
+    : { data: [] };
+  const refDecision = new Map<string, string>();
+  for (const d of refDec ?? []) if (!refDecision.has(d.brief_id as string)) refDecision.set(d.brief_id as string, d.decision as string);
+  const productName = new Map(((products ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
 
   return (
     <>
@@ -283,6 +292,24 @@ async function Briefs({
           </>
         ) : !working && (
           <p className="mt-6 rounded-xl border border-current/15 p-5 text-sm opacity-70">No briefs yet this week for this product.</p>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold">Briefs from videos you studied</h2>
+        <p className="mt-1 text-sm opacity-70">
+          Written from 1–4 breakdowns: pick videos on <Link href={`/app/${orgId}/discover`} className="underline">Top content</Link>, break them down,
+          then use &ldquo;Write a brief&rdquo; on the <Link href={`/app/${orgId}/teardown/compare`} className="underline">compare page</Link>.
+        </p>
+        {refBriefs.length === 0 ? <p className="mt-3 text-sm opacity-60">None yet.</p> : (
+          <ul className="mt-3 space-y-2 text-sm">
+            {refBriefs.map((r) => (
+              <li key={r.id} className="rounded-xl border border-current/15 p-3">
+                <Link href={`/app/${orgId}/briefs/ref/${r.id}`} className="font-medium underline">{r.title ?? (r.status === "completed" ? "Brief" : "Writing…")}</Link>
+                <span className="opacity-70"> · {productName.get(r.product_id) ?? "product"} · {(r.teardown_ids as string[]).length} reference{(r.teardown_ids as string[]).length === 1 ? "" : "s"} · {refDecision.get(r.id) === "approve" ? "approved" : refDecision.get(r.id) === "reject" ? "rejected" : r.status === "completed" ? (r.guard_status === "blocked" ? "blocked by the safety check" : "waiting for approval") : r.status}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

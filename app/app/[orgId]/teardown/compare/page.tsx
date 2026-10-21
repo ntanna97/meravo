@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
+import { WriteBriefForm } from "../../briefs/write-brief-form";
 import { fmtSec, type ThemeKey, type ThemeResult } from "@/lib/teardown/schema";
 import { beatsByMoment, compareRows, framesByMoment, kindLabel, MAX_COMPARE, MOMENTS, parseCompareIds, type Beat } from "@/lib/teardown/side-by-side";
 
@@ -24,11 +25,12 @@ async function Compare({ params, searchParams }: { params: Promise<{ orgId: stri
   const onlyDiff = sp.diff === "1";
   const supabase = await createClient();
   const cols = "id, video_ref, creator, caption, views, gmv_usd, engagement_rate, cohort, competitor_id, ad_id, status, duration_s, beats, themes, summary, copy_this, created_at";
-  const [{ data: org }, { data: chosen }, { data: all }] = await Promise.all([
+  const [{ data: org }, { data: chosen }, { data: all }, { data: products }] = await Promise.all([
     supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle(),
     ids.length ? supabase.from("creative_teardowns").select(cols).eq("org_id", orgId).in("id", ids) : Promise.resolve({ data: [] }),
     supabase.from("creative_teardowns").select("id, video_ref, creator, caption, cohort, competitor_id, ad_id, engagement_rate, gmv_usd, created_at")
       .eq("org_id", orgId).eq("status", "completed").order("created_at", { ascending: false }).limit(120),
+    supabase.from("products").select("id, name").eq("org_id", orgId).order("name").limit(200),
   ]);
   if (!org) notFound();
   const picked = ids.map((id) => ((chosen ?? []) as T[]).find((t) => t.id === id)).filter((t): t is T => !!t && t.status === "completed");
@@ -158,6 +160,9 @@ async function Compare({ params, searchParams }: { params: Promise<{ orgId: stri
           </div>
           {shown.length === 0 && <p className="mt-3 text-sm opacity-70">No differences: these breakdowns agree on every point.</p>}
         </div>
+      )}
+      {picked.length >= 2 && (
+        <WriteBriefForm orgId={orgId} teardownIds={picked.map((t) => t.id)} products={(products ?? []) as { id: string; name: string }[]} isDemo={Boolean(org.is_demo)} />
       )}
     </>
   );

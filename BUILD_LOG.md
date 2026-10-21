@@ -100,6 +100,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-21 — Turn the videos you studied into a brief
+**What we did:** On the compare page (or any single breakdown) there's now a "Write a brief" button. Pick the product, and Meravo writes one brief modelled on those videos: three opening lines, a shot list timed to the second, do's and don'ts, and what the creator may say about the product. Each brief has two buttons: "For a creator" (simple) and "For an agency" (with the reference frames, credits and why it works).
+**Why:** Studying great videos only helps if it turns into clear instructions someone can film from.
+**It's like…:** After tasting the best dishes in town, the head chef writes a recipe card for the cooks: what to make, in what order, and how to make it your own.
+**How Neil can check it worked:** Open Briefs and look for the new "Briefs from videos you studied" section. Writing a real one costs about 4 cents, so it's best tested once the kitchen keys are in.
+**Anything scary or important?** Only verified product claims can be used. The safety check blocks medical wording and made-up numbers, and flags lines copied word for word from someone else's video. A person must approve a brief before it can be shared.
+**Next step:** Share an approved brief with a private link and a PDF.
+
 ### 2026-10-20 — Pick any video, break it down, and compare up to 4 side by side
 **What we did:** Every video on Top content (and every kept top ad, and every library video) now has a "Break this down" button. You can also tick up to 4 and break them down together. A new Compare page puts 2–4 breakdowns next to each other, lined up by the first 3 seconds, the middle and the ending, and highlights where they differ.
 **Why:** So a brand can study exactly the videos it admires, not only the ones Meravo picks, and see what the winners have in common.
