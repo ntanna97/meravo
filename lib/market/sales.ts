@@ -3,7 +3,7 @@
 // No network or database code, so it runs in the unit tests.
 
 export const MARKET_ACTOR = "jmlp/tiktok-shop-scraper";
-export const marketMonthlyCapUsd = () => Number(process.env.MARKET_MONTHLY_CAP_USD ?? "5");
+export const marketMonthlyCapUsd = () => Number(process.env.MARKET_MONTHLY_CAP_USD ?? "15");
 export const trackerEnabled = () => process.env.SALES_TRACKER_ENABLED === "true";
 /** Budget guess per run (pay-per-product plus proxy traffic), used only for the monthly cap check. */
 export const EST_RUN_USD = 0.25;

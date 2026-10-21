@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { ActionForm } from "@/components/action-form";
 import { summarise, todayNY } from "@/lib/market/sales";
-import { snapshotsFor } from "./data";
+import { snapshotsFor, videosFor } from "./data";
+import { MarketVideoLink } from "./video-link";
+import { topMovers, unitsPer1k } from "@/lib/market/attribution";
 import { snapshotNow } from "./actions";
 
 export const metadata = { title: "Skincare sales · Meravo" };
@@ -43,6 +45,13 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
   const snaps = list.length ? await snapshotsFor(supabase, list.map((p) => p.id), since) : new Map();
   const rows = list.map((p) => ({ p, s: summarise(snaps.get(p.id) ?? []) }))
     .sort((a, b) => (b.s.units7d ?? -1) - (a.s.units7d ?? -1) || Number(b.p.latest_sold_count ?? 0) - Number(a.p.latest_sold_count ?? 0));
+  const { data: creditRows } = await supabase.from("market_video_credits").select("product_id, video_id, est_units, confidence")
+    .gte("jump_date", new Date(Date.parse(`${todayNY()}T00:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10)).limit(2000);
+  const credits = (creditRows ?? []) as { product_id: string; video_id: string; est_units: number; confidence: string }[];
+  const movers = topMovers(credits).slice(0, 12);
+  const moverVideos = await videosFor(supabase, movers.map((m) => m.video_id));
+  const productOf = new Map(credits.map((c) => [c.video_id, c.product_id]));
+  const titleOf = new Map(list.map((p) => [p.id, p.title]));
   const lastRun = (runs ?? []).find((r) => r.status === "completed") ?? null;
   const historyDays = Math.max(0, ...rows.map((r) => r.s.historyDays));
   const jumpsThisWeek = rows.flatMap((r) => r.s.jumps.filter((j) => Date.parse(j.date) >= Date.parse(todayNY()) - 7 * 86_400_000).map((j) => ({ ...j, r })))
@@ -54,7 +63,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Skincare sales on TikTok Shop</h1>
       <p className="mt-2 max-w-3xl text-sm opacity-80">
         Every day Meravo reads the public &ldquo;sold&rdquo; count on the top skincare products and works out how many units each sold, and
-        when sales suddenly jumped. Next, each jump gets matched to the videos posted just before it, so you can see which videos
+        when sales suddenly jumped. Each jump is then matched to the videos posted just before it, so you can see which videos
         actually moved units. Estimates from public data, not shop reports.
       </p>
       {sp.started && <p className="mt-4 rounded-lg border border-current/20 bg-current/5 px-4 py-2 text-sm">Today&apos;s snapshot is on its way: about 5–10 minutes.</p>}
@@ -87,6 +96,37 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
           </ul>
         </section>
       )}
+
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold">Videos that moved the most units (last 30 days)</h2>
+        {movers.length === 0 ? (
+          <p className="mt-2 text-sm opacity-70">None yet. After each snapshot Meravo looks for the videos posted just before any new sales jump.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="text-xs uppercase tracking-[0.08em] opacity-60">
+                <tr><th className="px-3 py-2">Video</th><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Est. units moved</th><th className="px-3 py-2 text-right">Units per 1,000 views</th><th className="px-3 py-2">Match</th></tr>
+              </thead>
+              <tbody className="divide-y divide-current/10">
+                {movers.map((m) => {
+                  const v = moverVideos.get(m.video_id);
+                  const pid = productOf.get(m.video_id);
+                  return (
+                    <tr key={m.video_id}>
+                      <td className="max-w-[340px] px-3 py-2 text-xs">{v ? <MarketVideoLink v={v} /> : "Video"}</td>
+                      <td className="max-w-[220px] px-3 py-2 text-xs">{pid ? <Link href={`/app/${orgId}/market/${pid}`} className="underline">{(titleOf.get(pid) ?? "Product").slice(0, 50)}</Link> : ""}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">~{n0(m.est_units)}{m.jumps > 1 ? <span className="block text-xs opacity-60">{m.jumps} jumps</span> : null}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{unitsPer1k(m.est_units, v?.views ?? null) ?? "–"}</td>
+                      <td className="px-3 py-2 text-xs">{m.best === "high" ? "Strong" : m.best === "medium" ? "Likely" : "Possible"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-2 text-xs opacity-60">Estimates: each jump&apos;s extra units are shared between the linked videos posted in the 3 days before it, by views. Ads and LIVEs aren&apos;t seen, so some jumps stay unexplained.</p>
+      </section>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Top skincare products</h2>
