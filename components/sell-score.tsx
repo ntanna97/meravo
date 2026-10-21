@@ -36,3 +36,24 @@ export function SellScoreBadge({ score }: { score: SellScore }) {
     </details>
   );
 }
+
+/** Small version for video cards: one line, reasons on click. Nothing when the video can't be scored. */
+export function SellScoreChip({ score }: { score: SellScore }) {
+  if (score.multiplier === null) return null;
+  const up = score.multiplier >= 1;
+  return (
+    <details className="mt-1 text-xs">
+      <summary className={`inline-flex cursor-pointer rounded-full px-2 py-0.5 font-medium ${up ? "bg-emerald-500/15 text-emerald-800" : "bg-amber-500/15 text-amber-800"}`}>
+        Likely to sell: {score.multiplier}× · {score.confidence}
+      </summary>
+      <ul className="mt-1 space-y-0.5 opacity-80">
+        {score.parts.map((p) => (
+          <li key={p.dimension}>
+            {NAMES[p.dimension] ?? p.dimension} {label(p.dimension as "hook_type", p.value)}: {p.lift! >= 0 ? "+" : ""}{Math.round(p.lift! * 100)}% ({p.videos} videos, {p.source === "brand" ? "your sales" : "skincare"})
+          </li>
+        ))}
+        <li className="opacity-70">vs {score.versus}. Predicted from its style, not from this video&apos;s sales.</li>
+      </ul>
+    </details>
+  );
+}

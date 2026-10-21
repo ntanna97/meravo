@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { backtest, brandEvidence, marketEvidence, sellScore } from "../../lib/market/score.ts";
+import { backtest, brandEvidence, marketEvidence, rankBySell, sellScore } from "../../lib/market/score.ts";
 import { marketPatterns, type LabelledVideo } from "../../lib/market/patterns.ts";
 
 const brand = [
@@ -53,4 +53,11 @@ assert.equal(bt.beatHit, 12);
 assert.ok(bt.rankCorr! > 0.5, `rank correlation ${bt.rankCorr}`);
 assert.equal(backtest(vids.slice(0, 5)), null, "too few videos to judge");
 assert.ok(marketEvidence(marketPatterns(vids).patterns).some((e) => e.strong));
+const rows = [
+  { id: "pov", views: 9_000_000, hook_type: "pov" },
+  { id: "ba", views: 1000, hook_type: "before_after" },
+  { id: "q", views: 5000, hook_type: "question" },
+  { id: "pov2", views: 10, hook_type: "pov" },
+];
+assert.deepEqual(rankBySell(rows, (r) => sellScore({ hook_type: r.hook_type }, brand, market)).map((r) => r.id), ["ba", "q", "pov", "pov2"], "scored first, then unscored by views");
 console.log("ALL SELL SCORE TESTS PASSED");
