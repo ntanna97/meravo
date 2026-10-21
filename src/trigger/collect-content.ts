@@ -1,3 +1,4 @@
+import { fetchText, inBatches } from "../../lib/content/fetch-text";
 import { logger, task, wait } from "@trigger.dev/sdk";
 import { tagVideos } from "./tag-videos";
 import { ApifyClient } from "apify-client";
@@ -21,23 +22,6 @@ const TERMINAL = new Set(["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"]);
 function apify() {
   if (!process.env.APIFY_TOKEN) throw new Error("APIFY_TOKEN is not set in the kitchen");
   return new ApifyClient({ token: process.env.APIFY_TOKEN });
-}
-
-/** Fetch text with the Apify token when the link points at Apify storage. */
-async function fetchText(url: string): Promise<string | null> {
-  try {
-    const u = new URL(url);
-    const headers: Record<string, string> = {};
-    if (u.hostname.endsWith("apify.com")) headers.Authorization = `Bearer ${process.env.APIFY_TOKEN}`;
-    const r = await fetch(u, { headers, signal: AbortSignal.timeout(15000) });
-    return r.ok ? await r.text() : null;
-  } catch {
-    return null;
-  }
-}
-
-async function inBatches<T>(items: T[], size: number, fn: (t: T) => Promise<void>) {
-  for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map(fn));
 }
 
 // Collects public TikTok videos for a brand's search via Apify (DELIBERATE EXCEPTION to the PRD's

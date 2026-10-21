@@ -101,6 +101,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-21 — Meravo learns which video styles sell skincare
+**What we did:** Every video that helped make a sales jump now gets labels: its hook, format, who made it, how long it is and how big the creator is. The "Skincare sales" page has a new "What sells in skincare" box showing which styles sell the most units per 1,000 views. Skincare brands' weekly briefs now use these results as extra evidence.
+**Why:** Likes don't pay the bills. This tells brands which kinds of videos actually sell, measured across the whole skincare market, not just their own shop.
+**It's like…:** After counting which critics brought in diners, we notice the ones who show a "before and after" photo bring in twice as many people. So we tell our cooks to ask for that.
+**How Neil can check it worked:** Open "Skincare sales". For now it says "Not enough yet". Once the tracker has run for a few weeks, the boxes fill in, and rows with only a few videos say "early signal".
+**Anything scary or important?** The labels come from AI reading captions and spoken words, not from watching the video, so they can be wrong. It costs about 0.2 cents per video and comes out of the tracker's $15 a month. Nothing runs until the tracker is switched on.
+**Next step:** Turn these patterns into a simple "will this sell?" score for a brand's own video ideas.
+
 ### 2026-10-21 — Meravo works out which videos made a product's sales jump
 **What we did:** After each daily sales count, Meravo looks at any product whose sales suddenly jumped. It searches TikTok for recent videos about that product and keeps only the ones that link to it. Then it splits the extra sales between the videos posted in the 3 days before, giving bigger shares to videos with more views. The "Skincare sales" page now has "Videos that moved the most units", and each jump on a product page lists its videos.
 **Why:** This is what nobody else shows: which videos actually sold, not just which got likes. Over time it becomes our own list of "videos that sell", the start of a sales score.
