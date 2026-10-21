@@ -10,7 +10,8 @@ Brands then click "Connect Shopify" on their Connections page and approve it in 
    - **App URL:** `https://meravo.vercel.app`
    - **Allowed redirection URL:** `https://meravo.vercel.app/api/shopify/callback`
    - **Embedded in Shopify admin:** off (Meravo runs on its own site).
-   - **Access scopes:** `read_products, read_inventory, write_draft_orders, read_orders`
+   - **Access scopes:** `read_products, read_inventory, write_draft_orders, read_orders, read_fulfillments`
+     (`read_fulfillments` was added in step 39 for shipping updates. Stores connected before that must click Connect again once to approve it.)
    - **Compliance webhooks** (customer data request, customer redact, shop redact): `https://meravo.vercel.app/api/shopify/webhook`
 4. Copy the **Client ID** and **Client secret**.
 
@@ -31,3 +32,13 @@ Public apps must use expiring tokens, which Meravo already does.
 - OAuth "authorization code grant" with `expiring=1`. The callback checks Shopify's HMAC, the shop domain and a one-time state cookie, then stores the one-time code in Vault through an owner-only function. The kitchen (`verify-shopify`) swaps it for an expiring token (refresh token lasts 90 days), checks the scopes, subscribes to webhooks and syncs products.
 - Tokens live only in Vault; only the brand's own kitchen job can read them (`private.shopify_job_secret`). The token refreshes about two minutes before it expires, under a per-brand lock.
 - Webhooks: `/api/shopify/webhook` verifies `X-Shopify-Hmac-Sha256` and only enqueues `shopify-event`. Privacy webhooks are acknowledged: Meravo stores no Shopify customer data.
+
+## Gifted sample orders (step 39)
+
+- An approved **gifted** sample card shows "Create Shopify order". Two choices:
+  - **Email a free checkout link** (`draftOrderInvoiceSend`): Shopify emails the creator; they type their own address into Shopify's checkout. Meravo never sees it.
+  - **Just make the draft**: the brand opens it in Shopify, adds the address there and completes it.
+- The draft has a 100% discount, $0 shipping, the tags `meravo-seeding` and `meravo-sample-<sample id>`, and a note attribute `meravo_sample`.
+- Kitchen tasks: `create-shopify-sample-order` (picks the variant by SKU, else the most-stocked active one; refuses if stock is short and marks the sample "out of stock"), `check-shopify-sample-order` ("Check Shopify for updates" button, backup for missed webhooks).
+- Webhooks: `orders/create` finds the sample by tag or note attribute → "order created" (order id, source Shopify). `fulfillments/*` → shipped / delivered / delayed / lost, and `orders/cancelled` → cancelled, matched by the order id. The usual sample rules apply (moves that don't make sense are skipped).
+- TikTok Shop samples can never get a Shopify order (the database refuses).

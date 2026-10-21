@@ -8,7 +8,7 @@ import { inputClass } from "@/lib/ui";
 import { CLOSED, EXCEPTIONS } from "@/lib/creators/samples";
 import { bulkSampleUpdate } from "../crm-actions";
 import { SampleCard, type SampleEventRow, type SampleRow } from "../sample-card";
-import { stockByProduct } from "../stock";
+import { shopifyOrders, stockByProduct } from "../stock";
 
 export const metadata = { title: "Samples · Meravo" };
 
@@ -27,7 +27,7 @@ async function Samples({ params, searchParams }: { params: Promise<{ orgId: stri
   ]);
   if (!org) notFound();
   const samples = (rows ?? []) as SampleRow[];
-  const stock = await stockByProduct(supabase, orgId);
+  const [stock, shop] = await Promise.all([stockByProduct(supabase, orgId), shopifyOrders(supabase, orgId)]);
   const handle = new Map((creators ?? []).map((c) => [c.id as string, c.handle as string]));
   const product = new Map((products ?? []).map((p) => [p.id as string, p.name as string]));
   const groups = [
@@ -71,7 +71,7 @@ async function Samples({ params, searchParams }: { params: Promise<{ orgId: stri
           <h2 className="text-lg font-semibold">{g.title} <span className="font-normal opacity-75">({g.list.length})</span></h2>
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             {g.list.map((s) => (
-              <SampleCard key={s.id} orgId={orgId} sample={s} stock={stock.get(s.product_id) ?? null} isOwner={role?.role === "owner"} back={back}
+              <SampleCard key={s.id} orgId={orgId} sample={s} stock={stock.get(s.product_id) ?? null} shopify={{ connected: shop.connected, order: shop.bySample.get(s.id) ?? null, emails: shop.emailsByCreator.get(s.creator_id) ?? [] }} isOwner={role?.role === "owner"} back={back}
                 title={`@${handle.get(s.creator_id) ?? "creator"} · ${product.get(s.product_id) ?? "product"}`}
                 events={((events ?? []) as SampleEventRow[]).filter((e) => e.sample_id === s.id).reverse()} />
             ))}

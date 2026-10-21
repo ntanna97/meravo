@@ -10,7 +10,13 @@ const PRIVACY_ONLY = new Set(["customers/data_request", "customers/redact"]);
 // Only the fields Meravo needs travel on: never customer names, emails, addresses or phone numbers.
 function minimal(topic: string, p: Record<string, unknown>): Record<string, unknown> {
   const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v).slice(0, 200) : null);
-  if (topic.startsWith("orders/")) return { id: str(p.id), name: str(p.name), tags: str(p.tags), cancelled_at: str(p.cancelled_at), fulfillment_status: str(p.fulfillment_status) };
+  if (topic.startsWith("orders/")) {
+    // Only Meravo's own sample marker is kept from the order's notes.
+    const notes = Array.isArray(p.note_attributes) ? (p.note_attributes as { name?: unknown; value?: unknown }[]) : [];
+    const marker = notes.find((n) => n?.name === "meravo_sample");
+    return { id: str(p.id), name: str(p.name), tags: str(p.tags), cancelled_at: str(p.cancelled_at), fulfillment_status: str(p.fulfillment_status),
+      note_attributes: marker ? [{ name: "meravo_sample", value: str(marker.value) }] : [] };
+  }
   if (topic.startsWith("fulfillments/")) return { id: str(p.id), order_id: str(p.order_id), status: str(p.status), shipment_status: str(p.shipment_status), tracking_number: str(p.tracking_number) };
   return {};
 }

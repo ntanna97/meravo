@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 // expiring offline tokens; the code is exchanged only in the kitchen. Nothing here touches the network.
 
 type Env = Record<string, string | undefined>;
-export const SCOPES = ["read_products", "read_inventory", "write_draft_orders", "read_orders"] as const;
+export const SCOPES = ["read_products", "read_inventory", "write_draft_orders", "read_orders", "read_fulfillments"] as const;
 export const API_VERSION_DEFAULT = "2026-07";
 export const SHOP_RE = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
 
@@ -82,3 +82,59 @@ export function tokenSet(r: { access_token: string; scope?: string; expires_in?:
   return { access_token: r.access_token, refresh_token: r.refresh_token ?? null, expires_at: r.expires_in ? now + r.expires_in * 1000 : null, scope: r.scope ?? "" };
 }
 export const needsRefresh = (t: TokenSet, now = Date.now()) => t.expires_at !== null && t.expires_at - now < 120_000;
+
+// ---------------------------------------------------------------------------
+// Gifted sample orders (Step 39)
+// ---------------------------------------------------------------------------
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const SAMPLE_TAG = "meravo-seeding";
+export const sampleTag = (sampleId: string) => `meravo-sample-${sampleId.toLowerCase()}`;
+
+export type VariantRow = { variant_gid: string; sku: string | null; inventory_quantity: number | null; product_status: string | null };
+/** The variant to ship: the sample's SKU if given, else the active variant with the most stock. */
+export function pickVariant(variants: VariantRow[], sku: string | null): VariantRow | null {
+  const live = variants.filter((v) => !v.product_status || v.product_status === "active");
+  if (sku) {
+    const bySku = live.find((v) => v.sku && v.sku.trim().toLowerCase() === sku.trim().toLowerCase());
+    if (bySku) return bySku;
+  }
+  return [...live].sort((a, b) => (b.inventory_quantity ?? 0) - (a.inventory_quantity ?? 0))[0] ?? null;
+}
+
+/** A $0 draft order: 100% off, free shipping, tagged so the order can be matched back to the sample. */
+export function draftOrderInput(i: { variantGid: string; quantity: number; sampleId: string; email: string | null; currency: string; handle: string }) {
+  return {
+    lineItems: [{ variantId: i.variantGid, quantity: Math.max(1, Math.min(10, Math.round(i.quantity))) }],
+    appliedDiscount: { value: 100, valueType: "PERCENTAGE", title: "Creator sample", description: "Gifted by the brand via Meravo" },
+    shippingLine: { title: "Creator sample (free)", priceWithCurrency: { amount: "0.00", currencyCode: i.currency } },
+    tags: [SAMPLE_TAG, sampleTag(i.sampleId)],
+    note: `Creator sample for @${i.handle.slice(0, 40)} (no charge). Created by Meravo.`,
+    customAttributes: [{ key: "meravo_sample", value: i.sampleId }],
+    ...(i.email ? { email: i.email } : {}),
+  };
+}
+
+/** Finds the Meravo sample id on a Shopify order (tag or order attribute), or null. */
+export function sampleIdFromOrder(o: { tags?: string | null; note_attributes?: { name?: string; value?: string }[] | null }): string | null {
+  for (const t of (o.tags ?? "").split(",").map((x) => x.trim().toLowerCase())) {
+    const m = t.match(/^meravo-sample-([0-9a-f-]{36})$/);
+    if (m && UUID.test(m[1])) return m[1];
+  }
+  for (const a of o.note_attributes ?? []) if (a?.name === "meravo_sample" && a.value && UUID.test(a.value)) return a.value.toLowerCase();
+  return null;
+}
+
+/** Shopify fulfillment news → the sample status it means (null = nothing to record). */
+export function fulfillmentStatus(topic: string, f: { status?: string | null; shipment_status?: string | null }): "shipped" | "delivered" | "delayed" | "lost" | "cancelled" | null {
+  const ship = (f.shipment_status ?? "").toLowerCase();
+  const st = (f.status ?? "").toLowerCase();
+  if (st === "cancelled" || st === "error" || st === "failure") return st === "cancelled" ? "cancelled" : "lost";
+  if (ship === "delivered") return "delivered";
+  if (ship === "failure") return "lost";
+  if (ship === "attempted_delivery" || ship === "delayed") return "delayed";
+  if (topic === "fulfillments/create" || ["in_transit", "out_for_delivery", "confirmed", "label_printed", "label_purchased", "ready_for_pickup", "picked_up"].includes(ship) || st === "success") return "shipped";
+  return null;
+}
+
+export const adminDraftUrl = (shop: string, draftGid: string) =>
+  `https://admin.shopify.com/store/${shop.replace(/\.myshopify\.com$/, "")}/draft_orders/${draftGid.split("/").pop()}`;
