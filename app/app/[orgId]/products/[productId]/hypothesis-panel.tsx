@@ -38,8 +38,9 @@ const when = (s: string) => new Date(s).toLocaleString("en-US", { timeZone: "Ame
 type TestRef = { id: string; code: string; status: string };
 
 function IdeaCard({
-  orgId, productId, idea, history, claims, videos, tests, evidence,
+  orgId, productId, idea, history, claims, videos, tests, evidence, position,
 }: {
+  position?: number;
   orgId: string; productId: string; idea: Idea; history: Decision[]; evidence: { brand: Evidence[]; market: Evidence[] };
   claims: Map<string, { claim_text: string; status: string }>; videos: Map<string, string | null>; tests: TestRef[];
 }) {
@@ -50,7 +51,7 @@ function IdeaCard({
   return (
     <li id={`idea-${idea.id}`} className="rounded-xl border border-current/15 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-semibold">#{idea.rank} {title}</h3>
+        <h3 className="text-base font-semibold">#{position ?? idea.rank} {title}</h3>
         <span className="flex flex-wrap gap-2 text-xs font-medium">
           <span className={`rounded-full px-2 py-0.5 ${g.cls}`}>{g.text}</span>
           {latest && (
@@ -205,7 +206,9 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
   const allRuns = (runs ?? []) as Run[];
   const latest = allRuns[0] ?? null;
   const working = latest?.status === "pending" || latest?.status === "running";
-  const byRun = (runId: string) => ideas.filter((i) => i.hypothesis_run_id === runId).sort((a, b) => a.rank - b.rank);
+  // Best predicted sellers first (live "Will this sell?" score), then the AI's own order.
+  const live = (i: Idea) => sellScore(i, evidence.brand, evidence.market).multiplier ?? 0;
+  const byRun = (runId: string) => ideas.filter((i) => i.hypothesis_run_id === runId).sort((a, b) => live(b) - live(a) || a.rank - b.rank);
   const approvedEarlier = ideas.filter((i) => i.hypothesis_run_id !== latest?.id && historyOf.get(i.id)?.[0]?.decision === "approve");
 
   return (
@@ -234,8 +237,8 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
             <>
               {latest.summary && <p className="text-sm">{latest.summary}</p>}
               <ul className="mt-4 space-y-4">
-                {byRun(latest.id).map((idea) => (
-                  <IdeaCard key={idea.id} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} evidence={evidence} />
+                {byRun(latest.id).map((idea, n) => (
+                  <IdeaCard key={idea.id} position={n + 1} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} evidence={evidence} />
                 ))}
               </ul>
               <p className="mt-3 text-xs opacity-50">

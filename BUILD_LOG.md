@@ -101,6 +101,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-21 — The AI now aims for ideas that sell
+**What we did:** Before Claude writes ideas or weekly briefs, Meravo now shows it the style combinations that score best for selling, and the styles that score badly. Every new idea saves its "Will this sell?" score. Ideas and briefs are shown best first, and the Today page asks you to decide on the strongest one first.
+**Why:** Before, the score only graded ideas after they were written. Now it guides the writing, so the first idea you see is the one most likely to make money.
+**It's like…:** Telling the chef "spicy dishes sell best here" before they plan tomorrow's specials, instead of only after.
+**How Neil can check it worked:** Write fresh creative ideas for a product that has sales data. The ideas appear best-scoring first, and the Today page shows "predicted 1.4× average" next to them.
+**Anything scary or important?** No new cost worth counting (a slightly longer message to Claude). Scores still only use strong evidence, so a brand without sales data gets the same ideas as before.
+**Next step:** Show brands, after a test or a creator post, how close the score's prediction was, so trust is earned in front of them.
+
 ### 2026-10-21 — Top content shows which trending videos are likely to sell
 **What we did:** Every video on the Top content page now has a "Likely to sell: 1.3×" tag when Meravo knows enough about its style. A new "Likely to sell first" button puts the videos with the best sales styles at the top, instead of just the most viewed.
 **Why:** A video with 10 million views can still sell nothing. Brands should copy the styles that sell, not just the ones that get watched.

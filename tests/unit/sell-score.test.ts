@@ -61,3 +61,19 @@ const rows = [
 ];
 assert.deepEqual(rankBySell(rows, (r) => sellScore({ hook_type: r.hook_type }, brand, market)).map((r) => r.id), ["ba", "q", "pov", "pov2"], "scored first, then unscored by views");
 console.log("ALL SELL SCORE TESTS PASSED");
+
+// Steering the AI: the best combination uses the strongest labels; weak and negative styles never appear in it.
+import { bestStyles, styleBlock } from "../../lib/market/score.ts";
+const nm = (_d: string, v: string) => v;
+const bs = bestStyles(brand, market, nm);
+assert.equal(bs.best[0].idea.hook_type, "before_after");
+assert.equal(bs.best[0].idea.demo_style, "texture_shot");
+assert.ok(!bs.best.some((c) => c.idea.format === "routine"), "negative styles are not suggested");
+assert.ok(bs.best.every((c) => c.score.multiplier! > 1));
+assert.deepEqual(bs.avoid.map((e) => e.value), ["routine"]);
+const sb = styleBlock(brand, market, nm)!;
+assert.ok(sb.startsWith("<style_scores>") && sb.endsWith("</style_scores>"));
+assert.ok(sb.includes("1. hook before_after + demo texture_shot"));
+assert.ok(sb.includes("- format routine: -20% (20 videos, this brand's sales)"));
+assert.equal(styleBlock([], [], nm), null);
+console.log("ALL STYLE STEERING TESTS PASSED");

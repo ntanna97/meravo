@@ -71,14 +71,14 @@ function SalesPanel({ dims, overall, labelled, total }: { dims: { dim: "hook_typ
   );
 }
 
-function BriefCard({ orgId, idea, decision, tests, shortlists, evidence }: { orgId: string; idea: Idea; decision: { decision: string; edited_title: string | null; edited_hypothesis: string | null } | null; tests: { id: string; code: string }[]; shortlists: string[]; evidence: { brand: Evidence[]; market: Evidence[] } }) {
+function BriefCard({ orgId, idea, decision, tests, shortlists, evidence, position }: { position?: number; orgId: string; idea: Idea; decision: { decision: string; edited_title: string | null; edited_hypothesis: string | null } | null; tests: { id: string; code: string }[]; shortlists: string[]; evidence: { brand: Evidence[]; market: Evidence[] } }) {
   const b = idea.brief;
   const title = decision?.edited_title ?? idea.title;
   const approved = decision?.decision === "approve";
   return (
     <li id={`brief-${idea.id}`} className="rounded-xl border border-current/15 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-xl font-semibold">Brief {idea.rank}: {title}</h3>
+        <h3 className="text-xl font-semibold">Brief {position ?? idea.rank}: {title}</h3>
         <span className="text-xs font-medium">
           {approved ? <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-white">Approved</span>
             : decision?.decision === "reject" ? <span className="rounded-full bg-current/10 px-2 py-0.5">Rejected</span>
@@ -292,8 +292,10 @@ async function Briefs({
           <>
             {thisWeek.summary && <p className="mt-6 text-[15px]">{thisWeek.summary}</p>}
             <ul className="mt-4 space-y-5">
-              {ideas.filter((i) => i.hypothesis_run_id === thisWeek.id).map((i) => (
-                <BriefCard key={i.id} orgId={orgId} idea={i} decision={decisionOf.get(i.id) ?? null} tests={testsOf(i.id)} shortlists={listsOf(i.id)} evidence={evidence} />
+              {ideas.filter((i) => i.hypothesis_run_id === thisWeek.id)
+                .sort((a, b) => (sellScore(b, evidence.brand, evidence.market).multiplier ?? 0) - (sellScore(a, evidence.brand, evidence.market).multiplier ?? 0) || a.rank - b.rank)
+                .map((i, n) => (
+                <BriefCard key={i.id} position={n + 1} orgId={orgId} idea={i} decision={decisionOf.get(i.id) ?? null} tests={testsOf(i.id)} shortlists={listsOf(i.id)} evidence={evidence} />
               ))}
             </ul>
           </>

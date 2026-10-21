@@ -97,5 +97,13 @@ console.log("ALL CRM FEED TESTS PASSED");
   const feed = buildFeed({ ...empty, referenceBriefs: [{ id: "rb1", title: "Glow test", created_at: "2026-10-20T10:00:00Z" }] });
   const item = feed.find((i) => i.key === "ref-brief-rb1");
   if (!item || item.group !== "decide" || !item.href.endsWith("/briefs/ref/rb1")) throw new Error("reference brief not in the Today feed");
-  console.log("REFERENCE BRIEF FEED TEST PASSED");
+  // Step 49: among ideas waiting for a decision, the one predicted to sell best comes first and says so.
+const scored = buildFeed({ ...empty, ideas: [
+  { id: "low", product_id: "p1", product: "Dew Serum", title: "Low", guard: "ok", created_at: "2026-11-05", decision: null, hasTest: false, hasShortlist: false, sell: 0.8 },
+  { id: "high", product_id: "p1", product: "Dew Serum", title: "High", guard: "ok", created_at: "2026-11-01", decision: null, hasTest: false, hasShortlist: false, sell: 1.6 },
+  { id: "none", product_id: "p1", product: "Dew Serum", title: "None", guard: "ok", created_at: "2026-11-06", decision: null, hasTest: false, hasShortlist: false },
+] });
+assert.deepEqual(scored.map((i) => i.key), ["idea-high", "idea-none", "idea-low"]);
+assert.ok(scored[0].detail!.includes("predicted 1.6× average"));
+console.log("REFERENCE BRIEF FEED TEST PASSED");
 }

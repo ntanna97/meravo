@@ -2,12 +2,12 @@
 // no AI): the page gathers the facts through RLS, this decides what to show and in what order.
 
 export type Priority = 1 | 2 | 3; // 1 = decide now, 2 = do soon, 3 = worth doing
-export type FeedItem = { key: string; priority: Priority; group: "decide" | "do" | "improve" | "fix"; title: string; detail?: string; href: string; cta: string; at?: string };
+export type FeedItem = { key: string; priority: Priority; group: "decide" | "do" | "improve" | "fix"; title: string; detail?: string; href: string; cta: string; at?: string; /** Higher goes first within the same priority and group (e.g. ideas predicted to sell better). */ boost?: number };
 
 export type Facts = {
   orgId: string;
   today: string; // YYYY-MM-DD
-  ideas: { id: string; product_id: string; product: string; title: string; guard: "ok" | "flagged" | "blocked"; created_at: string; decision: "approve" | "reject" | null; hasTest: boolean; hasShortlist: boolean; source?: string }[];
+  ideas: { id: string; product_id: string; product: string; title: string; guard: "ok" | "flagged" | "blocked"; created_at: string; decision: "approve" | "reject" | null; hasTest: boolean; hasShortlist: boolean; source?: string; sell?: number | null }[];
   tests: { id: string; code: string; title: string; status: string; start_date: string | null; days: number; uploads: number; latestVerdict: string | null; latestReadoutId: string | null; decidedReadoutIds: string[]; created_at: string }[];
   creators: { creator_id: string; product_id: string; handle: string; product: string; stage: string | null; stage_at: string | null; hasApproval: boolean; shortlist_id: string | null;
     /** Posted-video check: whether a link was added, and the newest check (any post) for this creator × product. */
@@ -54,8 +54,9 @@ export function buildFeed(f: Facts): FeedItem[] {
     if (i.decision === null && i.guard !== "blocked")
       items.push({
         key: `idea-${i.id}`, priority: 1, group: "decide", title: brief ? `Approve or reject the brief “${i.title}”` : `Approve or reject the idea “${i.title}”`,
-        detail: `${i.product}${brief ? " · this week's brief" : ""}${i.guard === "flagged" ? " · has a safety warning to check" : ""}`,
+        detail: `${i.product}${brief ? " · this week's brief" : ""}${i.sell ? ` · predicted ${i.sell}× average` : ""}${i.guard === "flagged" ? " · has a safety warning to check" : ""}`,
         href: brief ? `${base}/briefs?product=${i.product_id}#brief-${i.id}` : `${base}/products/${i.product_id}#idea-${i.id}`, cta: "Decide", at: i.created_at,
+        boost: i.sell && i.sell > 1 ? i.sell - 1 : 0,
       });
     else if (i.decision === "approve" && !i.hasTest && !i.hasShortlist)
       items.push({
@@ -146,5 +147,5 @@ export function buildFeed(f: Facts): FeedItem[] {
     items.push({ key: `claims-${u.product_id}`, priority: 3, group: "improve", title: `Verify ${u.count} claim${u.count === 1 ? "" : "s"} on ${u.product}`, detail: "The AI only uses verified claims (each needs a source).", href: `${base}/products/${u.product_id}`, cta: "Verify" });
 
   const order = { decide: 0, fix: 1, do: 2, improve: 3 } as const;
-  return items.sort((a, b) => a.priority - b.priority || order[a.group] - order[b.group] || (b.at ?? "").localeCompare(a.at ?? ""));
+  return items.sort((a, b) => a.priority - b.priority || order[a.group] - order[b.group] || (b.boost ?? 0) - (a.boost ?? 0) || (b.at ?? "").localeCompare(a.at ?? ""));
 }
