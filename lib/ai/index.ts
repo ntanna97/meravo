@@ -75,18 +75,46 @@ export async function callStructured<T extends z.ZodTypeAny>(
   const cap = monthlyCapUsd();
   const spent = await monthSpendUsd(c.orgId);
   if (spent >= cap) throw new AiBudgetError(spent, cap);
+  return invoke(c, { org_id: c.orgId }, (r) =>
+    withOrg(c.orgId, (tx) =>
+      tx`insert into public.cost_ledger
+           (org_id, feature, provider, model, input_tokens, output_tokens, cost_usd, trace_id, run_id)
+         values (${c.orgId}, ${c.feature}, ${PRICES[c.model].provider}, ${c.model},
+                 ${r.inputTokens}, ${r.outputTokens}, ${r.cost}, ${r.traceId}, ${c.runId ?? null})`,
+    ).then(() => undefined),
+  );
+}
 
+/**
+ * Platform AI calls that belong to no brand (the shared skincare market dataset). Same doorway, schema and
+ * Langfuse tracing (tagged org "platform"), but the budget is the platform's: the caller passes what is left
+ * of its monthly cap and records the cost itself (e.g. in market_label_runs), never in a brand's cost_ledger.
+ */
+export async function callStructuredPlatform<T extends z.ZodTypeAny>(
+  c: Omit<StructuredCall<T>, "orgId"> & { remainingUsd: number; record: (r: { cost: number; inputTokens: number; outputTokens: number }) => Promise<void> },
+): Promise<{ data: z.infer<T>; costUsd: number; model: string; traceId: string | null }> {
+  if (c.remainingUsd <= 0) throw new AiBudgetError(0, 0, "The platform's monthly budget for this feature is used up.");
+  return invoke(c, { org_id: "platform" }, (r) => c.record(r));
+}
+
+type Receipt = { cost: number; inputTokens: number; outputTokens: number; traceId: string | null };
+
+async function invoke<T extends z.ZodTypeAny>(
+  c: Omit<StructuredCall<T>, "orgId">,
+  meta: { org_id: string },
+  record: (r: Receipt) => Promise<void>,
+): Promise<{ data: z.infer<T>; costUsd: number; model: string; traceId: string | null }> {
   const lf = getLangfuse();
   const trace = lf?.trace({
     name: c.feature,
-    metadata: { org_id: c.orgId, feature: c.feature, run_id: c.runId },
-    tags: [`org:${c.orgId}`, `feature:${c.feature}`],
+    metadata: { ...meta, feature: c.feature, run_id: c.runId },
+    tags: [`org:${meta.org_id}`, `feature:${c.feature}`],
   });
   const gen = trace?.generation({
     name: `${c.feature}:${c.toolName}`,
     model: c.model,
     input: { system: c.system, user: c.user },
-    metadata: { org_id: c.orgId, feature: c.feature },
+    metadata: { ...meta, feature: c.feature },
   });
 
   try {
@@ -111,12 +139,7 @@ export async function callStructured<T extends z.ZodTypeAny>(
     const cost = costUsd(c.model, inputTokens, outputTokens);
 
     // 3. Record the receipt even if the answer turns out invalid (the money was spent).
-    await withOrg(c.orgId, (tx) =>
-      tx`insert into public.cost_ledger
-           (org_id, feature, provider, model, input_tokens, output_tokens, cost_usd, trace_id, run_id)
-         values (${c.orgId}, ${c.feature}, ${PRICES[c.model].provider}, ${c.model},
-                 ${inputTokens}, ${outputTokens}, ${cost}, ${trace?.id ?? null}, ${c.runId ?? null})`,
-    );
+    await record({ cost, inputTokens, outputTokens, traceId: trace?.id ?? null });
 
     const block = res.content.find((b) => b.type === "tool_use");
     const parsed = c.schema.safeParse(block && "input" in block ? block.input : undefined);

@@ -18,6 +18,9 @@ import { findingsBlock, headlineFindings, type Basis, type Finding } from "../..
 import { expertBlock, raterStats, videoScores, type Rating, type VideoScore } from "../../lib/review/ratings";
 import { buildSalesBlock, guardBrief, WEEKLY_BRIEF_SYSTEM, WeeklyBriefBatchSchema, type SalesPattern, type TopSeller } from "../../lib/briefs/briefs";
 
+import { isSkincare, marketBlock, marketPatterns } from "../../lib/market/patterns";
+import { loadLabelledVideos } from "../../lib/market/load";
+
 const SALES_DIMENSIONS = ["hook_type", "format", "demo_style", "cta", "creator_type", "tone"] as const;
 
 type Payload = { hypothesisRunId: string; orgId: string };
@@ -93,8 +96,11 @@ export const generateHypotheses = task({
       let teardown: Finding[] = [];
       let teardownBasis: Basis = "sales";
       let expert: { top: VideoScore[]; bottom: VideoScore[]; caps: Map<string, string | null> } | null = null;
+      let market: string | null = null;
       let sales: { overall: number | null; totalViews: number; totalGmv: number; patterns: SalesPattern[]; topSellers: TopSeller[] } | null = null;
       if (run.kind === "weekly_brief") {
+        // Skincare products also get the public "what sells in skincare" patterns (Step 46), as weaker evidence.
+        if (isSkincare(product?.category ?? null, product?.name ?? null)) market = marketBlock(marketPatterns(await loadLabelledVideos(tx)));
         const [own] = await tx`select count(*)::int as n from public.shop_videos_latest(${orgId}::uuid, ${run.product_id}::uuid) where views > 0`;
         const scope = own.n >= 10 ? run.product_id : null;
         const [tot] = await tx`
@@ -135,7 +141,7 @@ export const generateHypotheses = task({
           topSellers: top.map((t) => ({ ref: t.video_ref, creator: t.creator, caption: t.caption, views: Number(t.views), gmv: Number(t.gmv_usd), gmv_per_1k: t.gmv_per_1k === null ? null : Number(t.gmv_per_1k), hook_type: t.hook_type, format: t.format, demo_style: t.demo_style })),
         };
       }
-      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales, teardown, teardownBasis, expert };
+      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales, teardown, teardownBasis, expert, market };
     });
     if (!input) return { skipped: "already handled" };
 
@@ -174,7 +180,7 @@ export const generateHypotheses = task({
             feature: "weekly_briefs",
             model: "claude-sonnet-5-5",
             system: WEEKLY_BRIEF_SYSTEM,
-            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}${input.teardown.length ? `\n\n${findingsBlock(headlineFindings(input.teardown), input.teardownBasis)}` : ""}${input.expert ? `\n\n${expertBlock(input.expert)}` : ""}`,
+            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}${input.teardown.length ? `\n\n${findingsBlock(headlineFindings(input.teardown), input.teardownBasis)}` : ""}${input.expert ? `\n\n${expertBlock(input.expert)}` : ""}${input.market ? `\n\n${input.market}` : ""}`,
             schema: WeeklyBriefBatchSchema,
             toolName: "write_weekly_briefs",
             toolDescription: "Write 3 ready-to-film weekly briefs, best first, grounded in what sold.",

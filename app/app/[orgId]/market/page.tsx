@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { ActionForm } from "@/components/action-form";
 import { summarise, todayNY } from "@/lib/market/sales";
-import { snapshotsFor, videosFor } from "./data";
+import { labelledVideosSince, snapshotsFor, videosFor } from "./data";
+import { MARKET_DIMENSIONS, SOLID, marketLabel, marketPatterns, type MarketDim } from "@/lib/market/patterns";
 import { MarketVideoLink } from "./video-link";
 import { topMovers, unitsPer1k } from "@/lib/market/attribution";
 import { snapshotNow } from "./actions";
@@ -52,6 +53,8 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
   const moverVideos = await videosFor(supabase, movers.map((m) => m.video_id));
   const productOf = new Map(credits.map((c) => [c.video_id, c.product_id]));
   const titleOf = new Map(list.map((p) => [p.id, p.title]));
+  const sells = marketPatterns(await labelledVideosSince(supabase, new Date(Date.parse(`${todayNY()}T00:00:00Z`) - 90 * 86_400_000).toISOString().slice(0, 10)));
+  const SHOW: MarketDim[] = ["hook_type", "format", "creator_type", "creator_size", "length", "demo_style"];
   const lastRun = (runs ?? []).find((r) => r.status === "completed") ?? null;
   const historyDays = Math.max(0, ...rows.map((r) => r.s.historyDays));
   const jumpsThisWeek = rows.flatMap((r) => r.s.jumps.filter((j) => Date.parse(j.date) >= Date.parse(todayNY()) - 7 * 86_400_000).map((j) => ({ ...j, r })))
@@ -96,6 +99,48 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
           </ul>
         </section>
       )}
+
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold">What sells in skincare</h2>
+        <p className="mt-1 max-w-3xl text-sm opacity-80">
+          Units sold per 1,000 views for the videos linked to sales jumps (last 90 days), by style.
+          {sells.overallPer1k !== null && <> Average: <strong>{sells.overallPer1k}</strong> units per 1,000 views across {sells.videos} videos ({sells.labelled} labelled).</>}
+        </p>
+        {sells.overallPer1k === null ? (
+          <p className="mt-2 text-sm opacity-70">Not enough yet. This fills in as sales jumps get matched to videos, usually after 2–4 weeks of tracking.</p>
+        ) : (
+          <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {SHOW.map((dim) => {
+              const rows = sells.patterns.filter((p) => p.dimension === dim).slice(0, 5);
+              if (!rows.length) return null;
+              const max = Math.max(...rows.map((r) => r.per1k), sells.overallPer1k ?? 0, 0.01);
+              return (
+                <div key={dim} className="rounded-xl border border-current/15 p-4">
+                  <h3 className="text-sm font-semibold">{MARKET_DIMENSIONS[dim]}</h3>
+                  <ul className="mt-2 space-y-2">
+                    {rows.map((r) => (
+                      <li key={r.value} className="text-xs">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-medium">{marketLabel(dim, r.value)}{!r.solid && <span className="ml-1 rounded bg-current/10 px-1 py-0.5 text-[10px] uppercase tracking-wide opacity-70">early signal</span>}</span>
+                          <span className="tabular-nums">{r.per1k} <span className="opacity-60">· {r.videos} videos</span></span>
+                        </div>
+                        <div className="mt-1 h-1.5 rounded bg-current/10" aria-hidden="true">
+                          <div className="h-1.5 rounded bg-[var(--accent)]" style={{ width: `${Math.max(2, (r.per1k / max) * 100)}%`, opacity: r.solid ? 1 : 0.4 }} />
+                        </div>
+                        {r.lift !== null && r.solid && <span className="opacity-70">{r.lift >= 0 ? "+" : ""}{Math.round(r.lift * 100)}% vs average</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <p className="mt-2 text-xs opacity-60">
+          Labels come from each video&apos;s caption and spoken words (AI, text only). &ldquo;Early signal&rdquo; = fewer than {SOLID.videos} videos or {new Intl.NumberFormat("en-US").format(SOLID.views)} views: interesting, not proven.
+          Public estimates; skincare brands&apos; weekly briefs use the proven rows as extra evidence.
+        </p>
+      </section>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Videos that moved the most units (last 30 days)</h2>

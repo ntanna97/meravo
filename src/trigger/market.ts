@@ -3,6 +3,11 @@ import { ApifyClient } from "apify-client";
 import { withWorker } from "../../lib/db/worker";
 import { APIFY_ACTOR, buildActorInput, mapApifyItem, type VideoRow } from "../../lib/content/apify";
 import { EST_RUN_USD, MARKET_ACTOR, dailyUnits, detectJumps, mapMarketProduct, marketMonthlyCapUsd, snapshotInput, todayNY, trackerEnabled, type Jump, type MarketProductRow } from "../../lib/market/sales";
+import { fetchText, inBatches } from "../../lib/content/fetch-text";
+import { vttToText } from "../../lib/content/apify";
+import { buildTagPrompt, matchTags, TAG_SYSTEM, TAG_VERSION, TagBatchSchema } from "../../lib/content/tags";
+import { AiBudgetError, callStructuredPlatform } from "../../lib/ai";
+import { EST_LABEL_BATCH_USD, MARKET_LABEL_BATCH, MAX_LABELS_PER_RUN } from "../../lib/market/patterns";
 import { EST_MATCH_USD, METHOD_VERSION, RESULTS_PER_SEARCH, attribute, brandName, jumpsToSearch, linkType, postedDayNY, productQuery, type Candidate } from "../../lib/market/attribution";
 
 const TERMINAL = new Set(["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"]);
@@ -12,7 +17,8 @@ type Tx = Parameters<Parameters<typeof withWorker>[0]>[0];
 async function marketSpent(tx: Tx): Promise<number> {
   const [{ spent }] = await tx`
     select (coalesce((select sum(cost_usd) from public.market_runs where created_at >= date_trunc('month', now())), 0)
-          + coalesce((select sum(cost_usd) from public.market_match_runs where created_at >= date_trunc('month', now())), 0))::float8 as spent`;
+          + coalesce((select sum(cost_usd) from public.market_match_runs where created_at >= date_trunc('month', now())), 0)
+          + coalesce((select sum(cost_usd) from public.market_label_runs where created_at >= date_trunc('month', now())), 0))::float8 as spent`;
   return Number(spent);
 }
 
@@ -224,6 +230,14 @@ export const marketMatchVideos = task({
       }
       const final = (await client.run(started.id).get()) ?? run;
       const cost = Number((final.usageTotalUsd ?? EST_MATCH_USD).toFixed(4));
+      // Spoken scripts (subtitles) for the linked videos only, so their labels aren't caption-only guesses.
+      const transcripts = new Map<string, string>();
+      const withSubs = [...new Map(found.filter((f) => f.row.subtitle_url).map((f) => [f.row.external_id, f.row])).values()];
+      await inBatches(withSubs, 8, async (r) => {
+        const vtt = await fetchText(r.subtitle_url!);
+        const text = vtt ? vttToText(vtt) : "";
+        if (text) transcripts.set(r.external_id, text);
+      });
 
       const result = await withWorker(async (tx) => {
         let linked = 0;
@@ -234,18 +248,20 @@ export const marketMatchVideos = task({
               external_id, url, caption, language, posted_at, duration_s, is_ad, is_sponsored, is_slideshow,
               has_shop_product, location, hashtags, mentions, effects, author_handle, author_name, author_verified,
               author_followers, author_total_likes, author_video_count, author_is_seller, author_bio, music_name,
-              music_author, music_original, views, likes, comments, shares, saves, cover_url, raw)
+              music_author, music_original, views, likes, comments, shares, saves, cover_url, raw, transcript, transcript_source)
             values (
               ${r.external_id}, ${r.url}, ${r.caption}, ${r.language}, ${r.posted_at}, ${r.duration_s}, ${r.is_ad},
               ${r.is_sponsored}, ${r.is_slideshow}, ${r.has_shop_product}, ${r.location}, ${r.hashtags}, ${r.mentions},
               ${r.effects}, ${r.author_handle}, ${r.author_name}, ${r.author_verified}, ${r.author_followers},
               ${r.author_total_likes}, ${r.author_video_count}, ${r.author_is_seller}, ${r.author_bio}, ${r.music_name},
               ${r.music_author}, ${r.music_original}, ${r.views}, ${r.likes}, ${r.comments}, ${r.shares}, ${r.saves},
-              ${r.cover_url}, ${tx.json(r.raw as never)})
+              ${r.cover_url}, ${tx.json(r.raw as never)}, ${transcripts.get(r.external_id) ?? null}, ${transcripts.has(r.external_id) ? "subtitles" : null})
             on conflict (platform, external_id) do update set
               caption = excluded.caption, views = excluded.views, likes = excluded.likes, comments = excluded.comments,
               shares = excluded.shares, saves = excluded.saves, has_shop_product = excluded.has_shop_product,
-              cover_url = excluded.cover_url, raw = excluded.raw, last_refreshed_at = now()
+              cover_url = excluded.cover_url, raw = excluded.raw, last_refreshed_at = now(),
+              transcript = coalesce(excluded.transcript, content_videos.transcript),
+              transcript_source = coalesce(excluded.transcript_source, content_videos.transcript_source)
             returning id`;
           const [l] = await tx`
             insert into public.market_product_videos (product_id, video_id, link_type, matched_query)
@@ -264,9 +280,109 @@ export const marketMatchVideos = task({
       });
       await finish("completed", { jumps: plan.picks.length, linked: result.linked, credits: result.credits, cost });
       logger.log("Jump videos matched", { jumps: plan.picks.length, ...result, cost });
+      if (result.credits > 0) await marketLabelVideos.trigger({}, { idempotencyKey: `market-label-${today}-${runId}` });
       return { jumps: plan.picks.length, ...result, cost };
     } catch (err) {
       await finish("failed", { error: err instanceof Error ? err.message : "Unknown error" }).catch(() => undefined);
+      throw err;
+    }
+  },
+});
+
+// Step 46: label the videos credited with sales (hook, format, creator type…) so "What sells in skincare" can
+// compare units per 1,000 views by label. Labels are the library's shared ones: a video already labelled (by any
+// brand's collection) is reused for free. Platform AI spend (no brand): recorded in market_label_runs and capped
+// by the tracker's monthly budget.
+export const marketLabelVideos = task({
+  id: "market-label-videos",
+  maxDuration: 1800,
+  concurrency: { total: 1 },
+  retry: { maxAttempts: 1 },
+  run: async (_: Record<string, never>, { ctx }) => {
+    if (!trackerEnabled()) return { skipped: "SALES_TRACKER_ENABLED is not true" };
+    const claimed = await withWorker(async (tx) => {
+      await tx`update public.market_label_runs set status = 'failed', error = 'Stopped without finishing.', completed_at = now()
+               where status = 'running' and created_at < now() - interval '1 hour'`;
+      const videos = await tx`
+        select v.id, v.caption, v.hashtags, v.transcript, v.top_comments, v.duration_s, v.has_shop_product, v.author_bio
+        from (select video_id, sum(est_units) as units from public.market_video_credits group by video_id) c
+        join public.content_videos v on v.id = c.video_id
+        left join public.content_video_tags t on t.video_id = v.id
+        where t.video_id is null or t.tag_version < ${TAG_VERSION}
+        order by c.units desc limit ${MAX_LABELS_PER_RUN}`;
+      if (!videos.length) return null;
+      const remaining = marketMonthlyCapUsd() - (await marketSpent(tx));
+      if (remaining < EST_LABEL_BATCH_USD) {
+        await tx`insert into public.market_label_runs (status, error, run_id, completed_at)
+                 values ('skipped', ${`Monthly tracker budget used ($${marketMonthlyCapUsd()}).`}, ${ctx.run.id}, now())`;
+        return null;
+      }
+      const [r] = await tx`insert into public.market_label_runs (to_label, run_id) values (${videos.length}, ${ctx.run.id})
+                           on conflict do nothing returning id`;
+      return r ? { runId: r.id as string, videos } : null;
+    });
+    if (!claimed) return { skipped: "nothing to label, budget used, or already running" };
+    const { runId } = claimed;
+    let labelled = 0;
+    let cost = 0;
+    try {
+      for (let i = 0; i < claimed.videos.length; i += MARKET_LABEL_BATCH) {
+        const batch = claimed.videos.slice(i, i + MARKET_LABEL_BATCH) as unknown as (Parameters<typeof buildTagPrompt>[0][number] & { id: string })[];
+        const remaining = marketMonthlyCapUsd() - (await withWorker((tx) => marketSpent(tx)));
+        const ai = await callStructuredPlatform({
+          feature: "market_labels",
+          model: "claude-haiku-5-5",
+          system: TAG_SYSTEM,
+          user: buildTagPrompt(batch),
+          schema: TagBatchSchema,
+          toolName: "label_videos",
+          toolDescription: "Return one label object per video, matched by ref.",
+          maxTokens: 6000,
+          runId: ctx.run.id,
+          remainingUsd: remaining - EST_LABEL_BATCH_USD,
+          record: async (r) => {
+            cost += r.cost;
+            await withWorker((tx) => tx`update public.market_label_runs set cost_usd = ${Number(cost.toFixed(4))} where id = ${runId}`);
+          },
+        });
+        const matched = matchTags(batch, ai.data.videos);
+        await withWorker(async (tx) => {
+          for (const { video, tag } of matched) {
+            await tx`
+              insert into public.content_video_tags (
+                video_id, hook_type, hook_text, format, demo_style, claims, claim_types, cta, cta_text, creator_type,
+                tone, product_category, skin_concerns, audience, mentions_price, has_discount, confidence, evidence,
+                basis, model, tag_version, tagged_at)
+              values (
+                ${video.id}, ${tag.hook_type}, ${tag.hook_text}, ${tag.format}, ${tag.demo_style}, ${tag.claims},
+                ${tag.claim_types}, ${tag.cta}, ${tag.cta_text ?? null}, ${tag.creator_type}, ${tag.tone},
+                ${tag.product_category ?? null}, ${tag.skin_concerns.map((s) => s.toLowerCase())}, ${tag.audience ?? null},
+                ${tag.mentions_price}, ${tag.has_discount}, ${Math.round(tag.confidence * 100) / 100}, ${tag.evidence},
+                'text', ${ai.model}, ${TAG_VERSION}, now())
+              on conflict (video_id) do update set
+                hook_type = excluded.hook_type, hook_text = excluded.hook_text, format = excluded.format,
+                demo_style = excluded.demo_style, claims = excluded.claims, claim_types = excluded.claim_types,
+                cta = excluded.cta, cta_text = excluded.cta_text, creator_type = excluded.creator_type,
+                tone = excluded.tone, product_category = excluded.product_category,
+                skin_concerns = excluded.skin_concerns, audience = excluded.audience,
+                mentions_price = excluded.mentions_price, has_discount = excluded.has_discount,
+                confidence = excluded.confidence, evidence = excluded.evidence, model = excluded.model,
+                tag_version = excluded.tag_version, tagged_at = now()`;
+          }
+          labelled += matched.length;
+          await tx`update public.market_label_runs set labelled = ${labelled} where id = ${runId}`;
+        });
+      }
+      await withWorker((tx) => tx`update public.market_label_runs set status = 'completed', completed_at = now() where id = ${runId}`);
+      logger.log("Market videos labelled", { labelled, of: claimed.videos.length, cost });
+      return { labelled, cost };
+    } catch (err) {
+      const budget = err instanceof AiBudgetError;
+      await withWorker((tx) => tx`
+        update public.market_label_runs set status = ${budget ? "skipped" : "failed"},
+          error = ${(err instanceof Error ? err.message : "Unknown error").slice(0, 500)}, completed_at = now()
+        where id = ${runId}`).catch(() => undefined);
+      if (budget) return { stopped: "budget", labelled };
       throw err;
     }
   },
