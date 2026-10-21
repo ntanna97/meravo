@@ -9,6 +9,7 @@ import type { triageReply } from "@/src/trigger/triage-reply";
 import type { sendEmail } from "@/src/trigger/send-email";
 import { CONTACT_CHANNELS, normaliseContact } from "@/lib/email/email";
 import type { writeFollowUp } from "@/src/trigger/write-follow-up";
+import type { checkShopifySampleOrder, createShopifySampleOrder } from "@/src/trigger/shopify-orders";
 import { KINDS, type FollowUpKind } from "@/lib/creators/followups";
 import { guardOutreach } from "@/lib/creators/outreach";
 import type { ClaimIn } from "@/lib/content/hypotheses";
@@ -541,4 +542,48 @@ export async function requestEmailSend(orgId: string, approvalId: string, kind: 
     return { error: "Couldn't hand this to the kitchen. Please try again." };
   }
   redirect(safeBack(orgId, back));
+}
+
+/** Asks the kitchen to create a $0 Shopify draft order for an approved gifted sample. */
+export async function orderInShopify(orgId: string, sampleId: string, back: string, _p: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(sampleId)) return { error: "Unknown sample." };
+  if (!back.startsWith(`/app/${orgId}/creators`)) return { error: "Unknown page." };
+  if (!process.env.TRIGGER_SECRET_KEY) return { error: "The kitchen isn't connected on this copy of the site." };
+  const mode = String(f.get("mode") ?? "");
+  if (mode !== "invoice" && mode !== "manual") return { error: "Pick how the creator gives their address." };
+  const contact = mode === "invoice" ? String(f.get("contact_id") ?? "") : null;
+  if (mode === "invoice" && !UUID.test(contact ?? "")) return { error: "Pick the creator's email address." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("shopify_sample_orders").insert({ org_id: orgId, sample_id: sampleId, mode, contact_id: contact }).select("id").single();
+  if (error) {
+    if (error.code === "23505") return { error: "This sample already has a Shopify order." };
+    if (error.code === "P0D01") return { error: "Switched off for the demo brand." };
+    if (error.code === "23514" || error.code === "42501") return { error: error.message };
+    return { error: "Couldn't start. Please try again." };
+  }
+  try {
+    await tasks.trigger<typeof createShopifySampleOrder>("create-shopify-sample-order", { requestId: data.id, orgId },
+      { concurrencyKey: orgId, idempotencyKey: `shopify-sample-${data.id}`, tags: [`org_${orgId}`] });
+  } catch {
+    return { error: "Saved, but couldn't hand it to the kitchen. Please try again in a minute." };
+  }
+  redirect(back);
+}
+
+/** Re-reads the draft order and its shipping from Shopify (backup if an update was missed). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function checkShopifyOrder(orgId: string, requestId: string, back: string, _p: ActionResult, _f: FormData): Promise<ActionResult> {
+  if (!UUID.test(orgId) || !UUID.test(requestId)) return { error: "Unknown order." };
+  if (!back.startsWith(`/app/${orgId}/creators`)) return { error: "Unknown page." };
+  if (!process.env.TRIGGER_SECRET_KEY) return { error: "The kitchen isn't connected on this copy of the site." };
+  const supabase = await createClient();
+  const { data } = await supabase.from("shopify_sample_orders").select("draft_gid").eq("id", requestId).eq("org_id", orgId).maybeSingle();
+  if (!data?.draft_gid) return { error: "There's no Shopify draft to check yet." };
+  try {
+    await tasks.trigger<typeof checkShopifySampleOrder>("check-shopify-sample-order", { requestId, orgId },
+      { concurrencyKey: orgId, idempotencyKey: `shopify-check-${requestId}-${Math.floor(Date.parse(new Date().toISOString()) / 60_000)}`, tags: [`org_${orgId}`] });
+  } catch {
+    return { error: "Couldn't hand this to the kitchen. Please try again." };
+  }
+  redirect(back);
 }

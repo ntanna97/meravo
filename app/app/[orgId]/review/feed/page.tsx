@@ -21,7 +21,7 @@ async function Feed({ params }: { params: Promise<{ orgId: string }> }) {
     : { data: null };
   const canRate = mine?.role === "owner" || data.reviewers.some((r) => r.user_id === data.me && r.active);
   // A fresh order each visit (per person, per minute) so two experts don't see the same sequence.
-  const seed = [...(data.me ?? "")].reduce((a, c) => a + c.charCodeAt(0), 0) + Math.floor(Date.now() / 60000);
+  const seed = [...(data.me ?? "")].reduce((a, c) => a + c.charCodeAt(0), 0) + Math.floor(Date.parse(new Date().toISOString()) / 60000);
   const cards = canRate && !org.is_demo ? buildQueue([...data.videos.keys()], data.ratings, data.me ?? "", seed) : [];
   const meta = Object.fromEntries([...data.videos.values()].map((v) => [v.tiktok_id, { caption: v.caption, creator: v.creator }]));
 

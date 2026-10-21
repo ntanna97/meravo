@@ -1,7 +1,8 @@
 import { ActionForm } from "@/components/action-form";
 import { inputClass } from "@/lib/ui";
 import { EXCEPTIONS, PATHS, SAMPLE_STATUSES, TRANSITIONS, type SamplePath, type SampleStatus } from "@/lib/creators/samples";
-import { moveSample } from "./crm-actions";
+import { checkShopifyOrder, moveSample, orderInShopify } from "./crm-actions";
+import type { ShopifyOrderRow } from "./stock";
 
 export type SampleRow = {
   id: string; creator_id: string; product_id: string; campaign_id: string | null; path: SamplePath; sku: string | null; quantity: number;
@@ -18,10 +19,12 @@ export const STATUS_TONE = (s: SampleStatus) =>
     : ["rejected", "cancelled", "duplicate"].includes(s) ? "bg-current/10 line-through" : "bg-current/10";
 
 /** One sample: details, history and the allowed next steps. */
-export function SampleCard({ orgId, sample, events, back, title, isOwner, stock }: {
+export function SampleCard({ orgId, sample, events, back, title, isOwner, stock, shopify }: {
   orgId: string; sample: SampleRow; events: SampleEventRow[]; back: string; title: string; isOwner: boolean;
   /** Units in stock in Shopify for this product (null = not connected / not linked). */
   stock?: number | null;
+  /** Shopify connection, this sample's draft order, and the creator's current emails. */
+  shopify?: { connected: boolean; order: ShopifyOrderRow | null; emails: { id: string; value: string }[] };
 }) {
   const next = TRANSITIONS[sample.status].filter((s) => s !== "approved" || isOwner);
   return (
@@ -41,6 +44,7 @@ export function SampleCard({ orgId, sample, events, back, title, isOwner, stock 
           Shopify stock: {stock <= 0 ? "out of stock" : `${stock} left`}
         </p>
       )}
+      {sample.path === "gifted" && shopify?.connected && <ShopifyOrder orgId={orgId} sample={sample} back={back} {...shopify} />}
       {events.length > 0 && (
         <ol className="mt-2 space-y-0.5 text-xs opacity-80">
           {events.map((e, i) => <li key={i}>{when(e.created_at)} · {SAMPLE_STATUSES[e.status]}{e.tracking_ref ? ` · tracking ${e.tracking_ref}` : ""}{e.note ? ` · “${e.note}”` : ""}</li>)}
@@ -69,5 +73,52 @@ export function SampleCard({ orgId, sample, events, back, title, isOwner, stock 
         </details>
       )}
     </article>
+  );
+}
+
+const ORDER_STATUS: Record<string, string> = {
+  pending: "Creating the Shopify order…", running: "Creating the Shopify order…", draft_created: "Draft order ready in Shopify",
+  invoice_sent: "Free checkout link emailed to the creator", ordered: "Order placed in Shopify", failed: "Couldn't create the order", blocked: "Couldn't create the order",
+};
+
+/** Gifted samples: create a $0 draft order in the brand's Shopify store, then follow it. */
+function ShopifyOrder({ orgId, sample, back, order, emails }: { orgId: string; sample: SampleRow; back: string; order: ShopifyOrderRow | null; emails: { id: string; value: string }[] }) {
+  const retry = !order || ["failed", "blocked"].includes(order.status);
+  return (
+    <div className="mt-3 rounded-lg border border-current/15 p-3">
+      <p className="font-medium">Shopify order</p>
+      {order && (
+        <>
+          <p className={`mt-1 ${retry ? "text-red-800" : "opacity-80"}`}>{ORDER_STATUS[order.status] ?? order.status}{order.order_id ? ` · order ${order.order_id}` : ""}</p>
+          {order.error && <p className="mt-1 text-xs opacity-80">{order.error}</p>}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {order.admin_url && <a href={order.admin_url} target="_blank" rel="noreferrer" className="secondary-button">Open in Shopify</a>}
+            {order.admin_url && (
+              <ActionForm action={checkShopifyOrder.bind(null, orgId, order.id, back)}><button className="secondary-button">Check Shopify for updates</button></ActionForm>
+            )}
+          </div>
+          {order.status === "draft_created" && order.mode === "manual" && (
+            <p className="mt-2 text-xs opacity-75">Open it in Shopify, add the creator&apos;s address there and complete the order (it costs $0). Meravo picks up the order and its shipping updates.</p>
+          )}
+        </>
+      )}
+      {retry && sample.status === "approved" && (
+        <ActionForm action={orderInShopify.bind(null, orgId, sample.id, back)} className="mt-2 space-y-2">
+          <p className="opacity-80">Makes a $0 order (100% off, free shipping, tagged &ldquo;meravo-seeding&rdquo;) so your normal warehouse ships it. Meravo never sees the address.</p>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="mode" value="invoice" defaultChecked={emails.length > 0} disabled={emails.length === 0} />
+            <span>Email the creator a free checkout link: they type their own address into Shopify.{emails.length === 0 && " (Add their email on the Conversation tab first.)"}</span>
+          </label>
+          {emails.length > 0 && (
+            <select name="contact_id" className={inputClass} defaultValue={emails[0].id}>{emails.map((e) => <option key={e.id} value={e.id}>{e.value}</option>)}</select>
+          )}
+          <label className="flex items-start gap-2">
+            <input type="radio" name="mode" value="manual" defaultChecked={emails.length === 0} />
+            <span>Just make the draft: I&apos;ll add the address in Shopify myself.</span>
+          </label>
+          <button className="secondary-button">Create Shopify order</button>
+        </ActionForm>
+      )}
+    </div>
   );
 }

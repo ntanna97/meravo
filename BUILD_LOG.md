@@ -108,6 +108,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 **Anything scary or important?** Each weekly refresh costs about $0.50–$1 per brand, taken from the brand's $10 monthly collection budget. It reads TikTok Creative Center through Apify, which TikTok doesn't officially allow. The top ad videos are kept privately for 14 days, then deleted.
 **Next step:** Add a "Break this down" button on any video here.
 
+### 2026-10-20 — Free sample orders go straight into the brand's Shopify store
+**What we did:** An approved gifted sample now has a "Create Shopify order" button. Meravo makes a $0 order in the brand's own store, and Shopify can email the creator a free checkout link where they type their own address. When the warehouse ships it or it arrives, the sample in Meravo moves along by itself.
+**Why:** Before, someone had to copy each sample into Shopify by hand and type back every shipping update.
+**It's like…:** The restaurant phones the order straight to the delivery company, and the delivery company texts back "on the way" and "delivered", so nobody has to run back and forth.
+**How Neil can check it worked:** Open a creator's "Products & samples" tab. On a gifted sample that is approved, with Shopify connected, you'll see the "Shopify order" box with the two choices. (Without a connected store the box stays hidden.)
+**Anything scary or important?** Meravo still never sees the creator's address: it lives only in Shopify. TikTok Shop samples can never get a second order in Shopify. Stores connected before today must click Connect again once, to allow reading shipping updates.
+**Next step:** Wait for TikTok's partner approval to pull TikTok Shop samples and affiliate messages in automatically.
+
 ### 2026-10-20 — Brands can connect their Shopify store
 **What we did:** The Connections page has a new Shopify section. A brand owner types their store address, approves Meravo inside Shopify, and Meravo reads their products, prices and stock. Gifted sample cards now show "Shopify stock: 12 left" or "out of stock" before anyone approves a sample.
 **Why:** So brands don't promise a sample they can't ship, and so the next step can create sample orders right in their store.
