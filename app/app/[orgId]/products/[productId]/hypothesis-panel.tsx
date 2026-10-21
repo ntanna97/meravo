@@ -12,11 +12,15 @@ import { SellScoreBadge } from "@/components/sell-score";
 import { sellScore, type Evidence } from "@/lib/market/score";
 import { isSkincare } from "@/lib/market/patterns";
 import { scoreEvidence } from "@/lib/market/client-data";
+import { PredictionCheckLine } from "@/components/prediction-check";
+import { predictionCheck, type PredictionCheck } from "@/lib/market/prediction";
+import { predictionInputs } from "@/lib/market/prediction-data";
 
 type Run = { id: string; status: string; summary: string | null; cost_usd: number | null; error: string | null; created_at: string };
 type Idea = {
   id: string; hypothesis_run_id: string; rank: number; title: string; hypothesis: string;
   hook_type: string | null; format: string | null; demo_style: string | null; cta: string | null;
+  sell_multiplier?: number | string | null;
   control: string | null; primary_metric: keyof typeof PRIMARY_METRICS; example_hook_line: string | null;
   creative_outline: string | null; rationale: string | null; confidence: number | null; uncertainty: string | null;
   risks: string[]; claim_ids: string[]; evidence_patterns: PatternIn[]; evidence_video_ids: string[];
@@ -38,9 +42,9 @@ const when = (s: string) => new Date(s).toLocaleString("en-US", { timeZone: "Ame
 type TestRef = { id: string; code: string; status: string };
 
 function IdeaCard({
-  orgId, productId, idea, history, claims, videos, tests, evidence, position,
+  orgId, productId, idea, history, claims, videos, tests, evidence, position, check,
 }: {
-  position?: number;
+  position?: number; check?: PredictionCheck;
   orgId: string; productId: string; idea: Idea; history: Decision[]; evidence: { brand: Evidence[]; market: Evidence[] };
   claims: Map<string, { claim_text: string; status: string }>; videos: Map<string, string | null>; tests: TestRef[];
 }) {
@@ -64,6 +68,7 @@ function IdeaCard({
       <p className="mt-2">{statement}</p>
       <SellScoreBadge score={sellScore(idea, evidence.brand, evidence.market)} />
 
+      {latest?.decision === "approve" && check && <PredictionCheckLine check={check} />}
       {latest?.decision === "approve" && idea.guard_status !== "blocked" && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm">
           <ActionForm action={createTestPlan.bind(null, orgId, productId, idea.id)}>
@@ -196,6 +201,11 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
     videoIds.length ? supabase.from("content_videos").select("id, caption").in("id", videoIds) : Promise.resolve({ data: [] as { id: string; caption: string | null }[] }),
     supabase.from("experiments").select("id, code, status, hypothesis_id").eq("product_id", productId).order("created_at"),
   ]);
+  const approvedIds = new Set<string>();
+  { const seen = new Set<string>(); for (const d of (decisions ?? []) as Decision[]) if (!seen.has(d.hypothesis_id)) { seen.add(d.hypothesis_id); if (d.decision === "approve") approvedIds.add(d.hypothesis_id); } }
+  const historyOf0 = (id: string) => approvedIds.has(id);
+  const pred = await predictionInputs(supabase, orgId, ideas.filter((i) => historyOf0(i.id)).map((i) => i.id));
+  const checkOf = (i: Idea) => predictionCheck(i.sell_multiplier === null || i.sell_multiplier === undefined ? null : Number(i.sell_multiplier), pred.postsOf.get(i.id) ?? [], pred.shop);
   const testsOf = new Map<string, TestRef[]>();
   for (const t of (testRows ?? []) as (TestRef & { hypothesis_id: string })[]) testsOf.set(t.hypothesis_id, [...(testsOf.get(t.hypothesis_id) ?? []), t]);
   const historyOf = new Map<string, Decision[]>();
@@ -238,7 +248,7 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
               {latest.summary && <p className="text-sm">{latest.summary}</p>}
               <ul className="mt-4 space-y-4">
                 {byRun(latest.id).map((idea, n) => (
-                  <IdeaCard key={idea.id} position={n + 1} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} evidence={evidence} />
+                  <IdeaCard key={idea.id} position={n + 1} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} evidence={evidence} check={checkOf(idea)} />
                 ))}
               </ul>
               <p className="mt-3 text-xs opacity-50">
@@ -254,7 +264,7 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
           <summary className="cursor-pointer text-sm font-medium">Approved ideas from earlier runs ({approvedEarlier.length})</summary>
           <ul className="mt-3 space-y-4">
             {approvedEarlier.map((idea) => (
-              <IdeaCard key={idea.id} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} evidence={evidence} />
+              <IdeaCard key={idea.id} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} evidence={evidence} check={checkOf(idea)} />
             ))}
           </ul>
         </details>

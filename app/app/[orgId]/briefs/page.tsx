@@ -18,6 +18,9 @@ import { SellScoreBadge } from "@/components/sell-score";
 import { sellScore, type Evidence } from "@/lib/market/score";
 import { isSkincare } from "@/lib/market/patterns";
 import { scoreEvidence } from "@/lib/market/client-data";
+import { PredictionCheckLine } from "@/components/prediction-check";
+import { predictionCheck, reportCard, type PredictionCheck } from "@/lib/market/prediction";
+import { predictionInputs } from "@/lib/market/prediction-data";
 
 export const metadata = { title: "Weekly briefs · Meravo" };
 
@@ -71,7 +74,7 @@ function SalesPanel({ dims, overall, labelled, total }: { dims: { dim: "hook_typ
   );
 }
 
-function BriefCard({ orgId, idea, decision, tests, shortlists, evidence, position }: { position?: number; orgId: string; idea: Idea; decision: { decision: string; edited_title: string | null; edited_hypothesis: string | null } | null; tests: { id: string; code: string }[]; shortlists: string[]; evidence: { brand: Evidence[]; market: Evidence[] } }) {
+function BriefCard({ orgId, idea, decision, tests, shortlists, evidence, position, check }: { position?: number; check?: PredictionCheck; orgId: string; idea: Idea; decision: { decision: string; edited_title: string | null; edited_hypothesis: string | null } | null; tests: { id: string; code: string }[]; shortlists: string[]; evidence: { brand: Evidence[]; market: Evidence[] } }) {
   const b = idea.brief;
   const title = decision?.edited_title ?? idea.title;
   const approved = decision?.decision === "approve";
@@ -88,6 +91,7 @@ function BriefCard({ orgId, idea, decision, tests, shortlists, evidence, positio
       </div>
       <p className="mt-2">{decision?.edited_hypothesis ?? idea.hypothesis}</p>
       <SellScoreBadge score={sellScore(idea, evidence.brand, evidence.market)} />
+      {decision?.decision === "approve" && check && <PredictionCheckLine check={check} />}
 
       {b && (
         <div className="mt-4 grid gap-5 md:grid-cols-2">
@@ -175,7 +179,7 @@ async function Briefs({
     supabase.from("commerce_uploads").select("id, file_name, status, saved_rows, period_start, period_end, error, created_at").eq("org_id", orgId).eq("kind", "shop_videos").order("created_at", { ascending: false }).limit(10),
   ]);
   if (!org) notFound();
-  type V = { product_id: string | null; views: number; gmv_usd: number; labelled: boolean };
+  type V = { product_id: string | null; tiktok_id: string | null; views: number; gmv_usd: number; labelled: boolean };
   const vids = (videos ?? []) as V[];
   const salesBy = new Map<string, number>();
   for (const v of vids) if (v.product_id) salesBy.set(v.product_id, (salesBy.get(v.product_id) ?? 0) + Number(v.gmv_usd));
@@ -226,6 +230,17 @@ async function Briefs({
     : { data: [] };
   const refDecision = new Map<string, string>();
   for (const d of refDec ?? []) if (!refDecision.has(d.brief_id as string)) refDecision.set(d.brief_id as string, d.decision as string);
+  // Step 50: "Prediction vs what happened" on every approved idea or brief of this brand that has creator posts.
+  const { data: allIdeas } = await supabase.from("creative_hypotheses").select("id, title, sell_multiplier").eq("org_id", orgId).order("created_at", { ascending: false }).limit(300);
+  const { data: allDec } = (allIdeas ?? []).length
+    ? await supabase.from("hypothesis_decisions").select("hypothesis_id, decision, edited_title").in("hypothesis_id", (allIdeas ?? []).map((i) => i.id)).order("seq", { ascending: false })
+    : { data: [] };
+  const newest = new Map<string, { decision: string; edited_title: string | null }>();
+  for (const d of (allDec ?? []) as { hypothesis_id: string; decision: string; edited_title: string | null }[]) if (!newest.has(d.hypothesis_id)) newest.set(d.hypothesis_id, d);
+  const approvedIdeas = (allIdeas ?? []).filter((i) => newest.get(i.id as string)?.decision === "approve");
+  const pred = await predictionInputs(supabase, orgId, approvedIdeas.map((i) => i.id as string), vids.map((v) => ({ tiktok_id: v.tiktok_id, views: Number(v.views), gmv: Number(v.gmv_usd) })));
+  const checkOf = new Map(approvedIdeas.map((i) => [i.id as string, predictionCheck(i.sell_multiplier === null ? null : Number(i.sell_multiplier), pred.postsOf.get(i.id as string) ?? [], pred.shop)]));
+  const card = reportCard(approvedIdeas.map((i) => ({ title: newest.get(i.id as string)?.edited_title ?? (i.title as string), check: checkOf.get(i.id as string)! })));
   const heroProduct = ((products ?? []) as { id: string; name: string; category: string | null }[]).find((p) => p.id === productId);
   const evidence = ideas.length ? await scoreEvidence(supabase, orgId, isSkincare(heroProduct?.category ?? null, heroProduct?.name ?? null)) : { brand: [], market: [] };
   const productName = new Map(((products ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
@@ -295,7 +310,7 @@ async function Briefs({
               {ideas.filter((i) => i.hypothesis_run_id === thisWeek.id)
                 .sort((a, b) => (sellScore(b, evidence.brand, evidence.market).multiplier ?? 0) - (sellScore(a, evidence.brand, evidence.market).multiplier ?? 0) || a.rank - b.rank)
                 .map((i, n) => (
-                <BriefCard key={i.id} position={n + 1} orgId={orgId} idea={i} decision={decisionOf.get(i.id) ?? null} tests={testsOf(i.id)} shortlists={listsOf(i.id)} evidence={evidence} />
+                <BriefCard key={i.id} position={n + 1} orgId={orgId} idea={i} decision={decisionOf.get(i.id) ?? null} tests={testsOf(i.id)} shortlists={listsOf(i.id)} evidence={evidence} check={checkOf.get(i.id)} />
               ))}
             </ul>
           </>
@@ -303,6 +318,30 @@ async function Briefs({
           <p className="mt-6 rounded-xl border border-current/15 p-5 text-sm opacity-70">No briefs yet this week for this product.</p>
         )}
       </section>
+
+      {(card.judged > 0 || card.waiting > 0) && (
+        <section className="mt-10 rounded-xl border border-current/15 p-5">
+          <h2 className="text-lg font-semibold">Is the &ldquo;Will this sell?&rdquo; score right for you?</h2>
+          {card.judged > 0 ? (
+            <>
+              <p className="mt-1 text-[15px]">
+                On your own sales, it called above or below your average correctly for <strong>{card.right} of {card.judged}</strong> approved idea{card.judged === 1 ? "" : "s"} with results.
+              </p>
+              {card.misses.length > 0 && (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {card.misses.map((m) => m.check.status === "ready" && (
+                    <li key={m.title}>Missed: <span className="font-medium">{m.title}</span> · predicted {m.check.predicted}×, actually {m.check.actual}×</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : <p className="mt-1 text-sm opacity-70">No results to judge yet.</p>}
+          <p className="mt-2 text-xs opacity-60">
+            {card.waiting > 0 && `${card.waiting} idea${card.waiting === 1 ? " is" : "s are"} waiting for more views or a newer video upload. `}
+            Uses the score each idea got when it was written (no hindsight) and its creators&apos; videos in your TikTok Shop upload, compared with your other videos. Needs {new Intl.NumberFormat("en-US").format(10_000)}+ views per idea.
+          </p>
+        </section>
+      )}
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Briefs from videos you studied</h2>
