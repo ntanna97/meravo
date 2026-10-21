@@ -114,3 +114,55 @@ export function rankBySell<T extends { views: number | null }>(rows: T[], scoreO
     .sort((a, b) => (b.m ?? -1) - (a.m ?? -1) || Number(b.r.views ?? 0) - Number(a.r.views ?? 0) || a.i - b.i)
     .map((x) => x.r);
 }
+
+const DIM_NAMES: Record<ScoreDim, string> = { hook_type: "hook", format: "format", demo_style: "demo", cta: "CTA" };
+
+/**
+ * The best-scoring style combinations (and the styles that score below average), from strong evidence only.
+ * Used to steer the AI towards what sells before it writes; `name` turns a label value into words.
+ */
+export function bestStyles(brand: Evidence[], market: Evidence[], name: (dim: ScoreDim, value: string) => string, top = 5) {
+  const options = SCORE_DIMS.map((dim) => {
+    const seen = new Set<string>();
+    return [...brand, ...market]
+      .filter((e) => e.dimension === dim && e.strong && e.lift !== null && e.lift > 0 && !seen.has(e.value) && seen.add(e.value))
+      .sort((a, b) => b.lift! - a.lift!)
+      .slice(0, 4)
+      .map((e) => e.value as string | null)
+      .concat([null]);
+  });
+  const combos: { idea: Partial<Record<ScoreDim, string | null>>; score: SellScore }[] = [];
+  const walk = (i: number, idea: Partial<Record<ScoreDim, string | null>>) => {
+    if (i === SCORE_DIMS.length) {
+      const score = sellScore(idea, brand, market);
+      if (score.multiplier !== null && score.multiplier > 1) combos.push({ idea, score });
+      return;
+    }
+    for (const v of options[i]) walk(i + 1, { ...idea, [SCORE_DIMS[i]]: v });
+  };
+  walk(0, {});
+  combos.sort((a, b) => b.score.multiplier! - a.score.multiplier! || b.score.parts.length - a.score.parts.length);
+  const best = combos.slice(0, top);
+  const avoid = [...brand, ...market]
+    .filter((e) => (SCORE_DIMS as readonly string[]).includes(e.dimension) && e.strong && e.lift !== null && e.lift <= -0.2)
+    .sort((a, b) => a.lift! - b.lift!)
+    .filter((e, i, all) => all.findIndex((x) => x.dimension === e.dimension && x.value === e.value) === i)
+    .slice(0, 4);
+  return {
+    best,
+    avoid,
+    text: (s: SellScore) => s.parts.map((p) => `${DIM_NAMES[p.dimension as ScoreDim]} ${name(p.dimension as ScoreDim, p.value)}`).join(" + "),
+  };
+}
+
+/** The <style_scores> block for the idea and brief writers. Null when there is no strong evidence yet. */
+export function styleBlock(brand: Evidence[], market: Evidence[], name: (dim: ScoreDim, value: string) => string): string | null {
+  const b = bestStyles(brand, market, name);
+  if (!b.best.length && !b.avoid.length) return null;
+  const src = (e: { source: string }) => (e.source === "brand" ? "this brand's sales" : "skincare market estimate");
+  return `<style_scores>
+Meravo's "Will this sell?" score: plain maths from ${[brand.some((e) => e.strong) && "this brand's TikTok Shop sales", market.some((e) => e.strong) && "public skincare sales estimates"].filter(Boolean).join(" and ")}. 1.3× = 30% more sales per 1,000 views than average.
+${b.best.length ? `Best-scoring combinations:\n${b.best.map((c, i) => `${i + 1}. ${b.text(c.score)} → ${c.score.multiplier}× (${c.score.confidence} confidence)`).join("\n")}` : "No combination scores above average yet."}
+${b.avoid.length ? `Styles that score below average:\n${b.avoid.map((e) => `- ${DIM_NAMES[e.dimension as ScoreDim]} ${name(e.dimension as ScoreDim, e.value)}: ${Math.round(e.lift! * 100)}% (${e.videos} videos, ${src(e)})`).join("\n")}` : ""}
+</style_scores>`.replace(/\n\n<\/style_scores>/, "\n</style_scores>");
+}

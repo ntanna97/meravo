@@ -53,7 +53,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
       .maybeSingle(),
     supabase
       .from("creative_hypotheses")
-      .select("id, product_id, title, guard_status, created_at, source, products(name)")
+      .select("id, product_id, title, guard_status, created_at, source, sell_multiplier, products(name)")
       .eq("org_id", orgId)
       .order("created_at", { ascending: false })
       .limit(200),
@@ -470,6 +470,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
       hasTest: testedIdeas.has(i.id),
       hasShortlist: shortlistedIdeas.has(i.id),
       source: i.source,
+      sell: i.sell_multiplier === null || i.sell_multiplier === undefined ? null : Number(i.sell_multiplier),
     })),
     tests: (tests ?? []).map((t) => {
       const r = latestReadout.get(t.id);

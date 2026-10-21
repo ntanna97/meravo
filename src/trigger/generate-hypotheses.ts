@@ -19,6 +19,8 @@ import { expertBlock, raterStats, videoScores, type Rating, type VideoScore } fr
 import { buildSalesBlock, guardBrief, WEEKLY_BRIEF_SYSTEM, WeeklyBriefBatchSchema, type SalesPattern, type TopSeller } from "../../lib/briefs/briefs";
 
 import { isSkincare, marketBlock, marketPatterns } from "../../lib/market/patterns";
+import { brandEvidence, marketEvidence, sellScore, SCORE_DIMS, SCORE_VERSION, styleBlock, type Evidence } from "../../lib/market/score";
+import { label } from "../../lib/content/tags";
 import { loadLabelledVideos } from "../../lib/market/load";
 
 const SALES_DIMENSIONS = ["hook_type", "format", "demo_style", "cta", "creator_type", "tone"] as const;
@@ -98,9 +100,16 @@ export const generateHypotheses = task({
       let expert: { top: VideoScore[]; bottom: VideoScore[]; caps: Map<string, string | null> } | null = null;
       let market: string | null = null;
       let sales: { overall: number | null; totalViews: number; totalGmv: number; patterns: SalesPattern[]; topSellers: TopSeller[] } | null = null;
+      // "Will this sell?" evidence (Step 49): the brand's own sales by style, plus skincare market patterns for skincare products.
+      const skincare = isSkincare(product?.category ?? null, product?.name ?? null);
+      const mp = skincare ? marketPatterns(await loadLabelledVideos(tx)) : null;
+      const scoreBrand: Evidence[] = [];
+      for (const d of SCORE_DIMS) scoreBrand.push(...brandEvidence(d, (await tx`select value, videos, views, lift from public.sales_patterns(${orgId}::uuid, ${d}, null)`) as unknown as { value: string; videos: number; views: number; lift: number | null }[]));
+      const scoreMarket = mp ? marketEvidence(mp.patterns) : [];
+      const styles = styleBlock(scoreBrand, scoreMarket, (dim, v) => label(dim, v));
       if (run.kind === "weekly_brief") {
         // Skincare products also get the public "what sells in skincare" patterns (Step 46), as weaker evidence.
-        if (isSkincare(product?.category ?? null, product?.name ?? null)) market = marketBlock(marketPatterns(await loadLabelledVideos(tx)));
+        if (mp) market = marketBlock(mp);
         const [own] = await tx`select count(*)::int as n from public.shop_videos_latest(${orgId}::uuid, ${run.product_id}::uuid) where views > 0`;
         const scope = own.n >= 10 ? run.product_id : null;
         const [tot] = await tx`
@@ -141,7 +150,7 @@ export const generateHypotheses = task({
           topSellers: top.map((t) => ({ ref: t.video_ref, creator: t.creator, caption: t.caption, views: Number(t.views), gmv: Number(t.gmv_usd), gmv_per_1k: t.gmv_per_1k === null ? null : Number(t.gmv_per_1k), hook_type: t.hook_type, format: t.format, demo_style: t.demo_style })),
         };
       }
-      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales, teardown, teardownBasis, expert, market };
+      return { product, claims, brand, patterns, examples, feedback, tests, kind: run.kind as string, sales, teardown, teardownBasis, expert, market, styles, scoreBrand, scoreMarket };
     });
     if (!input) return { skipped: "already handled" };
 
@@ -180,7 +189,7 @@ export const generateHypotheses = task({
             feature: "weekly_briefs",
             model: "claude-sonnet-5-5",
             system: WEEKLY_BRIEF_SYSTEM,
-            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}${input.teardown.length ? `\n\n${findingsBlock(headlineFindings(input.teardown), input.teardownBasis)}` : ""}${input.expert ? `\n\n${expertBlock(input.expert)}` : ""}${input.market ? `\n\n${input.market}` : ""}`,
+            user: `${user}\n\n${buildSalesBlock({ overallGmvPer1k: input.sales!.overall, totalViews: input.sales!.totalViews, totalGmv: input.sales!.totalGmv, patterns: input.sales!.patterns, topSellers: input.sales!.topSellers })}${input.teardown.length ? `\n\n${findingsBlock(headlineFindings(input.teardown), input.teardownBasis)}` : ""}${input.expert ? `\n\n${expertBlock(input.expert)}` : ""}${input.market ? `\n\n${input.market}` : ""}${input.styles ? `\n\n${input.styles}` : ""}`,
             schema: WeeklyBriefBatchSchema,
             toolName: "write_weekly_briefs",
             toolDescription: "Write 3 ready-to-film weekly briefs, best first, grounded in what sold.",
@@ -192,7 +201,7 @@ export const generateHypotheses = task({
             feature: "creative_hypotheses",
             model: "claude-sonnet-5-5",
             system: HYPOTHESIS_SYSTEM,
-            user,
+            user: input.styles ? `${user}\n\n${input.styles}` : user,
             schema: HypothesisBatchSchema,
             toolName: "propose_hypotheses",
             toolDescription: "Propose 2-4 prioritized, falsifiable creative hypotheses for this product.",
@@ -210,6 +219,7 @@ export const generateHypotheses = task({
           g,
           evidence_patterns: g.patternIdx.map((n) => patterns[n - 1]),
           evidence_video_ids: g.videoIdx.map((n) => examples[n - 1].id),
+          sell: sellScore(h.treatment, input.scoreBrand, input.scoreMarket),
         };
       });
 
@@ -220,7 +230,8 @@ export const generateHypotheses = task({
             insert into public.creative_hypotheses (
               org_id, product_id, hypothesis_run_id, rank, title, hypothesis, hook_type, format, demo_style, cta,
               control, primary_metric, example_hook_line, creative_outline, rationale, confidence, uncertainty, risks,
-              claim_ids, evidence_patterns, evidence_video_ids, guard_status, guard_findings, source, brief)
+              claim_ids, evidence_patterns, evidence_video_ids, guard_status, guard_findings, source, brief,
+              sell_multiplier, sell_confidence, sell_parts, score_version)
             values (
               ${orgId}, ${run.product_id}, ${hypothesisRunId}, ${r.rank}, ${r.h.title}, ${r.h.hypothesis},
               ${r.h.treatment.hook_type}, ${r.h.treatment.format}, ${r.h.treatment.demo_style}, ${r.h.treatment.cta},
@@ -228,7 +239,8 @@ export const generateHypotheses = task({
               ${Math.round(r.h.confidence * 100) / 100}, ${r.h.uncertainty}, ${r.h.risks}::text[],
               ${r.g.claimIds}::uuid[], ${tx.json(r.evidence_patterns as never)}, ${r.evidence_video_ids}::uuid[],
               ${r.g.status}, ${tx.json(r.g.findings as never)}, ${weekly ? "weekly_brief" : "ideas"},
-              ${"brief" in r.h && r.h.brief ? tx.json({ ...(r.h.brief as object), sales_evidence: { overall_gmv_per_1k: input.sales?.overall ?? null, top: input.sales?.topSellers.slice(0, 3) ?? [] } } as never) : null})`;
+              ${"brief" in r.h && r.h.brief ? tx.json({ ...(r.h.brief as object), sales_evidence: { overall_gmv_per_1k: input.sales?.overall ?? null, top: input.sales?.topSellers.slice(0, 3) ?? [] } } as never) : null},
+              ${r.sell.multiplier}, ${r.sell.confidence}, ${tx.json(r.sell.parts as never)}, ${SCORE_VERSION})`;
         }
         await tx`
           update public.hypothesis_runs
