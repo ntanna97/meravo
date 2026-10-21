@@ -24,6 +24,8 @@ export type Facts = {
   weekly?: { hasProducts: boolean; briefsThisWeek: boolean; lastVideoUpload: string | null };
   /** Latest listing draft per product (launch kit). */
   listings?: { draft_id: string; product_id: string; product: string; status: string; guard: string | null; approved: boolean; created_at: string }[];
+  /** Briefs written from breakdowns that nobody has decided on yet (completed, not blocked). */
+  referenceBriefs?: { id: string; title: string | null; created_at: string }[];
 };
 
 const addDays = (day: string, n: number) => {
@@ -127,6 +129,9 @@ export function buildFeed(f: Facts): FeedItem[] {
     else if (l.status === "completed" && l.guard === "blocked")
       items.push({ key: `listing-fix-${l.draft_id}`, priority: 2, group: "fix", title: `The listing draft for ${l.product} was blocked by the safety check`, detail: "Fix the fact sheet or write a fresh draft", href: `${base}/launch/${l.product_id}`, cta: "Look", at: l.created_at });
   }
+
+  for (const r of f.referenceBriefs ?? [])
+    items.push({ key: `ref-brief-${r.id}`, priority: 1, group: "decide", title: `Approve the brief “${r.title ?? "from your references"}”`, detail: "Written from videos you broke down. Approve it before sharing it with a creator or agency.", href: `${base}/briefs/ref/${r.id}`, cta: "Review", at: r.created_at });
 
   if (f.reviewQueue)
     items.push({ key: "review", priority: 2, group: "do", title: `${f.reviewQueue}${f.reviewQueue >= 200 ? "+" : ""} video label${f.reviewQueue === 1 ? "" : "s"} to check`, detail: "Expert answers make “What works” and the AI's ideas more trustworthy.", href: `${base}/review`, cta: "Review" });

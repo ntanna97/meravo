@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
+import { WriteBriefForm } from "../../briefs/write-brief-form";
 import { fmtSec, formatValue, THEMES, type ThemeKey, type ThemeResult } from "@/lib/teardown/schema";
 import { tiktokUrl } from "@/lib/teardown/compare";
 import { kindLabel } from "@/lib/teardown/side-by-side";
@@ -24,10 +25,11 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
   const { orgId, teardownId } = await params;
   if (!UUID.test(teardownId)) notFound();
   const supabase = await createClient();
-  const [{ data: org }, { data: t }, { data: frames }] = await Promise.all([
+  const [{ data: org }, { data: t }, { data: frames }, { data: products }] = await Promise.all([
     supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle(),
     supabase.from("creative_teardowns").select("id, tiktok_id, ad_id, competitor_id, creator, caption, views, gmv_usd, engagement_rate, cohort, status, error, duration_s, transcript, beats, themes, summary, copy_this, created_at").eq("id", teardownId).eq("org_id", orgId).maybeSingle(),
     supabase.from("teardown_frames").select("n, at_s, storage_path").eq("teardown_id", teardownId).order("n"),
+    supabase.from("products").select("id, name").eq("org_id", orgId).order("name").limit(200),
   ]);
   if (!org || !t) notFound();
   const row = t as Row;
@@ -157,6 +159,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
               <p className="mt-3 whitespace-pre-wrap text-sm opacity-80">{row.transcript}</p>
             </details>
           )}
+          <WriteBriefForm orgId={orgId} teardownIds={[row.id]} products={(products ?? []) as { id: string; name: string }[]} isDemo={Boolean(org.is_demo)} />
           <p className="mt-6 text-xs opacity-60">
             Every point above is tied to a moment in the video; points the AI couldn&apos;t tie to a moment were removed. The downloaded copy was
             deleted after this breakdown. Frames are kept privately for your brand.
