@@ -28,6 +28,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **Attribution:** deciding which video gets credit for a sale. Like working out which critic's review brought in the extra diners.
 - **Shopify Partner app:** Meravo's one official "key-card design" that every brand's store can say yes to.
 - **Resend:** the service that sends and receives the brand's creator emails. Like the restaurant's delivery driver.
 - **DNS records:** little settings at your domain provider that prove an email really comes from you. Like a signed delivery note.
@@ -99,6 +100,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-21 — Meravo works out which videos made a product's sales jump
+**What we did:** After each daily sales count, Meravo looks at any product whose sales suddenly jumped. It searches TikTok for recent videos about that product and keeps only the ones that link to it. Then it splits the extra sales between the videos posted in the 3 days before, giving bigger shares to videos with more views. The "Skincare sales" page now has "Videos that moved the most units", and each jump on a product page lists its videos.
+**Why:** This is what nobody else shows: which videos actually sold, not just which got likes. Over time it becomes our own list of "videos that sell", the start of a sales score.
+**It's like…:** A dish suddenly sells 5× more on Tuesday. We check which food critics posted about that exact dish on Saturday to Tuesday, and give the most credit to the one most people read.
+**How Neil can check it worked:** Open "Skincare sales". Once the tracker has a few days of history and a jump happens, the "Videos that moved the most units" table fills in. Click a product to see "~X units" next to each video under its jumps.
+**Anything scary or important?** It only runs when the tracker is on (SALES_TRACKER_ENABLED). Each search costs about 30 cents, at most once a day. The monthly cap for the tracker went from $5 to $15 and now covers counting and matching together. The numbers are estimates: ads and LIVEs are invisible to us, so some jumps stay unexplained.
+**Next step:** Use these "videos that sold" to find which hooks and styles sell best in skincare.
 
 ### 2026-10-21 — Meravo starts counting skincare sales on TikTok Shop every day
 **What we did:** We built a daily tracker that reads the public "sold" number on the top ~600 skincare products on TikTok Shop. It works out how many units each sold per day, and spots the days when sales suddenly jumped. A new "Skincare sales" page shows the top sellers, their last 4 weeks, and the biggest jumps.

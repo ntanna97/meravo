@@ -4,13 +4,36 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { summarise } from "@/lib/market/sales";
-import { snapshotsFor } from "../data";
+import { MarketVideoLink, type MarketVideo } from "../video-link";
+import { snapshotsFor, videosFor } from "../data";
 
 export const metadata = { title: "Product sales · Meravo" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const n0 = (n: number | null | undefined) => (n === null || n === undefined ? "–" : new Intl.NumberFormat("en-US").format(Math.round(n)));
 const day = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+const CONF: Record<string, string> = { high: "strong match", medium: "likely", low: "possible" };
+
+function JumpVideos({ credits, videos, searched }: { credits: { video_id: string; est_units: number; share: number; confidence: string }[]; videos: Map<string, MarketVideo>; searched: boolean }) {
+  if (!credits.length) {
+    return <span className="block text-xs opacity-70">{searched ? "No linked video was posted in the 3 days before. The jump may come from ads, a LIVE or a video we couldn't find." : "Looking for the videos behind this jump: checked once a day after the snapshot."}</span>;
+  }
+  return (
+    <ul className="mt-2 space-y-1">
+      {credits.map((c) => {
+        const v = videos.get(c.video_id);
+        return (
+          <li key={c.video_id} className="flex flex-wrap items-baseline gap-x-2 text-xs">
+            <span className="font-semibold tabular-nums">~{n0(Number(c.est_units))} units</span>
+            <span className="opacity-70">({Math.round(Number(c.share) * 100)}%, {CONF[c.confidence] ?? c.confidence})</span>
+            {v ? <MarketVideoLink v={v} /> : <span className="opacity-60">video</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 async function Product({ params }: { params: Promise<{ orgId: string; productId: string }> }) {
   const { orgId, productId } = await params;
@@ -23,6 +46,13 @@ async function Product({ params }: { params: Promise<{ orgId: string; productId:
   if (!org || !p) notFound();
   const snaps = (await snapshotsFor(supabase, [productId], "2026-01-01")).get(productId) ?? [];
   const s = summarise(snaps);
+  const [{ data: creditRows }, { data: searchRows }] = await Promise.all([
+    supabase.from("market_video_credits").select("video_id, jump_date, est_units, share, confidence, candidates").eq("product_id", productId).order("est_units", { ascending: false }),
+    supabase.from("market_jump_searches").select("jump_date, videos_found").eq("product_id", productId),
+  ]);
+  const credits = (creditRows ?? []) as { video_id: string; jump_date: string; est_units: number; share: number; confidence: string; candidates: number }[];
+  const videos = await videosFor(supabase, credits.map((c) => c.video_id));
+  const searched = new Set((searchRows ?? []).map((r) => r.jump_date as string));
   const days = s.days.slice(-60);
   const max = Math.max(1, ...days.map((d) => d.units));
   const jumpDates = new Set(s.jumps.map((j) => j.date));
@@ -70,12 +100,18 @@ async function Product({ params }: { params: Promise<{ orgId: string; productId:
           <ul className="mt-2 space-y-2 text-sm">
             {[...s.jumps].reverse().map((j) => (
               <li key={j.date} className="rounded-xl border border-current/15 p-3">
-                <span className="font-medium">{day(j.date)}</span>: {n0(j.units)} units, {j.ratio}× the usual {n0(j.baseline)} a day.
-                <span className="block text-xs opacity-70">Coming next: the videos posted just before this jump.</span>
+                <span className="font-medium">{day(j.date)}</span>: {n0(j.units)} units, {j.ratio}× the usual {n0(j.baseline)} a day
+                {" "}({n0(j.units - j.baseline)} extra).
+                <JumpVideos credits={credits.filter((c) => c.jump_date === j.date)} videos={videos} searched={searched.has(j.date)} />
               </li>
             ))}
           </ul>
         )}
+        <p className="mt-3 text-xs opacity-60">
+          How videos get credit: Meravo searches TikTok for recent videos about this product and keeps only ones that link to this exact
+          product (strong match) or link to a shop product and name the brand. A jump&apos;s extra units are shared by views, favouring
+          videos closer to the jump. It&apos;s an estimate from public data: ads and LIVEs aren&apos;t seen.
+        </p>
       </section>
     </>
   );
