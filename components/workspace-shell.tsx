@@ -35,6 +35,7 @@ const groups = [
   {
     label: "Learn",
     links: [
+      ["discover", "Top content"],
       ["teardown", "Creative teardown"],
       ["library", "Content library"],
       ["review", "Expert review"],

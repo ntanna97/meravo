@@ -100,6 +100,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — A "Top content" page shows what's winning on TikTok right now
+**What we did:** A new page called Top content shows the most-viewed recent TikTok videos in the brand's category, the top videos across TikTok this week, and TikTok's own top ads. When an owner switches it on, it refreshes by itself every Monday.
+**Why:** Brands should start from proof of what's working, not a blank page. Next, they'll be able to break any of these videos down frame by frame and turn that into a brief.
+**It's like…:** Before planning the menu, the chef walks around the busiest restaurants in town to see which dishes everyone is ordering.
+**How Neil can check it worked:** Open a brand, click "Top content" in the sidebar, open "Weekly refresh", check the hashtags and click Save. It stays empty until a refresh runs (it costs money, so we don't test it yet).
+**Anything scary or important?** Each weekly refresh costs about $0.50–$1 per brand, taken from the brand's $10 monthly collection budget. It reads TikTok Creative Center through Apify, which TikTok doesn't officially allow. The top ad videos are kept privately for 14 days, then deleted.
+**Next step:** Add a "Break this down" button on any video here.
+
 ### 2026-10-20 — Free sample orders go straight into the brand's Shopify store
 **What we did:** An approved gifted sample now has a "Create Shopify order" button. Meravo makes a $0 order in the brand's own store, and Shopify can email the creator a free checkout link where they type their own address. When the warehouse ships it or it arrives, the sample in Meravo moves along by itself.
 **Why:** Before, someone had to copy each sample into Shopify by hand and type back every shipping update.

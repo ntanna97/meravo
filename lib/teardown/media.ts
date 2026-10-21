@@ -51,7 +51,7 @@ export async function cutFrames(videoPath: string, times: number[], dir: string)
 }
 
 let s3: S3Client | null = null;
-function storage() {
+export function storage() {
   const { SUPABASE_S3_ENDPOINT: endpoint, SUPABASE_S3_REGION: region, SUPABASE_S3_ACCESS_KEY_ID: accessKeyId, SUPABASE_S3_SECRET_ACCESS_KEY: secretAccessKey } = process.env;
   if (!endpoint || !region || !accessKeyId || !secretAccessKey) throw new Error("Frame storage keys are not set in the kitchen");
   s3 ??= new S3Client({ endpoint, region, forcePathStyle: true, credentials: { accessKeyId, secretAccessKey } });
