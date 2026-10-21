@@ -101,6 +101,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-21 — Every idea and brief gets a "Will this sell?" score
+**What we did:** Each creative idea and weekly brief now shows a score like "Predicted 1.4× your average". Click it to see why: which hook, format or demo helped or hurt, and how many videos that's based on. The Skincare sales page also shows the score's track record: how often it guessed right on videos it hadn't seen.
+**Why:** Brands want to know which idea to film first. This turns everything Meravo has learned about what sells into one simple number, and proves whether that number can be trusted.
+**It's like…:** A chef rating new dishes from what sold before. "Spicy dishes sell 40% more here, soups sell less." Then we keep score of how often the chef's guesses come true.
+**How Neil can check it worked:** Open a product → "Creative ideas to test" or the Weekly briefs page. Each idea has a "Will this sell?" line. It says "Not enough sales data" until a brand has uploaded sales or the skincare tracker has data.
+**Anything scary or important?** No cost: it's plain maths, no AI. The first version adds up each style's effect separately, so it can't yet spot two styles that work especially well together. It's a guide, not a promise; tests still decide.
+**Next step:** Show the score on Top content videos too, so brands can see which trending videos are likely to sell, not just get views.
+
 ### 2026-10-21 — Meravo learns which video styles sell skincare
 **What we did:** Every video that helped make a sales jump now gets labels: its hook, format, who made it, how long it is and how big the creator is. The "Skincare sales" page has a new "What sells in skincare" box showing which styles sell the most units per 1,000 views. Skincare brands' weekly briefs now use these results as extra evidence.
 **Why:** Likes don't pay the bills. This tells brands which kinds of videos actually sell, measured across the whole skincare market, not just their own shop.

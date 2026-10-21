@@ -14,6 +14,10 @@ import { decideHypothesis } from "../products/[productId]/hypothesis-actions";
 import { createTestPlan } from "../tests/actions";
 import { requestShortlist } from "../creators/actions";
 import { requestWeeklyBriefs } from "./actions";
+import { SellScoreBadge } from "@/components/sell-score";
+import { sellScore, type Evidence } from "@/lib/market/score";
+import { isSkincare } from "@/lib/market/patterns";
+import { scoreEvidence } from "@/lib/market/client-data";
 
 export const metadata = { title: "Weekly briefs · Meravo" };
 
@@ -67,7 +71,7 @@ function SalesPanel({ dims, overall, labelled, total }: { dims: { dim: "hook_typ
   );
 }
 
-function BriefCard({ orgId, idea, decision, tests, shortlists }: { orgId: string; idea: Idea; decision: { decision: string; edited_title: string | null; edited_hypothesis: string | null } | null; tests: { id: string; code: string }[]; shortlists: string[] }) {
+function BriefCard({ orgId, idea, decision, tests, shortlists, evidence }: { orgId: string; idea: Idea; decision: { decision: string; edited_title: string | null; edited_hypothesis: string | null } | null; tests: { id: string; code: string }[]; shortlists: string[]; evidence: { brand: Evidence[]; market: Evidence[] } }) {
   const b = idea.brief;
   const title = decision?.edited_title ?? idea.title;
   const approved = decision?.decision === "approve";
@@ -83,6 +87,7 @@ function BriefCard({ orgId, idea, decision, tests, shortlists }: { orgId: string
         </span>
       </div>
       <p className="mt-2">{decision?.edited_hypothesis ?? idea.hypothesis}</p>
+      <SellScoreBadge score={sellScore(idea, evidence.brand, evidence.market)} />
 
       {b && (
         <div className="mt-4 grid gap-5 md:grid-cols-2">
@@ -165,7 +170,7 @@ async function Briefs({
 
   const [{ data: org }, { data: products }, { data: videos }, { data: uploads }] = await Promise.all([
     supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle(),
-    supabase.from("products").select("id, name").eq("org_id", orgId).order("created_at"),
+    supabase.from("products").select("id, name, category").eq("org_id", orgId).order("created_at"),
     supabase.rpc("shop_videos_latest", { p_org: orgId, p_product: null }),
     supabase.from("commerce_uploads").select("id, file_name, status, saved_rows, period_start, period_end, error, created_at").eq("org_id", orgId).eq("kind", "shop_videos").order("created_at", { ascending: false }).limit(10),
   ]);
@@ -221,6 +226,8 @@ async function Briefs({
     : { data: [] };
   const refDecision = new Map<string, string>();
   for (const d of refDec ?? []) if (!refDecision.has(d.brief_id as string)) refDecision.set(d.brief_id as string, d.decision as string);
+  const heroProduct = ((products ?? []) as { id: string; name: string; category: string | null }[]).find((p) => p.id === productId);
+  const evidence = ideas.length ? await scoreEvidence(supabase, orgId, isSkincare(heroProduct?.category ?? null, heroProduct?.name ?? null)) : { brand: [], market: [] };
   const productName = new Map(((products ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
 
   return (
@@ -286,7 +293,7 @@ async function Briefs({
             {thisWeek.summary && <p className="mt-6 text-[15px]">{thisWeek.summary}</p>}
             <ul className="mt-4 space-y-5">
               {ideas.filter((i) => i.hypothesis_run_id === thisWeek.id).map((i) => (
-                <BriefCard key={i.id} orgId={orgId} idea={i} decision={decisionOf.get(i.id) ?? null} tests={testsOf(i.id)} shortlists={listsOf(i.id)} />
+                <BriefCard key={i.id} orgId={orgId} idea={i} decision={decisionOf.get(i.id) ?? null} tests={testsOf(i.id)} shortlists={listsOf(i.id)} evidence={evidence} />
               ))}
             </ul>
           </>
