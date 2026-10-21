@@ -7,7 +7,7 @@ import { Wordmark, Icon } from "./identity";
 import { signOut } from "@/app/app/actions";
 import { resetDemo } from "@/app/demo/actions";
 
-// Grouped around how a TikTok Shop team actually works: launch → grow → learn → measure.
+// Three areas, matching how we explain Meravo: Find what sells, Make content that sells, Sell through creators.
 const groups = [
   {
     label: "Workspace",
@@ -18,31 +18,31 @@ const groups = [
     ],
   },
   {
-    label: "Launch on TikTok Shop",
-    links: [
-      ["products", "Products"],
-      ["launch", "Launch kit"],
-    ],
-  },
-  {
-    label: "Grow",
-    links: [
-      ["briefs", "Weekly briefs"],
-      ["creators", "Creators"],
-      ["tests", "Experiments"],
-    ],
-  },
-  {
-    label: "Learn",
+    label: "Find: what sells",
     links: [
       ["market", "Skincare sales"],
       ["discover", "Top content"],
       ["teardown", "Creative teardown"],
+    ],
+  },
+  {
+    label: "Make: content that sells",
+    links: [
+      ["products", "Products"],
+      ["launch", "Launch kit"],
+      ["briefs", "Weekly briefs"],
       ["library", "Content library"],
       ["review", "Expert review"],
     ],
   },
-  { label: "Measure", links: [["economics", "Economics"]] },
+  {
+    label: "Sell: creators & results",
+    links: [
+      ["creators", "Creators"],
+      ["tests", "Experiments"],
+      ["economics", "Economics"],
+    ],
+  },
 ];
 
 export function WorkspaceShell({
@@ -198,7 +198,7 @@ export function WorkspaceShell({
         {children}
         <footer className="workspace-footer">
           <span>MERAVO / GROWTH, WITH EVIDENCE.</span>
-          <span>Intelligence → Experiments → Outcomes</span>
+          <span>Find → Make → Sell</span>
         </footer>
       </div>
     </div>
