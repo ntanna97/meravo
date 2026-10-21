@@ -100,6 +100,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-20 — Pick any video, break it down, and compare up to 4 side by side
+**What we did:** Every video on Top content (and every kept top ad, and every library video) now has a "Break this down" button. You can also tick up to 4 and break them down together. A new Compare page puts 2–4 breakdowns next to each other, lined up by the first 3 seconds, the middle and the ending, and highlights where they differ.
+**Why:** So a brand can study exactly the videos it admires, not only the ones Meravo picks, and see what the winners have in common.
+**It's like…:** Laying four winning recipes side by side on the kitchen counter to spot the ingredient they all share.
+**How Neil can check it worked:** Open Creative teardown and click "Compare side by side" (it needs at least 2 finished breakdowns). On Top content, each video shows "Pick" and "Break this down" (they cost money, so don't press them yet).
+**Anything scary or important?** Each breakdown costs about 10 cents from the brand's AI budget. Your own picks never change the "what your best sellers do" findings or the weekly briefs.
+**Next step:** Turn 1–4 breakdowns into a brief, with a button for creators and one for agencies.
+
 ### 2026-10-20 — A "Top content" page shows what's winning on TikTok right now
 **What we did:** A new page called Top content shows the most-viewed recent TikTok videos in the brand's category, the top videos across TikTok this week, and TikTok's own top ads. When an owner switches it on, it refreshes by itself every Monday.
 **Why:** Brands should start from proof of what's working, not a blank page. Next, they'll be able to break any of these videos down frame by frame and turn that into a brief.

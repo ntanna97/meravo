@@ -46,3 +46,14 @@ export async function forgetAdFiles(paths: string[]) {
   for (let i = 0; i < keys.length; i += 500)
     await storage().send(new DeleteObjectsCommand({ Bucket: AD_BUCKET, Delete: { Objects: keys.slice(i, i + 500) } }));
 }
+
+/** Copies a kept ad video into the kitchen's temporary folder (for a breakdown). */
+export async function readAdVideo(videoPath: string, dest: string) {
+  if (!/^[0-9a-f\-]{36}\.mp4$/.test(videoPath)) throw new Error("Bad ad path");
+  const { GetObjectCommand } = await import("@aws-sdk/client-s3");
+  const { writeFile } = await import("node:fs/promises");
+  const res = await storage().send(new GetObjectCommand({ Bucket: AD_BUCKET, Key: videoPath }));
+  const bytes = Buffer.from(await res.Body!.transformToByteArray());
+  if (bytes.length < 10_000) throw new Error("The kept ad video is not readable");
+  await writeFile(dest, bytes);
+}

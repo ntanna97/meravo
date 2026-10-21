@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { label, TAXONOMY } from "@/lib/content/tags";
+import { ActionForm } from "@/components/action-form";
+import { breakDownPicked } from "../../teardown/actions";
 import { ReviewForm, ReviewHistory, aiWas, type Labels, type ReviewRow } from "./review-panel";
 
 export const metadata = { title: "Video · Meravo" };
@@ -55,6 +57,12 @@ async function VideoDetail({
   const shown: Labels | null = latest && latest.decision !== "unusable" ? pickLabels(latest) : ai;
   const amReviewer = !!me?.active;
   const comments = (v.top_comments ?? []) as { text: string; likes: number }[];
+  const [{ data: org }, { data: td }] = await Promise.all([
+    supabase.from("organizations").select("is_demo").eq("id", orgId).maybeSingle(),
+    supabase.from("creative_teardowns").select("id, status").eq("org_id", orgId).eq("video_ref", v.external_id).in("status", ["completed", "running"])
+      .order("created_at", { ascending: false }).limit(1),
+  ]);
+  const teardown = td?.[0] ?? null;
 
   return (
     <>
@@ -78,6 +86,17 @@ async function VideoDetail({
         <Stat label="Length" value={v.duration_s ? `${Math.round(Number(v.duration_s))} seconds` : "–"} />
         <Stat label="Posted" value={v.posted_at ? new Date(v.posted_at).toLocaleDateString("en-US", { dateStyle: "medium" }) : "–"} />
       </dl>
+
+      <div className="mt-6">
+        {teardown ? (
+          <Link href={`/app/${orgId}/teardown/${teardown.id}`} className="secondary-button">{teardown.status === "running" ? "Breaking down…" : "See the frame-by-frame breakdown →"}</Link>
+        ) : !org?.is_demo && !v.is_slideshow && (
+          <ActionForm action={breakDownPicked.bind(null, orgId, `/app/${orgId}/library/${videoId}`)} className="flex flex-wrap items-center gap-3">
+            <button name="only" value={`v:${videoId}`} className="primary-button">Break this down</button>
+            <span className="text-xs opacity-70">Frame by frame, about 10 cents from your AI budget.</span>
+          </ActionForm>
+        )}
+      </div>
 
       <div className="mt-6 flex flex-wrap gap-2 text-xs">
         {v.has_shop_product && <span className="rounded-full border border-current/20 px-2 py-1">🛍 Has TikTok Shop product</span>}

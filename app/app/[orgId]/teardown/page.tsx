@@ -9,6 +9,7 @@ import { SELECT, type Finding } from "@/lib/teardown/compare";
 import { AutoRefresh } from "../products/import/[importId]/auto-refresh";
 import { requestTeardowns } from "./actions";
 import { Findings } from "./findings";
+import { kindLabel } from "@/lib/teardown/side-by-side";
 import { Competitors } from "./competitors";
 
 export const metadata = { title: "Creative teardown · Meravo" };
@@ -17,7 +18,7 @@ const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", c
 const compact = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 type Run = { id: string; status: string; basis: "sales" | "engagement"; planned: number; done: number; failed: number; findings: Finding[]; cost_usd: number; error: string | null; created_at: string; completed_at: string | null };
-type Card = { id: string; video_ref: string; creator: string | null; caption: string | null; views: number; gmv_usd: number; engagement_rate: number | null; cohort: "top" | "weak"; status: string; error: string | null; summary: string | null; duration_s: number | null; created_at: string };
+type Card = { id: string; video_ref: string; creator: string | null; caption: string | null; views: number; gmv_usd: number; engagement_rate: number | null; cohort: "top" | "weak" | "picked"; ad_id: string | null; competitor_id?: string | null; status: string; error: string | null; summary: string | null; duration_s: number | null; created_at: string };
 
 
 async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
@@ -26,7 +27,7 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
   const [{ data: org }, { data: runs }, { data: cards }, { count: videoCount }, { count: libraryCount }] = await Promise.all([
     supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle(),
     supabase.from("teardown_runs").select("id, status, basis, planned, done, failed, findings, cost_usd, error, created_at, completed_at").eq("org_id", orgId).is("competitor_id", null).order("created_at", { ascending: false }).limit(5),
-    supabase.from("creative_teardowns").select("id, video_ref, creator, caption, views, gmv_usd, engagement_rate, cohort, status, error, summary, duration_s, created_at").eq("org_id", orgId).is("competitor_id", null).order("created_at", { ascending: false }).limit(80),
+    supabase.from("creative_teardowns").select("id, video_ref, creator, caption, views, gmv_usd, engagement_rate, cohort, ad_id, status, error, summary, duration_s, created_at").eq("org_id", orgId).is("competitor_id", null).order("created_at", { ascending: false }).limit(80),
     supabase.from("shop_videos").select("video_ref", { count: "exact", head: true }).eq("org_id", orgId),
     supabase.from("content_collection_items").select("video_id", { count: "exact", head: true }).eq("org_id", orgId),
   ]);
@@ -111,7 +112,11 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
 
       {list.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-2xl font-semibold">Videos</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-2xl font-semibold">Videos</h2>
+            {done.length >= 2 && <Link href={`/app/${orgId}/teardown/compare`} className="secondary-button">Compare side by side</Link>}
+          </div>
+          <p className="mt-1 text-sm opacity-70">Want a specific video? Use &ldquo;Break this down&rdquo; on <Link href={`/app/${orgId}/discover`} className="underline">Top content</Link> or in the Content library: up to 4 at a time.</p>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((c) => (
               <li key={c.id} className="overflow-hidden rounded-xl border border-current/15">
@@ -123,11 +128,11 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
                     )}
                   </div>
                   <div className="min-w-0 text-sm">
-                    <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${c.cohort === "top" ? "text-emerald-800" : "opacity-60"}`}>{c.engagement_rate !== null && Number(c.gmv_usd) === 0 ? (c.cohort === "top" ? "Most engaging" : "Least engaging") : c.cohort === "top" ? "Best seller" : "Weaker video"}</p>
+                    <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${c.cohort === "top" ? "text-emerald-800" : c.cohort === "picked" ? "text-[var(--accent)]" : "opacity-60"}`}>{kindLabel({ ...c, competitor_id: null })}</p>
                     <p className="mt-1 truncate font-medium">{c.creator ? `@${c.creator}` : "Unknown creator"}</p>
                     <p className="truncate opacity-70">{c.caption ?? ""}</p>
                     <p className="mt-1 tabular-nums">
-                      {c.engagement_rate !== null && Number(c.gmv_usd) === 0
+                      {c.ad_id ? "TikTok ad (Top content)" : c.engagement_rate !== null && Number(c.gmv_usd) === 0
                         ? `${compact(Number(c.views))} views · ${(Number(c.engagement_rate) * 100).toFixed(1)}% engagement`
                         : `${usd(Number(c.gmv_usd))} · ${compact(Number(c.views))} views · ${Number(c.views) ? usd((Number(c.gmv_usd) / Number(c.views)) * 1000) : "–"}/1k`}
                     </p>
