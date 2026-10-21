@@ -1,10 +1,9 @@
 import { Suspense } from "react";
-import Image from "next/image";
-import campaign from "@/public/images/meravo-campaign-still-life.png";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
 import { DemoButton } from "@/app/demo/demo-button";
 import { Wordmark, Icon } from "@/components/identity";
+import { BriefStage } from "@/components/brief-stage";
 export const metadata = { title: "Sign in · Meravo" };
 async function LinkFeedback({
   searchParams,
@@ -24,14 +23,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="login-layout">
       <section className="login-story">
         <Wordmark light />
-        <div className="login-campaign">
-          <Image
-            src={campaign}
-            alt=""
-            fill
-            sizes="(max-width: 700px) 100vw, 50vw"
-            placeholder="blur"
-          />
+        <div className="login-stage">
+          <BriefStage dark />
         </div>
         <div>
           <span className="eyebrow">BUILT FOR TIKTOK SHOP</span>

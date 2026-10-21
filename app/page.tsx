@@ -1,72 +1,72 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Wordmark, Icon } from "@/components/identity";
 import { DemoButton } from "@/app/demo/demo-button";
-import campaign from "@/public/images/meravo-campaign-still-life.png";
+import { BriefStage } from "@/components/brief-stage";
 
 // Public page. Audience: the CMO / VP Marketing of a beauty or personal-care brand deciding
 // whether Meravo deserves a place in how their team runs TikTok Shop.
 
 const model = [
   {
-    number: "01",
-    label: "Launch",
-    title: "Get every SKU TikTok Shop-ready.",
-    text: "Bring products over from Shopify or Amazon. Meravo drafts the TikTok Shop listing, flags missing attributes and keeps every claim tied to its source, ready for Seller Center.",
-    tag: "Launch kit / Listings / Claims",
+    label: "Find",
+    title: "See what's selling, and why",
+    text: "Your orders, your affiliates' videos and the wider skincare market, broken down by hook, format and demo. Ranked by sales per 1,000 views.",
   },
   {
-    number: "02",
-    label: "Create",
-    title: "Brief what to film, every week.",
-    text: "Three briefs every Monday, ranked by sales per 1,000 views across your own and your affiliates' videos, not by likes. Hooks, formats and demos your creators can shoot.",
-    tag: "Weekly briefs / Content intelligence / Expert review",
+    label: "Make",
+    title: "Three briefs every Monday",
+    text: "What to film next, with the videos that prove it. Listings drafted for Seller Center with every claim tied to its source.",
   },
   {
-    number: "03",
-    label: "Activate",
-    title: "Put the right creators on it.",
-    text: "Affiliate creators matched to each brief, with the reasons and their own videos as evidence. Outreach, samples and posts tracked in one pipeline your team approves.",
-    tag: "Creators / Outreach / Samples",
+    label: "Sell",
+    title: "The right creators on each brief",
+    text: "Matched affiliates with their own videos as evidence. Outreach, samples and posts tracked in one pipeline.",
   },
   {
-    number: "04",
     label: "Prove",
-    title: "Fund what's proven, not what's loud.",
-    text: "A/B tests with the plan locked before money moves, readouts that say “too close to call” when it is, and contribution margin by SKU after fees, product cost and ad spend.",
-    tag: "Experiments / Economics",
+    title: "Fund what's proven, not what's loud",
+    text: "Tests with the plan locked before money moves, and margin by SKU after fees, product cost and ad spend.",
   },
 ];
 
 const governance = [
-  { title: "Claims stay on-label", text: "Only verified, sourced claims reach the AI. Drug-style wording, unbacked “clinically proven” and invented numbers are blocked in code, not by prompt." },
+  { title: "Claims stay on-label", text: "Only verified, sourced claims reach the AI. Drug-style wording, unbacked “clinically proven” and invented numbers are blocked in code." },
   { title: "Nothing goes live without sign-off", text: "Listings, creator messages and test budgets each need a named approval. Meravo never posts, sends or spends on its own." },
-  { title: "A record of every decision", text: "Approvals, edits and results are written to a history nobody can rewrite, so you can always see who decided what, and on what evidence." },
-  { title: "Your data stays yours", text: "Each brand's workspace is sealed off from every other. Shopper names, phones and addresses are never collected from your order exports." },
+  { title: "A record of every decision", text: "Approvals, edits and results go into a history nobody can rewrite: who decided what, and on what evidence." },
+  { title: "Your data stays yours", text: "Each brand's workspace is sealed off from every other. Shopper names, phones and addresses are never collected." },
 ];
 
 const questions = [
   { q: "Do we need TikTok API access to start?", a: "No. Start with the exports your team already pulls from Seller Center and Ads Manager. Connections come later, once TikTok approves them." },
   { q: "Will Meravo post, message creators or spend for us?", a: "Never on its own. It prepares the work and the evidence. Your team approves and presses the button." },
-  { q: "How is this different from TikTok Shop analytics tools?", a: "Analytics tools show what's trending across the market. Meravo works from your products, your claims and your sales to decide what your brand should make and fund next, with the reasoning attached." },
+  { q: "How is this different from TikTok Shop analytics tools?", a: "Analytics tools show what's trending across the market. Meravo starts from your products, your claims and your sales to decide what your brand should make and fund next, with the reasoning attached." },
 ];
 
-function BriefCard() {
+function ScoreExplainer() {
+  const rows = [
+    { name: "Hook", value: "Problem first", lift: "+24%", w: 48, n: "38 videos · your sales" },
+    { name: "Format", value: "Talking to camera", lift: "+15%", w: 30, n: "61 videos · skincare market" },
+    { name: "Demo", value: "Texture close-up", lift: "+11%", w: 22, n: "17 videos · your sales" },
+    { name: "Call to action", value: "Link in basket", lift: "−4%", w: 8, n: "44 videos · skincare market", down: true },
+  ];
   return (
-    <div className="hero-brief" aria-label="Example of a Meravo weekly brief">
-      <p className="hero-brief-kicker">Weekly brief · TikTok Shop · Example</p>
-      <p className="hero-brief-title">Open on the problem. Show the texture in the first two seconds.</p>
-      <dl className="hero-brief-stats">
-        <div>
-          <dt>Sales per 1,000 views</dt>
-          <dd>$41 <span>vs $19 typical</span></dd>
-        </div>
-        <div>
-          <dt>Creators to brief</dt>
-          <dd>4 matched</dd>
-        </div>
-      </dl>
-      <p className="hero-brief-check"><Icon name="review" /> Uses verified claims only</p>
+    <div className="score-demo" aria-label="Example sell score breakdown with sample data">
+      <p className="score-demo-head">
+        <span className="num score-demo-big">1.4×</span>
+        <span>
+          Expected 40% more sales than your average per 1,000 views
+          <small>Medium confidence · sample data</small>
+        </span>
+      </p>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.name}>
+            <span><em>{r.name}</em> {r.value}</span>
+            <span className="score-bar" aria-hidden="true"><span className={r.down ? "down" : ""} style={{ width: `${r.w}%` }} /></span>
+            <span className="num">{r.lift}<small>{r.n}</small></span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -75,10 +75,6 @@ export default function Home() {
   return (
     <div className="editorial-site">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <div className="edition-strip">
-        <span>BUILT FOR TIKTOK SHOP</span>
-        <span>BEAUTY &amp; PERSONAL CARE</span>
-      </div>
       <header className="public-header">
         <Wordmark />
         <nav aria-label="Main navigation">
@@ -90,7 +86,7 @@ export default function Home() {
       <main id="main-content">
         <section className="atelier-hero" aria-labelledby="hero-heading">
           <div className="hero-copy">
-            <p className="eyebrow">The growth system for beauty brands on TikTok Shop</p>
+            <p className="hero-tag">For beauty brands on TikTok Shop</p>
             <h1 id="hero-heading" className="hero-headline">
               What sells
               <br />
@@ -108,53 +104,38 @@ export default function Home() {
             </div>
             <p className="hero-assurance">Every listing, creator message and dollar of test budget waits for your sign-off.</p>
           </div>
-          <figure className="campaign-figure">
-            <div className="campaign-image">
-              <Image
-                src={campaign}
-                alt="Sculptural blush and oxblood beauty objects, a calla lily and burgundy satin in warm studio light"
-                fill
-                sizes="(max-width: 760px) 100vw, 52vw"
-                preload
-                placeholder="blur"
-              />
-            </div>
-            <BriefCard />
-          </figure>
+          <BriefStage />
         </section>
 
-        <div className="perspective-ribbon" aria-label="What Meravo works from">
-          <span>TikTok Shop orders</span>
-          <span aria-hidden="true">✳</span>
-          <span>Creator videos</span>
-          <span aria-hidden="true">✳</span>
-          <span>TikTok Ads</span>
-          <span aria-hidden="true">✳</span>
-          <span>Your claims &amp; brand rules</span>
-        </div>
-
-        <section id="model" className="brand-perspective" aria-labelledby="model-heading">
-          <div className="perspective-intro">
-            <p className="eyebrow">How it runs</p>
-            <h2 id="model-heading">One loop, from listing to proof.</h2>
+        <section id="model" className="loop" aria-labelledby="model-heading">
+          <div className="loop-head">
+            <h2 id="model-heading">One weekly loop, from what sells to proof.</h2>
             <p>
               Most TikTok Shop teams stitch this together across Seller Center, Ads Manager, a creator spreadsheet and a lot of
-              opinion. Meravo runs it as one weekly rhythm, and each round makes the next brief sharper.
+              opinion. Meravo runs it as one rhythm, and each round sharpens the next brief.
             </p>
           </div>
-          <div className="chapter-index">
+          <ol className="loop-steps">
             {model.map((m) => (
-              <article className="chapter" key={m.number}>
-                <span className="chapter-number">{m.number}</span>
-                <div>
-                  <p className="eyebrow">{m.label}</p>
-                  <h3>{m.title}</h3>
-                  <p className="chapter-description">{m.text}</p>
-                  <span className="chapter-tag">{m.tag}</span>
-                </div>
-                <span />
-              </article>
+              <li key={m.label}>
+                <span className="loop-label">{m.label}</span>
+                <h3>{m.title}</h3>
+                <p>{m.text}</p>
+              </li>
             ))}
+          </ol>
+        </section>
+
+        <section className="score-band" aria-labelledby="score-heading">
+          <div className="score-band-inner">
+            <div>
+              <h2 id="score-heading">Every idea gets a sell score, with its working shown.</h2>
+              <p>
+                Before a creator films anything, Meravo checks how videos with the same hook, format and demo actually sold.
+                You see each reason, how many videos sit behind it, and how sure the call is. Then a test settles it.
+              </p>
+            </div>
+            <ScoreExplainer />
           </div>
         </section>
 
@@ -162,7 +143,7 @@ export default function Home() {
           <div className="governance-inner">
             <div className="governance-intro">
               <h2 id="governance-heading">Built to pass a brand, legal and finance review.</h2>
-              <p>Beauty lives and dies on claims and trust. The controls are part of the product, not a policy document.</p>
+              <p>Beauty lives and dies on claims and trust, so the controls are built into the product.</p>
             </div>
             <div className="governance-grid">
               {governance.map((g) => (
