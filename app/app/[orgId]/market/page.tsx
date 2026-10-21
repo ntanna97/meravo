@@ -1,0 +1,129 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { BrandTabs } from "@/components/brand-tabs";
+import { ActionForm } from "@/components/action-form";
+import { summarise, todayNY } from "@/lib/market/sales";
+import { snapshotsFor } from "./data";
+import { snapshotNow } from "./actions";
+
+export const metadata = { title: "Skincare sales · Meravo" };
+
+const n0 = (n: number | null | undefined) => (n === null || n === undefined ? "–" : new Intl.NumberFormat("en-US").format(Math.round(n)));
+const usd = (n: number | null) => (n === null ? "–" : `$${Number(n).toFixed(2)}`);
+const day = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+/** Tiny bar chart of units per day (last 28 days). */
+function Spark({ values }: { values: number[] }) {
+  if (values.length < 2) return <span className="text-xs opacity-60">building history…</span>;
+  const max = Math.max(...values, 1);
+  const w = 3, gap = 1;
+  return (
+    <svg width={values.length * (w + gap)} height={24} aria-hidden="true" className="text-[var(--accent)]">
+      {values.map((v, i) => <rect key={i} x={i * (w + gap)} y={24 - Math.max(1, (v / max) * 24)} width={w} height={Math.max(1, (v / max) * 24)} fill="currentColor" />)}
+    </svg>
+  );
+}
+
+async function Market({ params, searchParams }: { params: Promise<{ orgId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { orgId } = await params;
+  const sp = await searchParams;
+  const supabase = await createClient();
+  const [{ data: org }, { data: runs }, { data: products }, { data: admin }] = await Promise.all([
+    supabase.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+    supabase.from("market_runs").select("snapshot_date, status, products_found, new_products, error, created_at").order("created_at", { ascending: false }).limit(10),
+    supabase.from("market_products").select("id, title, brand, shop_name, url, latest_sold_count, latest_price, rating").eq("segment", "skincare")
+      .order("latest_sold_count", { ascending: false, nullsFirst: false }).limit(300),
+    supabase.rpc("is_platform_admin"),
+  ]);
+  if (!org) notFound();
+  const since = new Date(Date.parse(`${todayNY()}T00:00:00Z`) - 35 * 86_400_000).toISOString().slice(0, 10);
+  const list = (products ?? []) as { id: string; title: string; brand: string | null; shop_name: string | null; url: string | null; latest_sold_count: number | null; latest_price: number | null; rating: number | null }[];
+  const snaps = list.length ? await snapshotsFor(supabase, list.map((p) => p.id), since) : new Map();
+  const rows = list.map((p) => ({ p, s: summarise(snaps.get(p.id) ?? []) }))
+    .sort((a, b) => (b.s.units7d ?? -1) - (a.s.units7d ?? -1) || Number(b.p.latest_sold_count ?? 0) - Number(a.p.latest_sold_count ?? 0));
+  const lastRun = (runs ?? []).find((r) => r.status === "completed") ?? null;
+  const historyDays = Math.max(0, ...rows.map((r) => r.s.historyDays));
+  const jumpsThisWeek = rows.flatMap((r) => r.s.jumps.filter((j) => Date.parse(j.date) >= Date.parse(todayNY()) - 7 * 86_400_000).map((j) => ({ ...j, r })))
+    .sort((a, b) => b.ratio - a.ratio).slice(0, 8);
+
+  return (
+    <>
+      <BrandTabs orgId={orgId} orgName={org.name} active="market" />
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight">Skincare sales on TikTok Shop</h1>
+      <p className="mt-2 max-w-3xl text-sm opacity-80">
+        Every day Meravo reads the public &ldquo;sold&rdquo; count on the top skincare products and works out how many units each sold, and
+        when sales suddenly jumped. Next, each jump gets matched to the videos posted just before it, so you can see which videos
+        actually moved units. Estimates from public data, not shop reports.
+      </p>
+      {sp.started && <p className="mt-4 rounded-lg border border-current/20 bg-current/5 px-4 py-2 text-sm">Today&apos;s snapshot is on its way: about 5–10 minutes.</p>}
+
+      <section className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Products tracked</p><p className="mt-1 text-2xl font-semibold">{n0(list.length)}</p></div>
+        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Days of history</p><p className="mt-1 text-2xl font-semibold">{historyDays}</p>
+          <p className="text-xs opacity-60">{historyDays < 14 ? "Patterns get useful after about 2–4 weeks." : "Enough to spot jumps."}</p></div>
+        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Last snapshot</p>
+          <p className="mt-1 text-2xl font-semibold">{lastRun ? day(lastRun.snapshot_date as string) : "Not yet"}</p>
+          <p className="text-xs opacity-60">{lastRun ? `${n0(lastRun.products_found as number)} products` : "Waiting for the tracker to be switched on."}</p></div>
+      </section>
+      {(runs ?? [])[0]?.status === "failed" && <p className="mt-3 text-sm text-amber-800">The last snapshot didn&apos;t finish: {(runs ?? [])[0].error}</p>}
+      {admin && (
+        <ActionForm action={snapshotNow.bind(null, orgId)} className="mt-3">
+          <button className="secondary-button">Take today&apos;s snapshot now (admin)</button>
+        </ActionForm>
+      )}
+
+      {jumpsThisWeek.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold">Biggest sales jumps this week</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {jumpsThisWeek.map((j) => (
+              <li key={`${j.r.p.id}-${j.date}`} className="rounded-xl border border-current/15 p-3 text-sm">
+                <Link href={`/app/${orgId}/market/${j.r.p.id}`} className="font-medium underline">{j.r.p.title.slice(0, 80)}</Link>
+                <p className="opacity-80">{day(j.date)}: {n0(j.units)} units, {j.ratio}× its usual {n0(j.baseline)}/day</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold">Top skincare products</h2>
+        {list.length === 0 ? <p className="mt-2 text-sm opacity-70">Nothing yet. Products appear after the first snapshot.</p> : (
+          <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="text-xs uppercase tracking-[0.08em] opacity-60">
+                <tr><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Units, last 7 days</th><th className="px-3 py-2 text-right">Yesterday</th><th className="px-3 py-2">Last 4 weeks</th><th className="px-3 py-2 text-right">Jumps</th><th className="px-3 py-2 text-right">Sold all-time</th><th className="px-3 py-2 text-right">Price</th></tr>
+              </thead>
+              <tbody className="divide-y divide-current/10">
+                {rows.slice(0, 150).map(({ p, s }) => (
+                  <tr key={p.id}>
+                    <td className="max-w-[320px] px-3 py-2"><Link href={`/app/${orgId}/market/${p.id}`} className="font-medium underline">{p.title.slice(0, 70)}</Link><span className="block text-xs opacity-70">{p.brand ?? p.shop_name ?? ""}</span></td>
+                    <td className="px-3 py-2 text-right tabular-nums">{n0(s.units7d)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{n0(s.lastDay)}</td>
+                    <td className="px-3 py-2"><Spark values={s.days.slice(-28).map((d) => d.units)} /></td>
+                    <td className="px-3 py-2 text-right tabular-nums">{s.jumps.length || ""}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{n0(p.latest_sold_count)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{usd(p.latest_price)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-2 text-xs opacity-60">&ldquo;Sold&rdquo; is TikTok Shop&apos;s own public running total (minus returns). A jump = a day selling at least 3× the product&apos;s usual and at least 30 units.</p>
+      </section>
+    </>
+  );
+}
+
+export default function MarketPage(props: PageProps<"/app/[orgId]/market">) {
+  return (
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
+      <Suspense fallback={<p className="opacity-70">Loading skincare sales…</p>}>
+        <Market params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+    </main>
+  );
+}

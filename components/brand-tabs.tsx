@@ -14,6 +14,7 @@ const labels = {
   briefs: "Weekly briefs",
   teardown: "Creative teardown",
   discover: "Top content",
+  market: "Skincare sales",
 };
 
 export function BrandTabs({
