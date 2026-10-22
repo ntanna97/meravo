@@ -538,6 +538,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="today" />
+      <AdminTestLink orgId={orgId} />
       <div className="workspace-edition">
         <span>THE DAILY EDIT</span>
         <span>CURATED AROUND {org.name.toUpperCase()}</span>
@@ -731,4 +732,12 @@ export default function TodayPage(props: PageProps<"/app/[orgId]/today">) {
       </Suspense>
     </main>
   );
+}
+
+/** Platform admins only: a link to the test checklist (Step 51). Renders nothing for everyone else. */
+async function AdminTestLink({ orgId }: { orgId: string }) {
+  const supabase = await createClient();
+  const { data: admin } = await supabase.rpc("is_platform_admin");
+  if (!admin) return null;
+  return <p className="mt-2 text-xs"><Link href={`/app/${orgId}/test-checklist`} className="underline">Admin: test checklist and test kit →</Link></p>;
 }

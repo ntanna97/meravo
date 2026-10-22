@@ -28,6 +28,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **Test kit:** pretend sales files in the real export format, for practising without client data. Like play money in a practice shop.
 - **Attribution:** deciding which video gets credit for a sale. Like working out which critic's review brought in the extra diners.
 - **Shopify Partner app:** Meravo's one official "key-card design" that every brand's store can say yes to.
 - **Resend:** the service that sends and receives the brand's creator emails. Like the restaurant's delivery driver.
@@ -100,6 +101,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-22 — A checklist that shows which parts of Meravo really work
+**What we did:** We made an admin-only "Test checklist" page that lists every Meravo step and turns green when the database shows it worked, or red with the reason when it failed. We also made a "test kit": files that look exactly like TikTok Shop and TikTok Ads exports, using a brand's real public videos with made-up sales.
+**Why:** We have no client data yet, but we need to prove every step works with real services before showing Meravo to brands.
+**It's like…:** A practice night at the restaurant: real ovens and real cooks, but the customers are friends with pretend money.
+**How Neil can check it worked:** Open a brand's Today page → "Admin: test checklist and test kit". Download a test file and upload it on the page it names; the matching row turns green.
+**Anything scary or important?** Testing now spends real money, capped at $25 in total with spending limits in Trigger.dev. The test files' sales are fake and every file name starts with TEST.
+**Next step:** Work through the checklist top to bottom and fix whatever turns red.
 
 ### 2026-10-21 — Meravo checks its own guesses against a brand's real sales
 **What we did:** Approved ideas and briefs now show a "Prediction check" once creators have posted videos for them. It looks like "predicted 1.4× → actually 1.5× your average ✓". The Weekly briefs page has a report card: "the score called it right for 7 of 9 ideas", plus its biggest misses.
