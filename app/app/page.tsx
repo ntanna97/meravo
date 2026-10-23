@@ -59,6 +59,22 @@ async function Workspace() {
               </li>
             ))}
           </ul>
+          {!auth.user.is_anonymous && status === "approved" && (
+            <details className="mt-4 rounded-xl border border-current/15 p-4">
+              <summary className="cursor-pointer font-medium">+ Create another brand</summary>
+              <form action={createBrand} className="mt-3 flex gap-2">
+                <input
+                  name="name"
+                  required
+                  maxLength={120}
+                  aria-label="New brand name"
+                  placeholder="Brand name, e.g. Glow Co (test)"
+                  className="flex-1 rounded-lg border border-current/20 bg-transparent px-4 py-2 outline-none focus:border-current/60"
+                />
+                <button className="rounded-lg bg-foreground px-4 py-2 font-medium text-background">Create</button>
+              </form>
+            </details>
+          )}
         </section>
       ) : auth.user.is_anonymous ? null : status !== "approved" ? (
         <section className="mt-10 rounded-xl border border-current/15 p-5">
