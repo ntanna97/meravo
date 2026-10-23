@@ -102,6 +102,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-23 — You can now add a second brand
+**What we did:** The brand list page now has a "+ Create another brand" box under "Your brands".
+**Why:** The create box only showed for people with no brands yet, so Neil couldn't add a test brand.
+**It's like…:** The restaurant only had a "open your first branch" sign; now there's a door to open another one.
+**How Neil can check it worked:** Log in, go to the brand list, click "+ Create another brand", type a name and press Create.
+**Anything scary or important?** Nothing scary.
+**Next step:** Create the test brand and start the test checklist.
+
 ### 2026-10-22 — A checklist that shows which parts of Meravo really work
 **What we did:** We made an admin-only "Test checklist" page that lists every Meravo step and turns green when the database shows it worked, or red with the reason when it failed. We also made a "test kit": files that look exactly like TikTok Shop and TikTok Ads exports, using a brand's real public videos with made-up sales.
 **Why:** We have no client data yet, but we need to prove every step works with real services before showing Meravo to brands.
