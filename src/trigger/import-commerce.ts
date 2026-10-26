@@ -2,11 +2,13 @@ import { logger, task } from "@trigger.dev/sdk";
 import { withOrg } from "../../lib/db/worker";
 import { matchProduct, validAdDays, validOrderLines } from "../../lib/commerce/imports";
 import { validShopVideos } from "../../lib/briefs/videos";
+import { matchSkuProduct, validSkuSales } from "../../lib/sku/imports";
 import { labelShopVideos } from "./label-shop-videos";
 
 type Payload = { uploadId: string; orgId: string };
 
-// Saves one TikTok Shop orders export, TikTok Ads spend export or TikTok Shop video performance export.
+// Saves one TikTok Shop orders export, TikTok Ads spend export, TikTok Shop video performance export,
+// or an Amazon / website (Shopify) sales export for SKU prioritization.
 // Runs as the one-brand kitchen key; all-or-nothing in one transaction. No AI, no spend.
 export const importCommerce = task({
   id: "import-commerce",
@@ -61,6 +63,27 @@ export const importCommerce = task({
             await tx`insert into public.shop_videos ${tx(rows.slice(i, i + 500),
               "org_id", "upload_id", "video_ref", "tiktok_id", "creator", "posted_on", "caption", "product_name", "product_id",
               "views", "gmv_usd", "orders")} on conflict do nothing`;
+          }
+          saved = rows.length;
+        } else if (up.kind === "amazon_sales" || up.kind === "dtc_sales") {
+          // SKU prioritization: units and sales per SKU per period from Amazon or the brand's own website.
+          const want = up.kind === "amazon_sales" ? "amazon" : "dtc";
+          const sales = validSkuSales(up.rows).filter((r) => r.channel === want);
+          if (!sales.length) throw new Error("No usable sales rows in this upload.");
+          const products = (await tx`select id, name from public.products`) as unknown as { id: string; name: string }[];
+          const rows = sales.map((r) => {
+            span(r.period_start); span(r.period_end);
+            return {
+              org_id: orgId, upload_id: uploadId, channel: r.channel, period_start: r.period_start, period_end: r.period_end,
+              row_key: (r.sku ?? r.asin ?? r.product_name).toLowerCase().slice(0, 300), sku: r.sku ?? null, asin: r.asin ?? null,
+              product_name: r.product_name, product_id: matchSkuProduct({ sku: r.sku ?? null, product_name: r.product_name }, products),
+              units: r.units, sales_usd: r.sales, sessions: r.sessions ?? null, returns_units: r.returns ?? null,
+            };
+          });
+          for (let i = 0; i < rows.length; i += 500) {
+            await tx`insert into public.channel_sku_sales ${tx(rows.slice(i, i + 500),
+              "org_id", "upload_id", "channel", "period_start", "period_end", "row_key", "sku", "asin", "product_name", "product_id",
+              "units", "sales_usd", "sessions", "returns_units")} on conflict do nothing`;
           }
           saved = rows.length;
         } else {

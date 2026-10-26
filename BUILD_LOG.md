@@ -28,6 +28,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **SKU:** one sellable product (or one size or shade of it). Like one dish on the menu.
 - **Test kit:** pretend sales files in the real export format, for practising without client data. Like play money in a practice shop.
 - **Attribution:** deciding which video gets credit for a sale. Like working out which critic's review brought in the extra diners.
 - **Shopify Partner app:** Meravo's one official "key-card design" that every brand's store can say yes to.
@@ -101,6 +102,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-10-25 — Meravo tells a brand which products to bring to TikTok Shop first
+**What we did:** A new "SKU priority" page reads a brand's Amazon sales report and its Shopify orders. It ranks every product by how well it sells, its margin after TikTok Shop fees, whether it's growing, and whether its claims and facts are ready, and shows the reasons. The top three become the recommended first launch.
+**Why:** This is the first job in the new pitch narrative: "port these SKUs first, and here's why". It also gets brands to connect their Amazon and website sales, which the later features need.
+**It's like…:** Before opening a new restaurant branch, you look at which dishes already sell best and make the most money at the old branches, and put those on the new menu first.
+**How Neil can check it worked:** Open a test brand → "SKU priority" in the menu. Download the Amazon and Shopify test files from the test checklist, upload them, and see the ranked list and the "port these 3 first" box.
+**Anything scary or important?** No AI and no cost. Shopify order files contain shoppers' details, so only the product, date, quantity, price and status columns are read and the file is never stored.
+**Next step:** Draft the TikTok listings for the top three in one go, and build the free audit.
 
 ### 2026-10-23 — You can now add a second brand
 **What we did:** The brand list page now has a "+ Create another brand" box under "Your brands".

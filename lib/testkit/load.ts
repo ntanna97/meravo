@@ -1,5 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
-import { adSpendCsv, adsTestCsv, ordersCsv, seedOf, shopVideosCsv, type KitFile, type KitVideo } from "./kit";
+import { adSpendCsv, adsTestCsv, amazonSalesCsv, ordersCsv, seedOf, shopifyOrdersCsv, shopVideosCsv, type KitFile, type KitVideo } from "./kit";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -25,6 +25,10 @@ export async function buildKitFile(supabase: Client, orgId: string, file: KitFil
     return { text: ordersCsv(prods, 60, seed, today) };
   }
   if (file === "ad-spend") return { text: adSpendCsv(60, seed, today) };
+  if (file === "amazon-sales" || file === "dtc-sales") {
+    if (!prods.length) return { error: "Add at least one product first: sales are matched to your products by name." };
+    return { text: file === "amazon-sales" ? amazonSalesCsv(prods, seed) : shopifyOrdersCsv(prods, 90, seed, today) };
+  }
   const { data: exps } = await supabase.from("experiments").select("code, start_date, days, status").eq("org_id", orgId).in("status", ["approved", "running", "completed"]).order("created_at", { ascending: false }).limit(1);
   const e = exps?.[0];
   if (!e) return { error: "Approve a test plan first (Tests): the report uses its MRV code." };
