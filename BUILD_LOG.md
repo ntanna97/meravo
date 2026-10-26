@@ -103,6 +103,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-10-26 — One button writes the TikTok listings for your top 3 products
+**What we did:** The "port these 3 first" box on SKU priority now shows where each product's TikTok Shop listing stands (none, writing, ready, approved). One button writes listings for all three, or only for the ones still missing.
+**Why:** The pitch promises listings for the whole first launch, not one product at a time. The button skips anything already being written, ready or approved, so it never pays twice.
+**It's like…:** Instead of asking the chef for each new dish's menu card one by one, you hand over the three new dishes and get all three cards back to check.
+**How Neil can check it worked:** Open a test brand → SKU priority. Each of the top 3 cards has a "TikTok Shop listing" line at the bottom, and there's a "Write TikTok Shop listings for all 3" button. (Don't click it until the paid test run: it costs about $0.03 per product.)
+**Anything scary or important?** Uses AI (about $0.03 each), inside the brand's monthly AI budget. Only verified claims are used, every listing gets the same safety check, and Meravo still never publishes: you approve, then copy into Seller Center.
+**Next step:** The free audit: a version a brand can get before paying.
+
 ### 2026-10-25 — Meravo tells a brand which products to bring to TikTok Shop first
 **What we did:** A new "SKU priority" page reads a brand's Amazon sales report and its Shopify orders. It ranks every product by how well it sells, its margin after TikTok Shop fees, whether it's growing, and whether its claims and facts are ready, and shows the reasons. The top three become the recommended first launch.
 **Why:** This is the first job in the new pitch narrative: "port these SKUs first, and here's why". It also gets brands to connect their Amazon and website sales, which the later features need.
