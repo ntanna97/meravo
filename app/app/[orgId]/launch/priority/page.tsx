@@ -3,8 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
-import { productScore } from "@/lib/completeness";
-import { DEFAULT_FEE_PCT, pilot, rankSkus, WEIGHTS, type RankSales } from "@/lib/sku/rank";
+import { ActionForm } from "@/components/action-form";
+import { buttonClass } from "@/lib/ui";
+import { DEFAULT_FEE_PCT, WEIGHTS } from "@/lib/sku/rank";
+import { loadListingState, loadRanking } from "@/lib/sku/load";
+import { pilotListings, toWrite } from "@/lib/sku/pilot-listings";
+import { writePilotListings } from "./actions";
 import { AutoRefresh } from "../../products/import/[importId]/auto-refresh";
 import { CommerceUpload } from "../../economics/commerce-upload";
 
@@ -14,42 +18,16 @@ const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", c
 const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
 const CH = { amazon: "Amazon", dtc: "Website" } as const;
 
-async function Priority({ params }: { params: Promise<{ orgId: string }> }) {
-  const { orgId } = await params;
+async function Priority({ params, searchParams }: { params: Promise<{ orgId: string }>; searchParams: Promise<{ writing?: string }> }) {
+  const [{ orgId }, sp] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
-  const [{ data: org }, { data: products }, { data: brand }, { data: uploads }] = await Promise.all([
-    supabase.from("organizations").select("name, is_demo").eq("id", orgId).maybeSingle(),
-    supabase.from("products").select("id, name, category, price_cents, unit_cost_cents, size, ingredients, description, product_claims(status)").eq("org_id", orgId).order("created_at").limit(500),
-    supabase.from("brand_profiles").select("shop_fee_pct").eq("org_id", orgId).maybeSingle(),
-    supabase.from("commerce_uploads").select("id, kind, status, file_name, saved_rows, period_start, period_end, error, created_at")
-      .eq("org_id", orgId).in("kind", ["amazon_sales", "dtc_sales"]).order("created_at", { ascending: false }).limit(20),
-  ]);
+  const { data: org } = await supabase.from("organizations").select("name, is_demo").eq("id", orgId).maybeSingle();
   if (!org) notFound();
-  const ups = (uploads ?? []) as { id: string; kind: string; status: string; file_name: string; saved_rows: number; period_start: string | null; period_end: string | null; error: string | null; created_at: string }[];
-  const working = ups.some((u) => u.status === "pending" || u.status === "running");
-  // Newest completed upload per channel = rank 0 (what the ranking uses); the one before = rank 1 (for the trend only).
-  const rankOf = new Map<string, number>();
-  for (const kind of ["amazon_sales", "dtc_sales"]) ups.filter((u) => u.kind === kind && u.status === "completed").slice(0, 2).forEach((u, i) => rankOf.set(u.id, i));
-  const ids = [...rankOf.keys()];
-  const rows: (RankSales & { product_name: string })[] = [];
-  for (let from = 0; ids.length; from += 1000) {
-    const { data } = await supabase.from("channel_sku_sales").select("upload_id, product_id, product_name, channel, period_start, period_end, units, sales_usd, returns_units")
-      .in("upload_id", ids).range(from, from + 999);
-    for (const r of data ?? []) rows.push({
-      product_id: r.product_id as string | null, product_name: r.product_name as string, channel: r.channel as "amazon" | "dtc",
-      period_start: r.period_start as string, period_end: r.period_end as string, units: Number(r.units), sales: Number(r.sales_usd),
-      returns: r.returns_units === null ? null : Number(r.returns_units), upload_rank: rankOf.get(r.upload_id as string) ?? 9,
-    });
-    if (!data || data.length < 1000) break;
-  }
-
-  type P = { id: string; name: string; category: string | null; price_cents: number | null; unit_cost_cents: number | null; size: string | null; ingredients: string | null; description: string | null; product_claims: { status: string }[] | null };
-  const list = (products ?? []) as P[];
-  const ranked = rankSkus(list.map((p) => {
-    const verified = (p.product_claims ?? []).filter((c) => c.status === "verified").length;
-    return { id: p.id, name: p.name, price_cents: p.price_cents, unit_cost_cents: p.unit_cost_cents, verified_claims: verified, facts_percent: productScore({ ...p, verified_claims: verified }).percent };
-  }), rows, brand?.shop_fee_pct === null || brand?.shop_fee_pct === undefined ? null : Number(brand.shop_fee_pct));
-  const top = pilot(ranked);
+  const { ranked, top, rows, uploads: ups, rankOf, feePct } = await loadRanking(supabase, orgId);
+  const listings = pilotListings(top.map((t) => t.product_id), await loadListingState(supabase, orgId, top.map((t) => t.product_id)));
+  const listingOf = new Map(listings.map((l) => [l.product_id, l]));
+  const writeCount = toWrite(listings).length;
+  const working = ups.some((u) => u.status === "pending" || u.status === "running") || listings.some((l) => l.state === "writing");
   const unmatched = new Map<string, { units: number; sales: number }>();
   for (const r of rows.filter((x) => x.upload_rank === 0 && !x.product_id)) {
     const u = unmatched.get(r.product_name) ?? { units: 0, sales: 0 };
@@ -58,7 +36,7 @@ async function Priority({ params }: { params: Promise<{ orgId: string }> }) {
   }
   const unmatchedList = [...unmatched.entries()].sort((a, b) => b[1].sales - a[1].sales).slice(0, 15);
   const hasSales = rows.some((r) => r.upload_rank === 0);
-  const feeNote = brand?.shop_fee_pct === null || brand?.shop_fee_pct === undefined ? `an assumed ${DEFAULT_FEE_PCT}% TikTok Shop fee (set yours on Economics)` : `your ${Number(brand.shop_fee_pct)}% TikTok Shop fee`;
+  const feeNote = feePct === null ? `an assumed ${DEFAULT_FEE_PCT}% TikTok Shop fee (set yours on Economics)` : `your ${feePct}% TikTok Shop fee`;
 
   return (
     <>
@@ -71,22 +49,45 @@ async function Priority({ params }: { params: Promise<{ orgId: string }> }) {
       </p>
 
       {top.length > 0 && (
-        <section className="mt-6 rounded-xl border border-current/15 p-5">
+        <section id="pilot" className="mt-6 rounded-xl border border-current/15 p-5">
           <h2 className="text-lg font-semibold">Your first launch: port these {top.length} first</h2>
           <ol className="mt-3 grid gap-3 md:grid-cols-3">
-            {top.map((r, i) => (
-              <li key={r.product_id} className="rounded-lg border border-current/15 p-4 text-sm">
-                <p className="text-xs opacity-60">#{i + 1} · score {r.score}/100</p>
-                <p className="mt-1 font-semibold"><Link href={`/app/${orgId}/products/${r.product_id}`} className="underline">{r.name}</Link></p>
-                <ul className="mt-2 space-y-1">{r.reasons.map((x) => <li key={x}>✓ {x}</li>)}</ul>
-                {r.blockers.length > 0 && <ul className="mt-2 space-y-1 text-amber-800">{r.blockers.map((x) => <li key={x}>! {x}</li>)}</ul>}
-              </li>
-            ))}
+            {top.map((r, i) => {
+              const l = listingOf.get(r.product_id);
+              const tone = l?.state === "approved" ? "text-emerald-700" : l?.state === "ready" ? "text-sky-800" : l?.state === "blocked_by_check" || l?.state === "failed" ? "text-red-700" : "opacity-70";
+              return (
+                <li key={r.product_id} className="flex flex-col rounded-lg border border-current/15 p-4 text-sm">
+                  <p className="text-xs opacity-60">#{i + 1} · score {r.score}/100</p>
+                  <p className="mt-1 font-semibold"><Link href={`/app/${orgId}/products/${r.product_id}`} className="underline">{r.name}</Link></p>
+                  <ul className="mt-2 space-y-1">{r.reasons.map((x) => <li key={x}>✓ {x}</li>)}</ul>
+                  {r.blockers.length > 0 && <ul className="mt-2 space-y-1 text-amber-800">{r.blockers.map((x) => <li key={x}>! {x}</li>)}</ul>}
+                  {l && (
+                    <p className="mt-auto border-t border-current/10 pt-3">
+                      <span className="text-xs uppercase tracking-[0.08em] opacity-60">TikTok Shop listing</span>
+                      <span className={`block font-medium ${tone}`}>{l.label}</span>
+                      {l.draft_id && <Link href={`/app/${orgId}/launch/${r.product_id}`} className="text-xs underline">{l.state === "ready" ? "Review and approve" : "Open"}</Link>}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ol>
-          <p className="mt-3 text-sm">
-            Next: <Link href={`/app/${orgId}/launch`} className="font-medium underline">draft TikTok Shop listings for these in the Launch kit</Link>
-            {!hasSales && " (or upload sales first so the ranking reflects what already sells)"}.
-          </p>
+          {sp.writing && <p role="status" className="mt-3 text-sm font-medium text-emerald-700">Writing {sp.writing} listing{sp.writing === "1" ? "" : "s"}. This page updates by itself; each takes about a minute.</p>}
+          {org.is_demo ? (
+            <p className="mt-3 text-sm opacity-70">The demo brand can&apos;t use AI. Create your own brand to write listings for your top 3.</p>
+          ) : writeCount > 0 ? (
+            <ActionForm action={writePilotListings.bind(null, orgId)} className="mt-4 flex flex-wrap items-center gap-3">
+              <button className={buttonClass}>
+                Write TikTok Shop listings for {writeCount === top.length ? `all ${top.length}` : `the ${writeCount} without one`}
+              </button>
+              <span className="text-xs opacity-70">
+                Uses only verified claims and the safety check. About $0.03 each. You approve every listing, then copy it into Seller Center; Meravo never publishes.
+              </span>
+            </ActionForm>
+          ) : (
+            <p className="mt-3 text-sm">Every pilot product has a listing. Approve the ready ones, then copy them into Seller Center from the <Link href={`/app/${orgId}/launch`} className="font-medium underline">Launch kit</Link>.</p>
+          )}
+          {!hasSales && <p className="mt-2 text-xs opacity-70">Tip: upload sales first so the top 3 reflect what already sells.</p>}
         </section>
       )}
 
@@ -158,7 +159,7 @@ export default function PriorityPage(props: PageProps<"/app/[orgId]/launch/prior
   return (
     <main id="workspace-content" tabIndex={-1} className="workspace-page">
       <Suspense fallback={<p className="opacity-70">Ranking your products…</p>}>
-        <Priority params={props.params} />
+        <Priority params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>
   );
