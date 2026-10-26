@@ -28,6 +28,7 @@ const groups = [
   {
     label: "Make: content that sells",
     links: [
+      ["launch/priority", "SKU priority"],
       ["products", "Products"],
       ["launch", "Launch kit"],
       ["briefs", "Weekly briefs"],
@@ -67,7 +68,10 @@ export function WorkspaceShell({
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
   const pathname = usePathname();
-  const active = pathname.split("/")[3] ?? "today";
+  const seg = pathname.split("/");
+  // Two-part links (e.g. "launch/priority") win over their parent section.
+  const deep = seg[3] && seg[4] ? `${seg[3]}/${seg[4]}` : null;
+  const active = deep && groups.some((g) => g.links.some(([key]) => key === deep)) ? deep : seg[3] ?? "today";
   const current =
     groups.flatMap((g) => g.links).find(([key]) => key === active)?.[1] ??
     "Workspace";

@@ -133,10 +133,42 @@ export function adsTestCsv(exp: KitExperiment, seed: number, todayMs: number): s
   return csv(rows);
 }
 
+/** Amazon Business Report (by child item) for the last 30 days: one row per product, made-up units and sessions. */
+export function amazonSalesCsv(products: KitProduct[], seed: number): string {
+  const r = rng(seed + 4);
+  const rows: (string | number)[][] = [["(Parent) ASIN", "(Child) ASIN", "Title", "SKU", "Sessions - Total", "Units Ordered", "Ordered Product Sales", "Total Order Items"]];
+  products.forEach((p, i) => {
+    const units = Math.round(20 + r() * 600 * (i === 0 ? 1.5 : 1));
+    const sessions = Math.round(units / (0.06 + r() * 0.1));
+    const asin = `B0TEST${String(i).padStart(4, "0")}`;
+    rows.push(["B0TESTPARE", asin, p.name, p.sku ?? `TEST-${i + 1}`, sessions, units, money(units * priceOf(p) * (0.9 + r() * 0.1)), units]);
+  });
+  return csv(rows);
+}
+
+/** Shopify orders export for the last `days` days (only the columns Meravo reads; no shopper details). */
+export function shopifyOrdersCsv(products: KitProduct[], days: number, seed: number, todayMs: number): string {
+  const r = rng(seed + 5);
+  const rows: (string | number)[][] = [["Name", "Financial Status", "Created at", "Lineitem quantity", "Lineitem name", "Lineitem price", "Lineitem sku", "Cancelled at"]];
+  const list = products.length ? products : [{ name: "Test product", price_cents: 2400 }];
+  let n = 1000;
+  for (let d = days; d >= 1; d--) {
+    for (let i = 0, per = Math.floor(r() * 6); i < per; i++) {
+      const p = list[Math.floor(r() * list.length)];
+      const at = new Date(todayMs - d * dayMs).toISOString().slice(0, 10);
+      const fin = r() < 0.05 ? "refunded" : "paid";
+      rows.push([`#TEST${n++}`, fin, `${at} 12:00:00 -0400`, r() < 0.85 ? 1 : 2, p.name, priceOf(p).toFixed(2), p.sku ?? "", r() < 0.03 ? `${at} 13:00:00 -0400` : ""]);
+    }
+  }
+  return csv(rows);
+}
+
 export const KIT_FILES = {
   "shop-videos": { label: "TikTok Shop video performance", upload: "Weekly briefs → upload", file: "TEST-tiktok-shop-videos.csv" },
   orders: { label: "TikTok Shop orders (60 days)", upload: "Economics → upload orders", file: "TEST-tiktok-shop-orders.csv" },
   "ad-spend": { label: "TikTok Ads spend (60 days)", upload: "Economics → upload ad spend", file: "TEST-tiktok-ads-spend.csv" },
   "ads-test": { label: "TikTok Ads report for an approved test", upload: "Tests → your test → upload report", file: "TEST-tiktok-ads-report.csv" },
+  "amazon-sales": { label: "Amazon Business Report (last 30 days)", upload: "SKU priority → Amazon sales (enter the last 30 days)", file: "TEST-amazon-business-report.csv" },
+  "dtc-sales": { label: "Shopify orders (90 days)", upload: "SKU priority → Website sales", file: "TEST-shopify-orders.csv" },
 } as const;
 export type KitFile = keyof typeof KIT_FILES;
