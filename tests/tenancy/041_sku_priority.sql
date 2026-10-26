@@ -80,6 +80,7 @@ begin
     blocked := false;
     begin
       perform set_config('role', admin_role, true);
+      perform set_config('request.jwt.claims', '', true); -- no signed-in person: the guard itself must refuse
       insert into public.commerce_uploads (org_id, kind, file_name, rows) values ('de300000-0000-4000-a000-000000000001', 'amazon_sales', 'demo.csv', '[{}]');
     exception when sqlstate 'P0D01' then blocked := true; end;
     assert blocked, 'FAIL: the demo brand could upload sales';
