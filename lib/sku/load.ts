@@ -14,7 +14,9 @@ export async function loadRanking(supabase: Client, orgId: string) {
     supabase.from("commerce_uploads").select("id, kind, status, file_name, saved_rows, period_start, period_end, error, created_at")
       .eq("org_id", orgId).in("kind", ["amazon_sales", "dtc_sales"]).order("created_at", { ascending: false }).limit(20),
   ]);
-  const ups = (uploads ?? []) as SkuUpload[];
+  // Newest = the latest period, not the latest upload (uploading an older report afterwards mustn't flip the trend).
+  const ups = [...((uploads ?? []) as SkuUpload[])].sort((a, b) =>
+    String(b.period_end ?? "").localeCompare(String(a.period_end ?? "")) || b.created_at.localeCompare(a.created_at));
   // Newest completed upload per channel = rank 0 (what the ranking uses); the one before = rank 1 (for the trend only).
   const rankOf = new Map<string, number>();
   for (const kind of ["amazon_sales", "dtc_sales"]) ups.filter((u) => u.kind === kind && u.status === "completed").slice(0, 2).forEach((u, i) => rankOf.set(u.id, i));

@@ -15,6 +15,7 @@ const labels = {
   teardown: "Creative teardown",
   discover: "Top content",
   market: "Skincare sales",
+  data: "Upload your data",
 };
 
 export function BrandTabs({

@@ -13,6 +13,7 @@ const groups = [
     label: "Workspace",
     links: [
       ["today", "Today"],
+      ["data", "Upload your data"],
       ["brand", "Brand memory"],
       ["connections", "Connections"],
     ],
@@ -174,9 +175,9 @@ export function WorkspaceShell({
           </div>
           <Link
             className="topbar-action"
-            href={`/app/${orgId}/products/import`}
+            href={`/app/${orgId}/data`}
           >
-            Import products <Icon name="arrow" />
+            Upload your data <Icon name="arrow" />
           </Link>
         </header>
         {demo && (
