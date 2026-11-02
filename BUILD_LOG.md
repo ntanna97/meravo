@@ -103,6 +103,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-02 — Fixed four problems found by testing with a pretend brand
+**What we did:** We tested Meravo end to end with a made-up skincare brand ("Solenne Skin (test)") and fixed what broke. Growth now compares Amazon with Amazon (not Amazon + website vs Amazon only). Website sales are counted over the days the file really covers, not whole months. Uploads try again by themselves when the storage is slow. The import page now separates "skipped" rows from rows that were added with a note.
+**Why:** The SKU ranking showed a falling product (down 25–30%) as only down 9%, and website sales looked about a quarter smaller than they were. One slow moment at Supabase also made a good upload fail.
+**It's like…:** Comparing this October's sales with last October's, not with a month that had an extra shop open. And if the fridge door sticks, you push it again instead of giving up on dinner.
+**How Neil can check it worked:** Open Solenne Skin (test) → SKU priority. Mineral SPF should now say "Slowing: down about 25% on the previous Amazon report". Then re-upload the Shopify file (SKU priority → Website sales) and Vitamin C should show about 48 units a month instead of about 36.
+**Anything scary or important?** Nothing scary. No database changes and nothing costs money. Website sales uploaded before today keep the old whole-month dates until the file is uploaded again.
+**Next step:** Put all the uploads on one page that recognises each file by itself.
+
 ### 2026-10-26 — One button writes the TikTok listings for your top 3 products
 **What we did:** The "port these 3 first" box on SKU priority now shows where each product's TikTok Shop listing stands (none, writing, ready, approved). One button writes listings for all three, or only for the ones still missing.
 **Why:** The pitch promises listings for the whole first launch, not one product at a time. The button skips anything already being written, ready or approved, so it never pays twice.

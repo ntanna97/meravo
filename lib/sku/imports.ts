@@ -100,6 +100,7 @@ export function normalizeAmazon(records: Record<string, string>[], map: SkuMap, 
 /** Shopify orders export → units, sales and refunded units per SKU per calendar month. Cancelled orders left out. */
 export function normalizeShopify(records: Record<string, string>[], map: SkuMap) {
   const skipped: { row: number; reason: string }[] = [];
+  let first: string | null = null, last: string | null = null;
   const get = (r: Record<string, string>, f: string) => (map[f] ? r[map[f] as string] : undefined);
   const by = new Map<string, SkuSales>();
   records.forEach((r, i) => {
@@ -124,8 +125,17 @@ export function normalizeShopify(records: Record<string, string>[], map: SkuMap)
     cur.sales = Math.round((cur.sales + qty * price) * 100) / 100;
     if (refunded) cur.returns = (cur.returns ?? 0) + qty;
     by.set(k, cur);
+    if (!first || day < first) first = day;
+    if (!last || day > last) last = day;
   });
-  return { rows: [...by.values()], skipped };
+  // Months are trimmed to the days the export actually covers, so a file that ends on the 1st
+  // doesn't count as a whole month (which would shrink "units a month").
+  const rows = [...by.values()].map((r) => ({
+    ...r,
+    period_start: first && first > r.period_start ? first : r.period_start,
+    period_end: last && last < r.period_end ? last : r.period_end,
+  }));
+  return { rows, skipped };
 }
 
 /** Kitchen-side re-check of rows sent by the browser. Returns only well-formed rows. */

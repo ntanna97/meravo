@@ -22,6 +22,7 @@ const days = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) 
 const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
+const chName = (chs: ("amazon" | "dtc")[]) => chs.map((c) => (c === "amazon" ? "Amazon" : "website")).join(" + ");
 
 /**
  * `sales` = rows from the newest upload of each channel (upload_rank 0) and optionally the one before (upload_rank 1),
@@ -41,12 +42,14 @@ export function rankSkus(products: RankProduct[], sales: RankSales[], feePct: nu
       byCh.set(r.channel, c);
     }
     let units = 0, salesSum = 0, returns = 0, unitsWithReturns = 0;
-    for (const c of byCh.values()) {
+    const salesByChannel = new Map<string, number>();
+    for (const [ch, c] of byCh) {
       const k = 30 / days(c.start, c.end);
       units += c.units * k; salesSum += c.sales * k;
+      salesByChannel.set(ch, c.sales * k);
       if (c.hasReturns) { returns += c.returns; unitsWithReturns += c.units; }
     }
-    return { units, sales: salesSum, channels: [...byCh.keys()] as ("amazon" | "dtc")[], returnRate: unitsWithReturns > 0 ? returns / unitsWithReturns : null };
+    return { units, sales: salesSum, salesByChannel, channels: [...byCh.keys()] as ("amazon" | "dtc")[], returnRate: unitsWithReturns > 0 ? returns / unitsWithReturns : null };
   };
 
   const base = products.map((p) => {
@@ -54,8 +57,14 @@ export function rankSkus(products: RankProduct[], sales: RankSales[], feePct: nu
     const before = rate(sales.filter((s) => s.product_id === p.id && s.upload_rank === 1));
     const price = now.units > 0 ? now.sales / now.units : p.price_cents !== null ? p.price_cents / 100 : null;
     const margin = price && p.unit_cost_cents !== null ? (price * (1 - fee) - p.unit_cost_cents / 100) / price : null;
-    const trend = before.sales > 0 && now.sales > 0 ? now.sales / before.sales - 1 : null;
-    return { p, now, price, margin, trend };
+    // Trend compares like with like: only channels that have BOTH a newest and a previous upload
+    // (adding website sales to "now" but not to "before" would fake growth).
+    const both = [...now.salesByChannel.keys()].filter((ch) => before.salesByChannel.has(ch));
+    const nowS = both.reduce((x, ch) => x + (now.salesByChannel.get(ch) ?? 0), 0);
+    const beforeS = both.reduce((x, ch) => x + (before.salesByChannel.get(ch) ?? 0), 0);
+    const trend = beforeS > 0 && nowS > 0 ? nowS / beforeS - 1 : null;
+    const trendOn = both as ("amazon" | "dtc")[];
+    return { p, now, price, margin, trend, trendOn };
   });
 
   // Sales score = position among this brand's SKUs (top seller = 1), so one huge SKU doesn't flatten the rest.
@@ -63,7 +72,7 @@ export function rankSkus(products: RankProduct[], sales: RankSales[], feePct: nu
   const salesPart = (v: number) => (v <= 0 || sorted.length < 2 ? (v > 0 ? 1 : 0) : sorted.filter((x) => x < v).length / (sorted.length - 1));
 
   return base
-    .map(({ p, now, margin, trend }) => {
+    .map(({ p, now, margin, trend, trendOn }) => {
       const parts = {
         sales: salesPart(now.sales),
         margin: margin === null ? 0.4 : clamp((margin - 0.2) / 0.5),
@@ -78,7 +87,7 @@ export function rankSkus(products: RankProduct[], sales: RankSales[], feePct: nu
       else blockers.push("No Amazon or website sales uploaded for this product yet");
       if (margin !== null) (margin >= 0.35 ? reasons : blockers).push(margin >= 0.35 ? `${pct(margin)} margin after TikTok Shop fees` : `Only ${pct(margin)} margin after TikTok Shop fees, so watch discounts and commissions`);
       else blockers.push("Add a unit cost to see the margin after TikTok Shop fees");
-      if (trend !== null) (trend >= 0 ? reasons : blockers).push(trend >= 0 ? `Growing: up ${pct(trend)} on the previous period` : `Slowing: down ${pct(-trend)} on the previous period`);
+      if (trend !== null) (trend >= 0 ? reasons : blockers).push(trend >= 0 ? `Growing: up ${pct(trend)} on the previous ${chName(trendOn)} report` : `Slowing: down ${pct(-trend)} on the previous ${chName(trendOn)} report`);
       if (p.verified_claims > 0) reasons.push(`${p.verified_claims} verified claim${p.verified_claims === 1 ? "" : "s"} ready for listings and briefs`);
       else blockers.push("Verify at least one claim before it can go into a listing or brief");
       if (p.facts_percent < 100) blockers.push(`Product facts ${p.facts_percent}% complete`);
