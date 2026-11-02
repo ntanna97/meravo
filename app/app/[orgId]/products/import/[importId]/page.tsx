@@ -37,6 +37,9 @@ async function ImportStatus({
 
   const working = imp.status === "pending" || imp.status === "running";
   const skipped = (imp.skipped ?? []) as Skip[];
+  // The kitchen stores warnings on added rows in the same list, prefixed "Added, but:". Show them apart.
+  const addedWithNote = skipped.filter((s) => s.reason.startsWith("Added, but"));
+  const notAdded = skipped.filter((s) => !s.reason.startsWith("Added, but"));
 
   return (
     <>
@@ -65,14 +68,28 @@ async function ImportStatus({
         {working && <p className="mt-2 text-sm opacity-70">{imp.total_rows} rows. This page updates by itself.</p>}
       </div>
 
-      {skipped.length > 0 && (
+      {notAdded.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-lg font-semibold">Rows to look at</h2>
+          <h2 className="text-lg font-semibold">Skipped ({notAdded.length})</h2>
           <ul className="mt-3 max-h-96 divide-y divide-current/10 overflow-auto rounded-xl border border-current/15 text-sm">
-            {skipped.map((s, i) => (
+            {notAdded.map((s, i) => (
               <li key={i} className="px-4 py-2">
                 Row {s.row}
                 {s.name ? ` · ${s.name}` : ""} · <span className="opacity-70">{s.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {addedWithNote.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold">Added, but worth a look ({addedWithNote.length})</h2>
+          <ul className="mt-3 max-h-96 divide-y divide-current/10 overflow-auto rounded-xl border border-current/15 text-sm">
+            {addedWithNote.map((s, i) => (
+              <li key={i} className="px-4 py-2">
+                Row {s.row}
+                {s.name ? ` · ${s.name}` : ""} · <span className="opacity-70">{s.reason.replace(/^Added, but: /, "")}</span>
               </li>
             ))}
           </ul>

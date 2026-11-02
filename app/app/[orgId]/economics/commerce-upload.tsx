@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import { createClient } from "@/lib/supabase/client";
+import { uploadWithRetry } from "@/lib/upload-retry";
 import {
   AD_FIELDS, MAX_COMMERCE_FILE_BYTES, MAX_COMMERCE_ROWS, ORDER_FIELDS, guessColumns, normalizeAds, normalizeOrders,
   type ColumnMap, type Kind,
@@ -110,9 +111,10 @@ export function CommerceUpload({ orgId, kinds = ["shop_orders", "ad_spend"] }: {
       let path: string | null = null;
       // Ad reports hold no personal data, so we keep the original. Order exports do, so we never store them.
       if (kind === "ad_spend") {
-        path = `${orgId}/ads-${crypto.randomUUID()}.csv`;
-        const up = await supabase.storage.from("imports").upload(path, parsed.file, { contentType: "text/csv", upsert: false });
-        if (up.error) throw new Error("Couldn't save your file. Please try again.");
+        const filePath = `${orgId}/ads-${crypto.randomUUID()}.csv`;
+        path = filePath;
+        const up = await uploadWithRetry(() => supabase.storage.from("imports").upload(filePath, parsed.file, { contentType: "text/csv", upsert: false }));
+        if (!up.ok) throw new Error("Couldn't save your file. We tried 3 times. Please wait a minute and try again.");
       }
       const { data, error: insErr } = await supabase
         .from("commerce_uploads")

@@ -32,10 +32,20 @@ const s = normalizeShopify([
   { "Created at": "2026-10-02 10:00:00 -0400", "Lineitem name": "", "Lineitem sku": "", "Lineitem quantity": "", "Lineitem price": "", "Financial Status": "", "Cancelled at": "" },
 ], sh);
 assert.equal(s.rows.length, 2, "one row per SKU per month; cancelled and blank rows left out");
-const sept = s.rows.find((r) => r.period_start === "2026-09-01")!;
+const sept = s.rows.find((r) => r.period_start.startsWith("2026-09"))!;
+assert.equal(sept.period_start, "2026-09-03", "months trimmed to the first order in the file");
+assert.equal(s.rows.find((r) => r.period_start.startsWith("2026-10"))!.period_end, "2026-10-02", "…and to the last one");
 assert.equal(sept.units, 3);
 assert.equal(sept.returns, 1);
 assert.equal(sept.period_end, "2026-09-30");
+// A 90-day export ending on the 1st must not count as 122 days.
+{
+  const rows = [["2026-08-04", 9], ["2026-09-15", 9], ["2026-10-15", 9], ["2026-11-01", 3]].map(([d, q]) => ({ "Created at": `${d} 10:00:00 -0400`, "Lineitem name": "Dew Drop Serum", "Lineitem sku": "DEW-30", "Lineitem quantity": String(q), "Lineitem price": "10", "Financial Status": "paid", "Cancelled at": "" }));
+  const n = normalizeShopify(rows, sh).rows;
+  const r = rankSkus([{ id: "p1", name: "Dew Drop Serum", price_cents: 1000, unit_cost_cents: 200, verified_claims: 1, facts_percent: 100 }],
+    n.map((x) => ({ product_id: "p1", channel: "dtc" as const, period_start: x.period_start, period_end: x.period_end, units: x.units, sales: x.sales, returns: x.returns, upload_rank: 0 })), null);
+  assert.equal(r[0].monthly_units, 10, "30 units over Aug 4–Nov 1 (90 days) = 10 a month, not 7");
+}
 assert.equal(sept.sales, 84);
 assert.equal(validSkuSales([...a.rows, ...s.rows, { channel: "tiktok", product_name: "x" }]).length, 4);
 
@@ -61,7 +71,23 @@ assert.deepEqual(r.map((x) => x.product_id), ["p1", "p2", "p3"]);
 assert.equal(r[0].monthly_units, 300);
 assert.equal(r[0].trend, 0.55, "per-30-day rates: August has 31 days");
 assert.ok(r[0].reasons.some((x) => x.includes("margin after TikTok Shop fees")));
-assert.ok(r[0].reasons.some((x) => x.includes("Growing")));
+assert.ok(r[0].reasons.some((x) => x.includes("Growing") && x.includes("Amazon")));
+// Trend compares like with like: website sales in "now" only must not fake growth or hide a decline.
+{
+  const tp: RankProduct[] = [{ id: "p1", name: "SPF", price_cents: 2900, unit_cost_cents: 790, verified_claims: 1, facts_percent: 100 }];
+  const t = rankSkus(tp, [
+    { product_id: "p1", channel: "amazon", period_start: "2026-10-03", period_end: "2026-11-01", units: 210, sales: 6090, returns: null, upload_rank: 0 },
+    { product_id: "p1", channel: "dtc", period_start: "2026-10-03", period_end: "2026-11-01", units: 60, sales: 1740, returns: 5, upload_rank: 0 },
+    { product_id: "p1", channel: "amazon", period_start: "2026-09-03", period_end: "2026-10-02", units: 300, sales: 8700, returns: null, upload_rank: 1 },
+  ], null);
+  assert.equal(t[0].trend, -0.3, "Amazon vs Amazon: down 30% (old maths said −10%)");
+  assert.ok(t[0].blockers.some((x) => x.includes("Slowing") && x.includes("Amazon")));
+  const only = rankSkus(tp, [
+    { product_id: "p1", channel: "dtc", period_start: "2026-10-03", period_end: "2026-11-01", units: 60, sales: 1740, returns: 0, upload_rank: 0 },
+    { product_id: "p1", channel: "amazon", period_start: "2026-09-03", period_end: "2026-10-02", units: 300, sales: 8700, returns: null, upload_rank: 1 },
+  ], null);
+  assert.equal(only[0].trend, null, "no channel in both periods = no trend");
+}
 assert.deepEqual(r[1].channels.sort(), ["amazon", "dtc"]);
 assert.ok(r[1].blockers.some((x) => x.includes("Verify at least one claim")));
 assert.ok(r[1].blockers.some((x) => x.includes("High return rate")), "20% returns on the website");

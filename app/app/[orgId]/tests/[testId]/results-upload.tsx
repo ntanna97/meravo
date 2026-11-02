@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import { createClient } from "@/lib/supabase/client";
+import { uploadWithRetry } from "@/lib/upload-retry";
 import {
   RESULT_FIELDS,
   MAX_RESULT_FILE_BYTES,
@@ -67,8 +68,8 @@ export function ResultsUpload({ orgId, testId, code, neededField }: { orgId: str
     try {
       const supabase = createClient();
       const path = `${orgId}/results-${crypto.randomUUID()}.csv`;
-      const up = await supabase.storage.from("imports").upload(path, parsed.file, { contentType: "text/csv", upsert: false });
-      if (up.error) throw new Error("Couldn't save your file. Please try again.");
+      const up = await uploadWithRetry(() => supabase.storage.from("imports").upload(path, parsed.file, { contentType: "text/csv", upsert: false }));
+      if (!up.ok) throw new Error("Couldn't save your file. We tried 3 times. Please wait a minute and try again.");
       const { data, error: insErr } = await supabase
         .from("experiment_uploads")
         .insert({
