@@ -103,6 +103,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-02 — One page for all your uploads, and Meravo fills in the blanks
+**What we did:** A new "Upload your data" page (in the menu, and the button at the top right). You drop every export at once. Meravo works out what each file is from its column names, reads the Amazon report's dates from the file name (or uses the last 30 days), reads unit costs from Shopify's product export, and imports everything in the right order. A checklist shows what's still missing.
+**Why:** Before, a brand had to know which of four pages each file belonged on, and type in dates and costs by hand. Now nothing has to be typed.
+**It's like…:** Tipping all your shopping bags onto the counter and the kitchen puts each thing in the right cupboard, fridge first.
+**How Neil can check it worked:** Open a test brand → Upload your data → drop all the Solenne Skin CSVs at once. Each file gets a card saying what it is, then click "Import". Every card should end with "Imported ✓".
+**Anything scary or important?** Nothing scary. No database changes and nothing costs money. Amazon reports don't contain their own dates, so if the file name has none Meravo assumes the last 30 days and says so on the card (you can change it).
+**Next step:** Run the paid part of the test: verify claims, then write listings for the top 3.
+
 ### 2026-11-02 — Fixed four problems found by testing with a pretend brand
 **What we did:** We tested Meravo end to end with a made-up skincare brand ("Solenne Skin (test)") and fixed what broke. Growth now compares Amazon with Amazon (not Amazon + website vs Amazon only). Website sales are counted over the days the file really covers, not whole months. Uploads try again by themselves when the storage is slow. The import page now separates "skipped" rows from rows that were added with a note.
 **Why:** The SKU ranking showed a falling product (down 25–30%) as only down 9%, and website sales looked about a quarter smaller than they were. One slow moment at Supabase also made a good upload fail.

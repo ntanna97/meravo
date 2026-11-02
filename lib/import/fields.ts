@@ -8,6 +8,7 @@ export const IMPORT_FIELDS = [
   { key: "size", label: "Size", required: false },
   { key: "ingredients", label: "Ingredients", required: false },
   { key: "description", label: "Description", required: false },
+  { key: "cost", label: "Unit cost (USD)", required: false },
 ] as const;
 
 export type ImportFieldKey = (typeof IMPORT_FIELDS)[number]["key"];
@@ -25,6 +26,7 @@ const HINTS: Record<ImportFieldKey, string[]> = {
   size: ["size", "volume", "netcontent", "netcontents", "netwt", "netweight", "capacity", "itemvolume"],
   ingredients: ["ingredients", "inci", "inciingredients", "fullingredients"],
   description: ["bodyhtml", "description", "productdescription", "body", "itemdescription"],
+  cost: ["costperitem", "unitcost", "variantcost", "cogs", "costprice", "productcost", "cost"],
 };
 
 const norm = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -97,6 +99,7 @@ export type CleanResult =
         size: string | null;
         ingredients: string | null;
         description: string | null;
+        unit_cost_cents: number | null;
       };
       warnings: string[];
     }
@@ -111,6 +114,11 @@ export function cleanRow(row: MappedRow): CleanResult {
     warnings.push(`Price "${row.price}" not understood, left blank`);
     price = null;
   }
+  let cost = parsePriceCents(row.cost);
+  if (cost === undefined) {
+    warnings.push(`Unit cost "${row.cost}" not understood, left blank`);
+    cost = null;
+  }
   return {
     ok: true,
     product: {
@@ -120,6 +128,7 @@ export function cleanRow(row: MappedRow): CleanResult {
       size: clean(row.size, LIMITS.size),
       ingredients: clean(row.ingredients, LIMITS.ingredients),
       description: clean(stripHtml(row.description), LIMITS.description),
+      unit_cost_cents: cost,
     },
     warnings,
   };

@@ -6,18 +6,30 @@ import { guessColumnMap, applyColumnMap, cleanRow, productKey } from "../../lib/
 import { guessSkuColumns, normalizeAmazon, normalizeShopify, validSkuSales, matchSkuProduct } from "../../lib/sku/imports.ts";
 import { guessColumns, normalizeOrders, normalizeAds, validOrderLines, validAdDays, matchProduct } from "../../lib/commerce/imports.ts";
 import { rankSkus, pilot, type RankSales } from "../../lib/sku/rank.ts";
+import { detectKind, amazonPeriod } from "../../lib/data/detect.ts";
+import { readdirSync } from "node:fs";
 
 const DIR = process.argv[2] ?? "./out";
 const read = (f: string) => Papa.parse<Record<string, string>>(readFileSync(`${DIR}/${f}`, "utf8"), { header: true, skipEmptyLines: true });
 const results: { area: string; check: string; ok: boolean; detail: string }[] = [];
 const check = (area: string, name: string, ok: boolean, detail = "") => results.push({ area, check: name, ok, detail });
 
+// ---------- 0. One-page upload: every file recognised, dates filled in ----------
+const EXPECT: Record<string, string> = { "1-": "products", "2-": "amazon_sales", "3-": "amazon_sales", "4-": "dtc_sales", "5-": "shop_orders", "6-": "ad_spend" };
+for (const f of readdirSync(DIR).filter((x) => x.endsWith(".csv"))) {
+  const x = read(f);
+  const got = detectKind(x.meta.fields ?? [], x.data.slice(0, 50))?.kind ?? "not recognised";
+  check("One-page upload", `${f} recognised as ${EXPECT[f.slice(0, 2)]}`, got === EXPECT[f.slice(0, 2)], got);
+}
+const ap = amazonPeriod("3-amazon-business-report-LATEST-2026-10-03_to_2026-11-01.csv", "2026-11-02");
+check("One-page upload", "Amazon dates read from the file name", ap.start === "2026-10-03" && ap.end === "2026-11-01" && ap.source === "file name", JSON.stringify(ap));
+
 // ---------- 1. Product import ----------
 const pf = read("1-products.csv");
 const map = guessColumnMap(pf.meta.fields ?? []);
-check("Product import", "Columns auto-matched (name, category, price, size, ingredients, description)", ["name", "category", "price", "size", "ingredients", "description"].every((k) => map[k as keyof typeof map]), JSON.stringify(map));
+check("Product import", "Columns auto-matched (name, category, price, size, ingredients, description)", ["name", "category", "price", "size", "ingredients", "description", "cost"].every((k) => map[k as keyof typeof map]), JSON.stringify(map));
 const seen = new Set<string>();
-const added: { id: string; name: string; price_cents: number | null; description: string | null }[] = [];
+const added: { id: string; name: string; price_cents: number | null; unit_cost_cents: number | null; description: string | null }[] = [];
 const skipped: string[] = []; const warnings: string[] = [];
 applyColumnMap(pf.data, map).forEach((row, i) => {
   const c = cleanRow(row);
@@ -64,8 +76,8 @@ const a = normalizeAds(af.data, guessColumns(af.meta.fields ?? [], "ad_spend"));
 check("Economics · ad spend", "120 campaign-days read", a.skipped.length === 0 && validAdDays(a.days).length === 120, `${a.days.length} days`);
 
 // ---------- 5. SKU ranking with planted answers ----------
-const costs = Object.fromEntries(read("0-unit-costs-to-enter.csv").data.map((r) => [r["Product"], Math.round(Number(r["Unit cost (USD)"]) * 100)]));
-const products = added.map((p) => ({ id: p.id, name: p.name, price_cents: p.price_cents, unit_cost_cents: costs[p.name] ?? null, verified_claims: 1, facts_percent: 100 }));
+const products = added.map((p) => ({ id: p.id, name: p.name, price_cents: p.price_cents, unit_cost_cents: p.unit_cost_cents, verified_claims: 1, facts_percent: 100 }));
+check("Product import", "Unit costs read from \"Cost per item\" (nothing typed by hand)", products.filter((p) => p.unit_cost_cents !== null).length === 8);
 const toRank = (rows: typeof aNow.rows, rank: number): RankSales[] => rows.map((r) => ({ product_id: matchSkuProduct(r, added), channel: r.channel, period_start: r.period_start, period_end: r.period_end, units: r.units, sales: r.sales, returns: r.returns, upload_rank: rank }));
 const ranked = rankSkus(products, [...toRank(aNow.rows, 0), ...toRank(aPrev.rows, 1), ...toRank(s.rows, 0)], null);
 const by = (n: string) => ranked.find((x) => x.name === n)!;

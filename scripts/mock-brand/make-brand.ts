@@ -52,11 +52,11 @@ const P: P[] = [
 ];
 
 // ---- 1. Product catalogue (Shopify product export shape) + deliberate edge rows ----
-const prodRows: (string | number)[][] = [["Handle", "Title", "Body (HTML)", "Vendor", "Product Type", "Variant SKU", "Variant Price", "Size", "Ingredients", "Status"]];
-for (const p of P) prodRows.push([p.sku.toLowerCase(), p.name, p.desc, "Solenne Skin (test)", p.type, p.sku, p.price.toFixed(2), p.size, p.inci, "active"]);
-prodRows.push(["sol-ton-200-dup", "Hyaluronic  Acid Hydrating Toner", "Duplicate row (extra space in name)", "Solenne Skin (test)", "Toner", "SOL-TON-200", "21.00", "200 ml", "", "active"]); // → flagged duplicate
-prodRows.push(["sol-mist", "", "Row with no title", "Solenne Skin (test)", "Mist", "SOL-MST-100", "16.00", "100 ml", "", "draft"]); // → skipped: no name
-prodRows.push(["sol-kit", "Starter Ritual Kit", "Mini sizes of the core 3", "Solenne Skin (test)", "Kit", "SOL-KIT-3", "N/A", "3 x 15 ml", "", "active"]); // → price warning, left blank
+const prodRows: (string | number)[][] = [["Handle", "Title", "Body (HTML)", "Vendor", "Product Type", "Variant SKU", "Variant Price", "Cost per item", "Size", "Ingredients", "Status"]];
+for (const p of P) prodRows.push([p.sku.toLowerCase(), p.name, p.desc, "Solenne Skin (test)", p.type, p.sku, p.price.toFixed(2), p.cost.toFixed(2), p.size, p.inci, "active"]);
+prodRows.push(["sol-ton-200-dup", "Hyaluronic  Acid Hydrating Toner", "Duplicate row (extra space in name)", "Solenne Skin (test)", "Toner", "SOL-TON-200", "21.00", "2.90", "200 ml", "", "active"]); // → flagged duplicate
+prodRows.push(["sol-mist", "", "Row with no title", "Solenne Skin (test)", "Mist", "SOL-MST-100", "16.00", "3.10", "100 ml", "", "draft"]); // → skipped: no name
+prodRows.push(["sol-kit", "Starter Ritual Kit", "Mini sizes of the core 3", "Solenne Skin (test)", "Kit", "SOL-KIT-3", "N/A", "", "3 x 15 ml", "", "active"]); // → price warning, left blank
 writeFileSync(`${OUT}/1-products.csv`, csv(prodRows));
 
 // ---- 2/3. Amazon Business Reports (by child item): previous 30 days, then last 30 days (two uploads → trend) ----
@@ -103,8 +103,6 @@ const kitProducts = P.filter((p) => p.dtcPerDay || p.amzNow).map((p) => ({ name:
 writeFileSync(`${OUT}/5-tiktok-shop-orders-60-days.csv`, ordersCsv(kitProducts, 60, seedOf("solenne-skin-test"), TODAY));
 writeFileSync(`${OUT}/6-tiktok-ads-spend-60-days.csv`, adSpendCsv(60, seedOf("solenne-skin-test"), TODAY));
 
-// ---- Unit costs to type into Economics (CSV import has no cost column) ----
-writeFileSync(`${OUT}/0-unit-costs-to-enter.csv`, csv([["Product", "Unit cost (USD)"], ...P.map((p) => [p.name, p.cost.toFixed(2)])]));
 
 export const EXPECTED = P;
 console.log(`wrote files to ${OUT} (period end ${ymd(TODAY - DAY)})`);
