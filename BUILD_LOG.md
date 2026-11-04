@@ -103,6 +103,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-04 — A new front window that shows which video really sold
+**What we did:** Rebuilt the homepage. Each part of the page is now one day of a brand's week, in its own big block of colour: Monday's brief, the creators, the sales, the test. A giant switch lets visitors flip three sample creator videos from "ranked by views" to "ranked by sales", and the order turns upside down. We also added safety switches that explain what Meravo blocks, eight common questions, and a closing box that opens the demo brand.
+**Why:** The old page looked like many other software pages. Meravo's special trick is knowing which video actually sold, so the page now shows that trick instead of just saying it.
+**It's like…:** Swapping a plain shop window for one where you can press a button and watch the "most popular" dish turn out to be the one nobody ordered.
+**How Neil can check it worked:** Open https://meravo.vercel.app, scroll to "Ranked by views", and click "Sales". The yellow block turns pink and the list flips. Try it on your phone too.
+**Anything scary or important?** Only the homepage changed. The sign-in page, the workspace, the pantry and the kitchen are untouched. The creators and numbers on the page are samples and say so. The new lettering (Bricolage Grotesque) is free to use; its licence is saved in `app/fonts/`.
+**Next step:** Swap the sample creator stills for real ones once a pilot brand gives permission.
+
 ### 2026-11-02 — One page for all your uploads, and Meravo fills in the blanks
 **What we did:** A new "Upload your data" page (in the menu, and the button at the top right). You drop every export at once. Meravo works out what each file is from its column names, reads the Amazon report's dates from the file name (or uses the last 30 days), reads unit costs from Shopify's product export, and imports everything in the right order. A checklist shows what's still missing.
 **Why:** Before, a brand had to know which of four pages each file belonged on, and type in dates and costs by hand. Now nothing has to be typed.
