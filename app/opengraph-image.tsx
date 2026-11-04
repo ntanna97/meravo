@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Meravo: what sells on TikTok Shop, and why";
+export const alt = "Meravo: know which video sold it";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -25,7 +25,7 @@ export default function OpengraphImage() {
           <span style={{ color: "#f3e6a3", fontSize: 44 }}>✦</span> meravo
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>What sells on TikTok Shop, and why.</div>
+          <div style={{ fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>Know which video sold it.</div>
           <div style={{ fontSize: 28, color: "#e7c8ce", fontFamily: "sans-serif" }}>
             Weekly briefs, creator matching and tests for beauty brands.
           </div>
