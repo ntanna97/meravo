@@ -1,0 +1,1518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<title>Meravo Model Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a product shell. Sticky bar with brand + four views; each view is a working screen, summary first, detail below. */
+:root {
+  --bg: #F4F5F7; --surface: #FFFFFF; --sunk: #ECEEF2; --ink: #14181D; --muted: #5A636F; --faint: #8A929D; --line: #DCE0E6;
+  --accent: #2F52C8; --hold: rgba(47, 82, 200, 0.07);
+  --paid: #2F52C8; --earned: #D3602A; --owned: #1C8C68; --offline: #8657C2; --base: #A9B0BA;
+  --good: #1C8C68; --warn: #B7791F; --bad: #C2413A;
+  --f-display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E1114; --surface: #161A1F; --sunk: #1D2228; --ink: #E7EAEE; --muted: #9AA3AE; --faint: #6E7782; --line: #2A3038;
+  --accent: #7E9BF2; --hold: rgba(126, 155, 242, 0.09);
+  --paid: #7E9BF2; --earned: #F08A57; --owned: #4CC49A; --offline: #B592E6; --base: #4D5560;
+  --good: #4CC49A; --warn: #E0A84A; --bad: #EF7A72; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0E1114; --surface: #161A1F; --sunk: #1D2228; --ink: #E7EAEE; --muted: #9AA3AE; --faint: #6E7782; --line: #2A3038;
+  --accent: #7E9BF2; --hold: rgba(126, 155, 242, 0.09);
+  --paid: #7E9BF2; --earned: #F08A57; --owned: #4CC49A; --offline: #B592E6; --base: #4D5560;
+  --good: #4CC49A; --warn: #E0A84A; --bad: #EF7A72; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding-block: 10px; }
+.brand { font-family: var(--f-display); font-weight: 700; font-size: 20px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+.brand-mark { width: 22px; height: 22px; border-radius: 6px; background: conic-gradient(from 200deg, var(--paid), var(--earned), var(--owned), var(--offline), var(--paid)); }
+.org { color: var(--muted); font-size: 13px; border-left: 1px solid var(--line); padding-left: 16px; }
+nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+nav a { color: var(--muted); text-decoration: none; padding: 7px 12px; border-radius: 8px; font-weight: 500; }
+nav a:hover { color: var(--ink); background: var(--sunk); }
+nav a[aria-current="page"] { color: var(--ink); background: var(--sunk); }
+nav a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+main { padding-block: 28px 64px; }
+h1 { font-family: var(--f-display); font-size: 28px; font-weight: 600; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-size: 18px; font-weight: 600; margin: 0; text-wrap: balance; }
+h3 { font-size: 14px; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 70ch; margin-top: 6px; }
+.view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.eyebrow { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); font-weight: 600; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; min-width: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.panel-head p { color: var(--muted); font-size: 13px; }
+.stack { display: grid; gap: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 16px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.kpi { background: var(--surface); padding: 14px 16px; }
+.kpi .v { font-family: var(--f-display); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.kpi .s { color: var(--muted); font-size: 12.5px; }
+
+.btn { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.btn:hover { background: var(--sunk); }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.primary:hover { opacity: 0.9; }
+.btn:disabled { opacity: 0.5; cursor: progress; }
+.btn.sm { padding: 5px 10px; font-size: 13px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.g-paid { background: var(--paid); } .g-earned { background: var(--earned); } .g-owned { background: var(--owned); } .g-offline { background: var(--offline); } .g-base { background: var(--base); }
+.ok { color: var(--good); } .miss { color: var(--bad); }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); font-weight: 600; }
+td.r, th.r { text-align: right; }
+tbody tr:last-child td { border-bottom: 0; }
+.scroll { overflow-x: auto; }
+.bar-cell { width: 34%; min-width: 120px; }
+.hbar { position: relative; height: 10px; background: var(--sunk); border-radius: 3px; }
+.hbar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; }
+.hbar b { position: absolute; top: -3px; bottom: -3px; border-left: 1px solid var(--muted); border-right: 1px solid var(--muted); opacity: 0.6; }
+
+.banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted); font-size: 13px; margin-bottom: 16px; background: var(--surface); }
+
+/* lab */
+.lab { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 920px) { .lab { grid-template-columns: 1fr; } }
+.controls { position: sticky; top: 72px; display: grid; gap: 16px; }
+@media (max-width: 920px) { .controls { position: static; } }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 12.5px; color: var(--muted); font-weight: 500; display: flex; justify-content: space-between; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.toggle { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
+.toggle input { margin-top: 3px; accent-color: var(--accent); }
+.toggle span small { display: block; color: var(--muted); font-size: 12px; }
+.mx { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); width: 100%; min-width: 0; }
+.truth input { width: 72px; font: inherit; font-family: var(--f-mono); font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); text-align: right; }
+.truth td, .truth th { padding: 5px 4px; }
+.truth td:first-child { font-size: 13px; }
+.progress { height: 4px; background: var(--sunk); border-radius: 2px; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.15s; }
+.status { font-size: 12.5px; color: var(--muted); min-height: 1.5em; }
+.steps { padding-left: 18px; margin: 0; display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.steps strong { color: var(--ink); font-weight: 600; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch-line { width: 16px; height: 2px; display: inline-block; }
+svg text { font-family: var(--f-body); }
+.chart { width: 100%; height: auto; display: block; }
+
+
+/* data editor */
+.data-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: end; }
+.data-tools select, .data-tools input, .pager select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); width: 100%; min-width: 0; }
+.grid-edit td, .grid-edit th { padding: 3px 4px; white-space: nowrap; }
+.grid-edit th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.grid-edit input[type=number] { width: 92px; font-family: var(--f-mono); font-size: 12.5px; padding: 4px 6px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--ink); text-align: right; }
+.grid-edit input[type=number]:hover { border-color: var(--line); }
+.grid-edit input[type=number]:focus { border-color: var(--accent); background: var(--bg); }
+.grid-edit input.changed { background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.grid-edit input:disabled { color: var(--muted); }
+.grid-edit .wk td { color: var(--faint); }
+.grid-edit td.date { font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); }
+.pager { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pager select { width: auto; }
+.dirty { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--r); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); font-size: 13px; }
+.log { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); margin: 0; padding-left: 18px; }
+
+
+/* experiments */
+.regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.regions label { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; }
+.regions label .share { margin-left: auto; color: var(--faint); font-family: var(--f-mono); font-size: 12px; }
+.readout { display: grid; gap: 8px; font-size: 13px; }
+.readout .row { display: flex; justify-content: space-between; gap: 12px; }
+.readout .row span:first-child { color: var(--muted); }
+.verdict { padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+.verdict.good { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+.verdict.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.wbar { display: flex; height: 18px; border-radius: 5px; overflow: hidden; gap: 2px; }
+.wbar i { display: block; background: var(--accent); }
+.wlist { display: grid; gap: 6px; margin-top: 10px; }
+.wlist div { display: grid; grid-template-columns: 44px minmax(0, 150px) minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+.wlist .pct { font-family: var(--f-mono); font-weight: 500; text-align: right; }
+.wlist .track { height: 6px; background: var(--sunk); border-radius: 3px; overflow: hidden; }
+.wlist .track i { display: block; height: 100%; background: var(--accent); }
+.equation { font-family: var(--f-mono); font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+/* connections */
+.conn-summary { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.source-live { display: flex; gap: 14px; align-items: center; }
+.pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 20%, transparent); }
+.conn-group { display: grid; gap: 10px; }
+.conn-group-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.conn-group-head p { color: var(--muted); font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.mono-mark { grid-row: span 2; width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 14px; color: #fff; }
+.tile .pull { color: var(--muted); font-size: 12.5px; }
+.tile-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; }
+
+/* math */
+.math { display: grid; gap: 16px; }
+.formula { font-family: var(--f-mono); font-size: 14px; background: var(--sunk); padding: 10px 12px; border-radius: 8px; overflow-x: auto; white-space: nowrap; }
+.prose { display: grid; gap: 10px; max-width: 70ch; }
+.prose p { color: var(--ink); }
+.prose .muted { color: var(--muted); }
+.trap { border-left: 3px solid var(--warn); padding-left: 12px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: all 0.2s; max-width: calc(100% - 32px); z-index: 20; }
+.toast.show { opacity: 1; transform: translateX(-50%); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+
+<header>
+  <div class="wrap bar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Meravo</div>
+    <div class="org">Lumen &amp; Co. <span class="chip">synthetic brand</span></div>
+    <nav aria-label="Views">
+      <a href="#dashboard" data-view="dashboard">Dashboard</a>
+      <a href="#lab" data-view="lab">Model lab</a>
+      <a href="#tests" data-view="tests">Experiments</a>
+      <a href="#data" data-view="data">Data</a>
+      <a href="#connections" data-view="connections">Connections</a>
+      <a href="#math" data-view="math">How the math works</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- DASHBOARD -->
+  <section id="v-dashboard" data-v>
+    <div class="view-head">
+      <div>
+        <div class="eyebrow" id="dash-range">Last 365 days</div>
+        <h1>What each channel added to sales</h1>
+        <p class="lead">Incremental revenue from the latest model run, with 80% ranges. Paid, earned, owned and offline channels sit on one model and are measured against total sales.</p>
+      </div>
+      <a class="btn" href="#lab">Open model lab</a>
+    </div>
+    <div class="banner"><span>All data on this screen is synthetic. It comes from the generator in the model lab until real accounts are connected.</span><span class="chip" id="dash-scenario">Scenario</span></div>
+    <div class="stack">
+      <div class="kpis" id="dash-kpis"></div>
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-head"><h2>Where revenue came from, by week</h2><p>Baseline includes trend, seasonality and promos</p></div>
+          <div id="dash-decomp"></div>
+          <div class="legend" id="dash-legend"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Paid, earned, owned, offline</h2><p>Share of marketing-driven revenue</p></div>
+          <div id="dash-split"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Channels</h2><p>Sorted by incremental revenue. Whiskers show the 80% range.</p></div>
+        <div class="scroll"><table id="dash-table"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAB -->
+  <section id="v-lab" data-v hidden>
+    <div class="view-head">
+      <div>
+        <div class="eyebrow">Model lab</div>
+        <h1>Plant the truth, then see if the model finds it</h1>
+        <p class="lead">Set each channel's real effect, generate a year of synthetic sales, and fit the model blind. Because you know the answer, you can see where the math works and where it breaks.</p>
+      </div>
+    </div>
+    <div class="lab">
+      <div class="controls">
+        <div class="panel stack">
+          <div class="field">
+            <label>Scenario</label>
+            <div class="seg" id="scenarios" role="group" aria-label="Scenario"></div>
+          </div>
+          <div class="field"><label for="days">History <span class="mono" id="days-v"></span></label><input id="days" type="range" min="60" max="730" step="5"></div>
+          <div class="field"><label for="noise">Daily noise <span class="mono" id="noise-v"></span></label><input id="noise" type="range" min="0" max="0.25" step="0.01"></div>
+          <label class="toggle"><input type="checkbox" id="collinear"><span>Channels move together<small>Budgets rise and fall with demand, as they do in Q4.</small></span></label>
+          <label class="toggle"><input type="checkbox" id="priors"><span>Use pooled priors<small>Simulated: each channel's effect starts near what similar brands show (within about 15%).</small></span></label>
+          <div class="field"><label for="seed">Random seed</label><div style="display:flex;gap:8px"><input id="seed" type="number" class="mono" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)"><button class="btn sm" id="reseed" type="button">New seed</button></div></div>
+          <button class="btn primary" id="run" type="button">Generate data and fit</button>
+          <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+          <div class="status" id="status" role="status"></div>
+        </div>
+        <details class="panel" id="truth-panel">
+          <summary style="cursor:pointer;font-weight:600">True channel settings</summary>
+          <p style="color:var(--muted);font-size:12.5px;margin:8px 0">Max effect is daily revenue at full saturation. Carryover is how much of today's effect remains tomorrow. Half-saturation is the input level, relative to average, where half the max effect is reached.</p>
+          <div class="scroll"><table class="truth" id="truth"></table></div>
+          <button class="btn sm" id="truth-reset" type="button" style="margin-top:10px">Reset to defaults</button>
+        </details>
+        <div class="panel stack">
+          <h3>Bring your own synthetic data</h3>
+          <p style="color:var(--muted);font-size:12.5px">CSV with a <span class="mono">date</span> and <span class="mono">revenue</span> column, an optional <span class="mono">promo</span> column (0 or 1), and any of these channel columns: <span class="mono" id="csv-ids"></span>. Copy the current data to see the format.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sm" id="copy-csv" type="button">Copy data as CSV</button>
+            <label class="btn sm" for="csv-file" style="display:inline-block">Upload CSV and fit</label>
+            <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack" id="lab-results">
+        <div class="kpis" id="lab-kpis"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Did the model recover the truth?</h2><p>Total incremental revenue per channel over the period</p></div>
+          <div id="recovery"></div>
+          <div class="legend" style="margin-top:8px"><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>True effect you planted</span><span><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="var(--muted)"/><circle cx="11" cy="7" r="4" fill="var(--accent)"/></svg>Model estimate and 80% range</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Actual vs. modeled daily revenue</h2><p id="fit-note"></p></div>
+          <div id="fitchart"></div>
+          <div class="legend"><span><i class="swatch-line" style="background:var(--faint)"></i>Actual</span><span><i class="swatch-line" style="background:var(--accent)"></i>Model</span><span><i class="swatch-line" style="background:var(--hold);height:10px"></i>Hidden from the model (holdout)</span></div>
+        </div>
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-head"><h2>Response curve</h2><select id="curve-ch" style="font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)"></select></div>
+            <div id="curve"></div>
+            <p style="color:var(--muted);font-size:12.5px;margin-top:6px" id="curve-note"></p>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>What to try next</h2></div>
+            <ol class="steps">
+              <li><strong>Realistic:</strong> about 7 or 8 of 9 channels should land inside their range. An 80% range should miss about 2 in 10.</li>
+              <li><strong>Short history:</strong> 90 days. Ranges get very wide and some estimates swing far from the truth.</li>
+              <li><strong>Short history with priors:</strong> turn on pooled priors. Estimates pull back toward reality. This is why shared data across brands matters.</li>
+              <li><strong>Channels move together:</strong> the model can no longer tell Google from Meta from TikTok. Some get zero, others get too much. Experiments fix this.</li>
+              <li>Open the true settings and give Email a large effect, then see if it's recovered or absorbed into the baseline.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Parameters: planted vs. recovered</h2><p>Carryover and half-saturation are picked from a grid, so recovered values snap to steps</p></div>
+          <div class="scroll"><table id="params"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- DATA -->
+  <section id="v-data" data-v hidden>
+    <div class="view-head">
+      <div>
+        <div class="eyebrow" id="data-eyebrow">Data</div>
+        <h1>The daily data the model sees</h1>
+        <p class="lead">Upload a CSV or edit the current data, then refit. Change a single day in the table, or apply a change across a date range: pause a channel, double a budget, add a sale.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label class="btn" for="csv-file-2">Upload CSV</label>
+        <input id="csv-file-2" type="file" accept=".csv,text/csv" hidden>
+        <button class="btn" type="button" id="copy-csv-2">Copy as CSV</button>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="dirty" id="dirty-bar" hidden><span id="dirty-text">Data changed since the last fit.</span><span style="display:flex;gap:8px"><button class="btn sm" type="button" id="reset-edits">Undo all edits</button><button class="btn sm primary" type="button" id="refit">Refit with edited data</button></span></div>
+      <div class="panel stack">
+        <div class="panel-head" style="margin:0"><h2>Change a date range</h2><p id="consistent-note"></p></div>
+        <div class="data-tools">
+          <div class="field"><label for="bk-col">Column</label><select id="bk-col"></select></div>
+          <div class="field"><label for="bk-from">From</label><input id="bk-from" type="date"></div>
+          <div class="field"><label for="bk-to">To</label><input id="bk-to" type="date"></div>
+          <div class="field"><label for="bk-op">Change</label><select id="bk-op"></select></div>
+          <div class="field" id="bk-val-wrap"><label for="bk-val">Value</label><input id="bk-val" type="number" step="any"></div>
+          <button class="btn primary" type="button" id="bk-apply">Apply</button>
+        </div>
+        <label class="toggle" id="consistent-wrap"><input type="checkbox" id="consistent" checked><span>Keep revenue true to the planted effects<small>When you change a channel or promo, revenue is recalculated from the effects set in the model lab, with the same noise. Turn off to edit revenue by hand.</small></span></label>
+        <div id="series-chart"></div>
+        <div class="legend"><span><i class="swatch-line" style="background:var(--faint)"></i>Original</span><span><i class="swatch-line" style="background:var(--accent)"></i>Edited</span><span><i class="swatch-line" style="background:var(--hold);height:10px"></i>Selected range</span></div>
+        <div id="log-wrap" hidden><h3 style="margin-bottom:6px">Changes made</h3><ol class="log" id="log"></ol></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Daily rows</h2>
+          <div class="pager"><button class="btn sm" type="button" id="pg-prev" aria-label="Previous month">‹</button><select id="pg" aria-label="Month"></select><button class="btn sm" type="button" id="pg-next" aria-label="Next month">›</button></div>
+        </div>
+        <div class="scroll"><table class="grid-edit" id="grid"></table></div>
+        <p style="color:var(--muted);font-size:12.5px;margin-top:10px">Edited cells are highlighted. Spend columns are in dollars; views and sends are in thousands.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- EXPERIMENTS -->
+  <section id="v-tests" data-v hidden>
+    <div class="view-head">
+      <div>
+        <div class="eyebrow">Experiments</div>
+        <h1>Test a channel, then teach the model</h1>
+        <p class="lead">Change one channel's spend in a few regions and compare them with a matched group of the rest. The model can't tell channels apart when they move together; a test can. Add the result to the model and it pulls that channel's estimate toward what the test measured.</p>
+      </div>
+    </div>
+    <div class="lab">
+      <div class="controls">
+        <div class="panel stack" id="design-panel">
+          <h3>Design the test</h3>
+          <div class="field"><label for="x-chan">Channel</label><select id="x-chan" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)"></select></div>
+          <div class="field"><label>Change in test regions</label><div class="seg" id="x-type" role="group" aria-label="Change"><button type="button" data-f="0">Go dark</button><button type="button" data-f="2">Double spend</button></div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="field"><label for="x-start">Start</label><input id="x-start" type="date" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0"></div>
+            <div class="field"><label for="x-weeks">Length</label><select id="x-weeks" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)"><option value="2">2 weeks</option><option value="3">3 weeks</option><option value="4" selected>4 weeks</option><option value="6">6 weeks</option><option value="8">8 weeks</option></select></div>
+          </div>
+          <div class="field">
+            <label>Test regions <span id="x-share" class="mono"></span></label>
+            <div class="regions" id="x-regions"></div>
+            <button class="btn sm" type="button" id="x-suggest" style="justify-self:start;margin-top:4px">Suggest best-matched regions</button>
+          </div>
+          <div class="readout" id="x-readout"></div>
+          <button class="btn primary" type="button" id="x-run">Run test</button>
+        </div>
+        <details class="panel">
+          <summary style="cursor:pointer;font-weight:600">Enter a result from an outside test</summary>
+          <p style="color:var(--muted);font-size:12.5px;margin:8px 0">For uploaded data or a test you ran elsewhere. Enter the revenue change measured in the test regions; a drop is negative.</p>
+          <form id="m-form" class="stack" style="gap:10px">
+            <div class="field"><label for="mx-chan">Channel</label><select id="mx-chan" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)"></select></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div class="field"><label for="mx-start">Spend changed from</label><input id="mx-start" type="date" required class="mx"></div>
+              <div class="field"><label for="mx-end">to</label><input id="mx-end" type="date" required class="mx"></div>
+              <div class="field"><label for="mx-type">Change</label><select id="mx-type" class="mx"><option value="0">Went dark</option><option value="2">Doubled</option></select></div>
+              <div class="field"><label for="mx-share">Share of sales tested (%)</label><input id="mx-share" type="number" min="1" max="100" step="any" required class="mx" value="20"></div>
+              <div class="field"><label for="mx-delta">Measured change ($)</label><input id="mx-delta" type="number" step="any" required class="mx"></div>
+              <div class="field"><label for="mx-lo">80% range: low</label><input id="mx-lo" type="number" step="any" required class="mx"></div>
+              <div class="field"><label for="mx-hi">high</label><input id="mx-hi" type="number" step="any" required class="mx"></div>
+            </div>
+            <button class="btn" type="submit">Add result to the model</button>
+          </form>
+        </details>
+      </div>
+      <div class="stack">
+        <div class="panel" id="x-main">
+          <div class="panel-head"><h2 id="x-title">How well the comparison group tracks the test regions</h2><p id="x-sub"></p></div>
+          <div id="x-chart"></div>
+          <div class="legend"><span><i class="swatch-line" style="background:var(--ink)"></i>Test regions</span><span><i class="swatch-line" style="background:var(--accent)"></i>Matched comparison group</span><span><i class="swatch-line" style="background:var(--hold);height:10px"></i>Test period and carryover week</span></div>
+        </div>
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-head"><h2>Comparison group</h2><p>Weights picked to match the 12 weeks before the test</p></div>
+            <div id="x-weights"></div>
+          </div>
+          <div class="panel" id="x-result-panel">
+            <div class="panel-head"><h2>Result</h2></div>
+            <div id="x-result"><p style="color:var(--muted)">Run the test to see what it measured.</p></div>
+          </div>
+        </div>
+        <div class="panel" id="x-sway-panel" hidden>
+          <div class="panel-head"><h2>How the tests moved the model</h2><p>Total incremental revenue for each tested channel</p></div>
+          <div id="x-sway"></div>
+          <div class="legend" style="margin-top:8px"><span><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="var(--faint)" stroke-width="3" stroke-opacity="0.5"/><circle cx="11" cy="7" r="4" fill="none" stroke="var(--faint)" stroke-width="1.5"/></svg>Model before tests</span><span><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="var(--accent)" stroke-width="3" stroke-opacity="0.4"/><circle cx="11" cy="7" r="4" fill="var(--accent)"/></svg>Model with tests</span><span id="x-sway-truth"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>Planted truth</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Tests</h2><p>Only tests marked "In model" change the dashboard and model lab</p></div>
+          <div class="scroll"><table id="x-table"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONNECTIONS -->
+  <section id="v-connections" data-v hidden>
+    <div class="view-head">
+      <div>
+        <div class="eyebrow">Connections</div>
+        <h1>Data sources</h1>
+        <p class="lead">Every source the model will read once connectors ship. This screen is a preview only; the model currently runs on synthetic data.</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="panel conn-summary">
+        <div class="source-live"><span class="pulse" aria-hidden="true"></span><div><h3>Synthetic data generator</h3><p style="color:var(--muted);font-size:13px">Active. Feeds the dashboard and model lab.</p></div></div>
+        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="mono" id="conn-count"></span><a class="btn sm" href="#lab">Open model lab</a></div>
+      </div>
+      <div id="conn-groups" class="stack" style="gap:28px"></div>
+    </div>
+  </section>
+
+  <!-- MATH -->
+  <section id="v-math" data-v hidden>
+    <div class="view-head">
+      <div>
+        <div class="eyebrow">How the math works</div>
+        <h1>Four steps from daily data to "what did this channel add"</h1>
+        <p class="lead">The lab runs a simplified version of the production model so it fits in a browser in under a second. Same structure, cheaper fitting.</p>
+      </div>
+    </div>
+    <div class="math">
+      <div class="grid2">
+        <div class="panel prose">
+          <div class="eyebrow">Step 1</div>
+          <h2>Carryover (adstock)</h2>
+          <p>An ad seen today still sells tomorrow, a bit less. Each day keeps a fraction <span class="mono">d</span> of yesterday's built-up effect.</p>
+          <div class="formula">a(t) = x(t) + d · a(t−1)</div>
+          <p class="muted">TV and creator videos tend to carry over for days (high d). Search and SMS fade fast (low d).</p>
+          <div class="field"><label for="m-decay">Carryover d <span class="mono" id="m-decay-v"></span></label><input id="m-decay" type="range" min="0" max="0.9" step="0.1" value="0.6"></div>
+          <div id="m-adstock"></div>
+        </div>
+        <div class="panel prose">
+          <div class="eyebrow">Step 2</div>
+          <h2>Diminishing returns (saturation)</h2>
+          <p>Doubling spend rarely doubles sales. The built-up input is divided by its average, then bent so it levels off.</p>
+          <div class="formula">h(t) = s / (s + k),  s = a(t) / average(a)</div>
+          <p class="muted">k is the half-saturation point: at s = k you get half the max effect. Small k saturates early; large k stays nearly linear.</p>
+          <div class="field"><label for="m-k">Half-saturation k <span class="mono" id="m-k-v"></span></label><input id="m-k" type="range" min="0.25" max="3" step="0.25" value="1"></div>
+          <div id="m-hill"></div>
+        </div>
+      </div>
+      <div class="panel prose" style="max-width:none">
+        <div class="eyebrow">Step 3</div>
+        <h2>One regression for every channel</h2>
+        <p>Daily revenue is split into a baseline the brand would get anyway, promotions, and each channel's transformed input times its effect size β.</p>
+        <div class="formula">revenue(t) = intercept + trend + day of week + season + promo + Σ β(c) · h(c, t) + noise</div>
+        <p class="muted">β is the most a channel can add per day at full saturation, so it can't be negative. The lab picks d and k for each channel from a grid (10 × 7 options), solves the β values by least squares with β ≥ 0, and loops over all channels three times. Pooled priors, when on, add a penalty that pulls each β toward a starting value worth about 60 days of data.</p>
+      </div>
+      <div class="grid2">
+        <div class="panel prose">
+          <div class="eyebrow">Step 4</div>
+          <h2>Checking the answer</h2>
+          <p>The last 28 days are hidden while fitting. The model then predicts them, and the error on those days is the holdout error. A model that only memorizes history does badly here.</p>
+          <p>The 80% ranges combine two things: uncertainty in β from the regression, and every carryover and saturation setting that fits almost as well as the best one. On real data the production model gets ranges from a full Bayesian fit (PyMC-Marketing) instead.</p>
+        </div>
+        <div class="panel prose">
+          <div class="eyebrow">Where it breaks</div>
+          <h2>Three traps the lab lets you see</h2>
+          <p class="trap"><strong>Channels moving together.</strong> If Meta and Google both rise every November, the data can't say which one sold. Credit lands on whichever fits noise better.</p>
+          <p class="trap"><strong>Short history.</strong> 90 days rarely holds enough ups and downs per channel. Priors from similar brands and experiments fill the gap.</p>
+          <p class="trap"><strong>Baseline vs. always-on.</strong> A channel that never changes looks exactly like the intercept. Its average effect is hard to tell from sales the brand gets anyway.</p>
+        </div>
+      </div>
+      <div class="panel prose" style="max-width:none">
+        <div class="eyebrow">Step 5</div>
+        <h2>Experiments: a matched comparison group, then calibration</h2>
+        <p>A test changes a channel's spend in a few regions. To know what those regions would have sold anyway, the lab builds a comparison group from the other regions, weighted so their combined sales line up with the test regions over the 12 weeks before the test (for example 47% Northeast, 22% Texas, 17% Great Lakes). Weights can't be negative and add up to 100%.</p>
+        <div class="formula">lift = Σ over test weeks [ test regions − (w₁·region₁ + w₂·region₂ + …) ]</div>
+        <p class="muted">The error bar comes from placebo tests: the same method run on earlier weeks when nothing changed. The spread of those fake "effects" is how wrong the comparison can be by chance. That also sets the smallest effect a design can detect.</p>
+        <p>Adding a result to the model adds one extra equation: the channel's effect, run through its carryover and saturation over the test weeks, should equal the measured change divided by the share of sales tested. Its weight depends on how precise the test was, so a tight test moves the model a lot and a loose one barely moves it.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// CORE START
+const START = Date.UTC(2025, 0, 1);
+const DAY = 864e5;
+
+const CHANNELS = [
+  { id: 'meta', name: 'Meta Ads', group: 'paid', unit: 'spend', pattern: 'always', base: 1800, costPer: 1, beta: 2600, decay: 0.5, k: 1.0 },
+  { id: 'google', name: 'Google Search', group: 'paid', unit: 'spend', pattern: 'always', base: 1200, costPer: 1, beta: 2200, decay: 0.2, k: 0.75 },
+  { id: 'tiktok', name: 'TikTok Ads', group: 'paid', unit: 'spend', pattern: 'always', base: 900, costPer: 1, beta: 1500, decay: 0.6, k: 1.5 },
+  { id: 'amazon', name: 'Amazon Ads', group: 'paid', unit: 'spend', pattern: 'always', base: 700, costPer: 1, beta: 1300, decay: 0.3, k: 1.0 },
+  { id: 'ctv', name: 'Connected TV', group: 'offline', unit: 'spend', pattern: 'flight', base: 2500, costPer: 1, beta: 1600, decay: 0.8, k: 1.0 },
+  { id: 'creators', name: 'Creator videos', group: 'earned', unit: 'views (k)', pattern: 'viral', base: 120, costPer: 3, beta: 1800, decay: 0.7, k: 1.5 },
+  { id: 'organic', name: 'Brand organic social', group: 'earned', unit: 'views (k)', pattern: 'viral', base: 60, costPer: 0, beta: 700, decay: 0.5, k: 1.0 },
+  { id: 'email', name: 'Email', group: 'owned', unit: 'sends (k)', pattern: 'pulse', base: 20, costPer: 0, beta: 1400, decay: 0.2, k: 1.0 },
+  { id: 'sms', name: 'SMS', group: 'owned', unit: 'sends (k)', pattern: 'pulse', base: 6, costPer: 0, beta: 500, decay: 0.1, k: 1.0 },
+];
+
+const DECAY_GRID = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+const K_GRID = [0.25, 0.5, 0.75, 1, 1.5, 2, 3];
+const BASE0 = 14000;
+const DOW_LIFT = [-0.05, -0.08, -0.06, -0.02, 0.04, 0.10, 0.07]; // Sun..Sat
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function gauss(r) { let u = 0; while (!u) u = r(); const v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function mean(a) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; }
+function sum(a) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s; }
+
+function adstock(x, d) { const a = new Float64Array(x.length); let p = 0; for (let i = 0; i < x.length; i++) { p = x[i] + d * p; a[i] = p; } return a; }
+function hill(x, d, k, scale) {
+  const a = adstock(x, d); const m = scale || mean(a) || 1; const h = new Float64Array(x.length);
+  for (let i = 0; i < a.length; i++) { const s = a[i] / m; h[i] = s / (s + k); }
+  return h;
+}
+function dayOfYear(ms) { const d = new Date(ms); return Math.floor((ms - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY); }
+
+// ---- synthetic data ----
+function generate(opts) {
+  const { days: n, noise, collinear, seed, truth } = opts;
+  const r = rng(seed);
+  const dates = Array.from({ length: n }, (_, t) => START + t * DAY);
+  const doy = dates.map(dayOfYear);
+  // promo blocks: ~5 per year, 3-5 days, one over late November
+  const promo = new Float64Array(n);
+  const blocks = Math.max(1, Math.round(n / 365 * 5));
+  for (let b = 0; b < blocks; b++) {
+    const st = Math.floor(r() * (n - 6)); const len = 3 + Math.floor(r() * 3);
+    for (let t = st; t < Math.min(n, st + len); t++) promo[t] = 1;
+  }
+  for (let t = 0; t < n; t++) if (doy[t] >= 328 && doy[t] <= 332) promo[t] = 1;
+  // shared demand/budget wave (used when channels move together)
+  const shared = new Float64Array(n);
+  const sp = r() * 6.28;
+  for (let t = 0; t < n; t++) shared[t] = 1 + 0.45 * Math.sin(2 * Math.PI * t / 120 + sp) + 0.35 * Math.cos(2 * Math.PI * (doy[t] - 330) / 365);
+
+  const chans = CHANNELS.map(def => {
+    const tr = truth[def.id];
+    const x = new Float64Array(n);
+    let level = 1, nextStep = 15 + Math.floor(r() * 30);
+    const ph = r() * 6.28, per = 50 + r() * 80;
+    let on = r() < 0.5, left = 14 + Math.floor(r() * 21);
+    for (let t = 0; t < n; t++) {
+      let v = 0;
+      if (def.pattern === 'always' || def.pattern === 'viral') {
+        if (t === nextStep) { level = Math.max(0.35, Math.min(2.2, level * (0.6 + r() * 0.9))); nextStep += 15 + Math.floor(r() * 30); }
+        const wave = 1 + 0.3 * Math.sin(2 * Math.PI * t / per + ph);
+        const nz = def.pattern === 'viral' ? Math.exp(0.7 * gauss(r) - 0.245) : Math.exp(0.2 * gauss(r) - 0.02);
+        v = collinear ? def.base * (0.2 * level * wave * nz + 0.8 * shared[t] * (def.pattern === 'viral' ? nz : 1)) : def.base * level * wave * nz;
+      } else if (def.pattern === 'flight') {
+        if (--left <= 0) { on = !on; left = on ? 14 + Math.floor(r() * 15) : 21 + Math.floor(r() * 22); }
+        const isOn = collinear ? shared[t] > 1.1 : on;
+        v = isOn ? def.base * (0.8 + 0.4 * r()) : 0;
+      } else { // pulse
+        const campaign = r() < 3 / 7;
+        v = def.base * (promo[t] ? 1.6 + 0.4 * r() : campaign ? 1.2 + 0.8 * r() : 0.15 * (0.7 + 0.6 * r()));
+        if (collinear) v *= shared[t];
+      }
+      x[t] = Math.max(0, v);
+    }
+    const scale = mean(adstock(x, tr.decay)) || 1;
+    const h = hill(x, tr.decay, tr.k, scale);
+    const contrib = Float64Array.from(h, v => tr.beta * v);
+    return { ...def, x, trueContrib: contrib, trueScale: scale };
+  });
+
+  const y = new Float64Array(n), baseline = new Float64Array(n), promoC = new Float64Array(n), eps = new Float64Array(n);
+  for (let t = 0; t < n; t++) {
+    const dow = new Date(dates[t]).getUTCDay();
+    baseline[t] = BASE0 * (1 + 0.15 * t / 365) + DOW_LIFT[dow] * BASE0 + 0.12 * BASE0 * Math.cos(2 * Math.PI * (doy[t] - 330) / 365);
+    promoC[t] = promo[t] * 0.3 * BASE0;
+    let v = baseline[t] + promoC[t];
+    for (const c of chans) v += c.trueContrib[t];
+    eps[t] = gauss(r) * noise * BASE0;
+    y[t] = v + eps[t];
+  }
+  return { n, dates, y, promo, chans, truth: { baseline, promo: promoC, noise: eps, params: JSON.parse(JSON.stringify(truth)) }, seed };
+}
+
+// Rebuild revenue from the planted truth after inputs were edited (same noise draws, so only the edit changes sales)
+function recomputeRevenue(data) {
+  const tr = data.truth; if (!tr) return;
+  for (const c of data.chans) { const p = tr.params[c.id]; if (!p) continue; const h = hill(c.x, p.decay, p.k, c.trueScale); c.trueContrib = Float64Array.from(h, v => p.beta * v); }
+  for (let t = 0; t < data.n; t++) {
+    tr.promo[t] = data.promo[t] * 0.3 * BASE0;
+    let v = tr.baseline[t] + tr.promo[t] + tr.noise[t];
+    for (const c of data.chans) if (c.trueContrib) v += c.trueContrib[t];
+    data.y[t] = v;
+  }
+}
+
+// ---- linear algebra ----
+function solveDense(A, b) { // Gaussian elimination, partial pivot; A is array of rows (copied)
+  const n = b.length; const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    const d = M[c][c] || 1e-12;
+    for (let r = c + 1; r < n; r++) { const f = M[r][c] / d; if (!f) continue; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / (M[r][r] || 1e-12); }
+  return x;
+}
+function invert(A) {
+  const n = A.length; const M = A.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+  for (let c = 0; c < n; c++) {
+    let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    const d = M[c][c] || 1e-12; for (let k = 0; k < 2 * n; k++) M[c][k] /= d;
+    for (let r = 0; r < n; r++) { if (r === c) continue; const f = M[r][c]; if (!f) continue; for (let k = 0; k < 2 * n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map(row => row.slice(n));
+}
+function nnls(G, b, pos) { // least squares with c_j >= 0 where pos[j]
+  const p = b.length; let free = [...Array(p).keys()];
+  for (let guard = 0; guard <= p; guard++) {
+    const A = free.map(i => free.map(j => G[i][j] + (i === j ? 1e-9 * (G[i][i] + 1) : 0)));
+    const sol = solveDense(A, free.map(i => b[i]));
+    let worst = -1, wv = 0;
+    free.forEach((j, ii) => { if (pos[j] && sol[ii] < wv) { wv = sol[ii]; worst = j; } });
+    if (worst < 0) { const c = new Array(p).fill(0); free.forEach((j, ii) => { c[j] = sol[ii]; }); return c; }
+    free = free.filter(j => j !== worst);
+  }
+  return new Array(p).fill(0);
+}
+function quadObj(G, b, c) { let o = 0; for (let i = 0; i < c.length; i++) { o -= 2 * c[i] * b[i]; for (let j = 0; j < c.length; j++) o += c[i] * G[i][j] * c[j]; } return o; }
+function dotN(a, b, n) { let s = 0; for (let i = 0; i < n; i++) s += a[i] * b[i]; return s; }
+
+// ---- model fit ----
+const PRIOR_LAMBDA = 15; // a prior worth roughly 60 days of data
+
+async function fitModel(data, opts = {}, onProgress = () => {}) {
+  const { n, dates, y, promo, chans } = data;
+  const nFit = n >= 120 ? n - 28 : Math.max(n - 14, Math.floor(n * 0.8));
+  const doy = dates.map(dayOfYear);
+  const ctrl = []; const ctrlNames = [];
+  ctrl.push(Float64Array.from({ length: n }, () => 1)); ctrlNames.push('intercept');
+  ctrl.push(Float64Array.from({ length: n }, (_, t) => t / 365)); ctrlNames.push('trend');
+  for (let d = 1; d <= 6; d++) { ctrl.push(Float64Array.from(dates, ms => (new Date(ms).getUTCDay() === d ? 1 : 0))); ctrlNames.push('dow' + d); }
+  if (n >= 180) {
+    ctrl.push(Float64Array.from(doy, v => Math.sin(2 * Math.PI * v / 365))); ctrlNames.push('ysin');
+    ctrl.push(Float64Array.from(doy, v => Math.cos(2 * Math.PI * v / 365))); ctrlNames.push('ycos');
+  }
+  const hasPromo = promo && sum(promo) > 0;
+  if (hasPromo) { ctrl.push(Float64Array.from(promo)); ctrlNames.push('promo'); }
+  const nc = ctrl.length, m = chans.length, p = nc + m;
+  const pos = Array.from({ length: p }, (_, i) => i >= nc);
+
+  const prior = new Array(p).fill(null);
+  if (opts.priors && data.truth) {
+    const r = rng((data.seed || 1) + 7);
+    chans.forEach((c, j) => { prior[nc + j] = data.truth.params[c.id].beta * (1 + 0.15 * gauss(r)); });
+  }
+
+  const params = chans.map(() => ({ d: 0.3, k: 1 }));
+  const cols = [...ctrl, ...chans.map(c => hill(c.x, 0.3, 1))];
+  const G = cols.map(a => cols.map(b => dotN(a, b, nFit)));
+  const b = cols.map(a => dotN(a, y, nFit));
+  // experiment calibration: each test adds a pseudo-observation "beta * A = measured change / share treated"
+  const calG = new Array(p).fill(0), calB = new Array(p).fill(0);
+  const withPrior = (G0, b0, ov) => {
+    const G1 = G0.map(r => r.slice()), b1 = b0.slice();
+    for (let i = 0; i < p; i++) {
+      if (prior[i] != null) { G1[i][i] += PRIOR_LAMBDA; b1[i] += PRIOR_LAMBDA * prior[i]; }
+      const g = ov && ov.i === i ? ov.g : calG[i], bb = ov && ov.i === i ? ov.b : calB[i];
+      G1[i][i] += g; b1[i] += bb;
+    }
+    return [G1, b1];
+  };
+  const yy = dotN(y, y, nFit);
+  const calibs = (opts.calibrations || []).map(cb => {
+    const j = chans.findIndex(ch => ch.id === cb.chanId); if (j < 0) return null;
+    const x0 = Float64Array.from(chans[j].x, (v, t) => (t >= cb.t0 && t <= cb.tEnd ? v * cb.factor : v));
+    return { ...cb, j, x0 };
+  }).filter(Boolean);
+  let s2cal = 1;
+  if (calibs.length) { const [Gi, bi] = withPrior(G, b); const c0 = nnls(Gi, bi, pos); s2cal = Math.max(1, (yy + quadObj(Gi, bi, c0)) / Math.max(1, nFit - p)); }
+  const calTerms = (j, d, k, v) => {
+    let g = 0, bb = 0;
+    for (const cb of calibs) {
+      if (cb.j !== j) continue;
+      const v0 = hill(cb.x0, d, k, mean(adstock(chans[j].x, d)) || 1);
+      let A = 0; for (let t = cb.t0; t <= Math.min(cb.t1, n - 1); t++) A += v0[t] - v[t];
+      const T = cb.delta / cb.S, w = s2cal / ((cb.sd / cb.S) ** 2 || 1);
+      g += w * A * A; bb += w * A * T;
+    }
+    return { g, b: bb };
+  };
+  chans.forEach((ch, j) => { const t = calTerms(j, 0.3, 1, cols[nc + j]); calG[nc + j] = t.g; calB[nc + j] = t.b; });
+
+  const profiles = chans.map(() => []);
+  const passes = 3; let step = 0; const total = passes * m;
+  for (let pass = 0; pass < passes; pass++) {
+    for (let j = 0; j < m; j++) {
+      const idx = nc + j; let best = null; const cands = [];
+      for (const d of DECAY_GRID) for (const k of K_GRID) {
+        const v = hill(chans[j].x, d, k);
+        const Gc = G.map(r => r.slice()); const bc = b.slice();
+        for (let i = 0; i < p; i++) { const val = i === idx ? dotN(v, v, nFit) : dotN(v, cols[i], nFit); Gc[idx][i] = val; Gc[i][idx] = val; }
+        bc[idx] = dotN(v, y, nFit);
+        const ct = calTerms(j, d, k, v);
+        const [G1, b1] = withPrior(Gc, bc, { i: idx, g: ct.g, b: ct.b });
+        const c = nnls(G1, b1, pos); const o = quadObj(G1, b1, c);
+        if (pass === passes - 1) cands.push({ o, total: c[idx] * sum(v) });
+        if (!best || o < best.o) best = { o, d, k, v, Gc, bc, ct };
+      }
+      if (pass === passes - 1) {
+        // profile likelihood: (decay, saturation) pairs that fit almost as well
+        const s2 = Math.max(1e-9, (yy + best.o) / Math.max(1, nFit - p - 2 * m));
+        profiles[j] = cands.filter(c => c.o - best.o <= 3.22 * s2).map(c => c.total);
+      }
+      params[j] = { d: best.d, k: best.k }; cols[idx] = best.v; calG[idx] = best.ct.g; calB[idx] = best.ct.b;
+      for (let i = 0; i < p; i++) { G[idx][i] = best.Gc[idx][i]; G[i][idx] = best.Gc[i][idx]; }
+      b[idx] = best.bc[idx];
+      step++; onProgress(step / total);
+      await new Promise(res => setTimeout(res, 0));
+    }
+  }
+
+  const [G1, b1] = withPrior(G, b);
+  const coef = nnls(G1, b1, pos);
+  const yhat = new Float64Array(n);
+  for (let t = 0; t < n; t++) { let s = 0; for (let i = 0; i < p; i++) s += coef[i] * cols[i][t]; yhat[t] = s; }
+  let sse = 0, sst = 0; const ym = mean(y.subarray(0, nFit));
+  for (let t = 0; t < nFit; t++) { sse += (y[t] - yhat[t]) ** 2; sst += (y[t] - ym) ** 2; }
+  const sigma2 = sse / Math.max(1, nFit - p);
+  const inv = invert(G1.map((r, i) => r.map((v, j) => v + (i === j ? 1e-9 * (G1[i][i] + 1) : 0))));
+  let ape = 0, nh = 0;
+  for (let t = nFit; t < n; t++) { ape += Math.abs(y[t] - yhat[t]) / Math.max(1, Math.abs(y[t])); nh++; }
+
+  const baseline = new Float64Array(n), promoC = new Float64Array(n);
+  for (let t = 0; t < n; t++) for (let i = 0; i < nc; i++) { const v = coef[i] * ctrl[i][t]; if (ctrlNames[i] === 'promo') promoC[t] += v; else baseline[t] += v; }
+
+  const results = chans.map((c, j) => {
+    const idx = nc + j, h = cols[idx], sh = sum(h);
+    const se = Math.sqrt(Math.max(0, sigma2 * inv[idx][idx]));
+    const contrib = Float64Array.from(h, v => coef[idx] * v);
+    const out = {
+      id: c.id, name: c.name, group: c.group, unit: c.unit, costPer: c.costPer,
+      beta: coef[idx], decay: params[j].d, k: params[j].k, total: coef[idx] * sh,
+      lo: Math.max(0, Math.min((coef[idx] - 1.2816 * se) * sh, ...profiles[j])),
+      hi: Math.max(0, (coef[idx] + 1.2816 * se) * sh, ...profiles[j]),
+      input: sum(c.x), cost: sum(c.x) * c.costPer, meanX: mean(c.x), contrib,
+    };
+    if (c.trueContrib) {
+      const tp = data.truth.params[c.id];
+      out.trueTotal = sum(c.trueContrib); out.trueBeta = tp.beta; out.trueDecay = tp.decay; out.trueK = tp.k;
+      out.inside = out.trueTotal >= out.lo && out.trueTotal <= out.hi;
+    }
+    return out;
+  });
+  return { nFit, n, yhat, r2: 1 - sse / sst, mape: nh ? ape / nh : null, results, baseline, promo: promoC, priors: !!opts.priors && !!data.truth, calibrations: calibs.length };
+}
+
+// ---- geo experiments (synthetic control) ----
+const PRE_DAYS = 84;
+const REGIONS = [
+  { id: 'ca', name: 'California', share: 0.15, L: [0.8, 0.3, 0.1] },
+  { id: 'ne', name: 'Northeast', share: 0.13, L: [-0.6, 0.5, 0.2] },
+  { id: 'gl', name: 'Great Lakes', share: 0.12, L: [-0.7, -0.3, 0.4] },
+  { id: 'tx', name: 'Texas', share: 0.11, L: [0.6, -0.4, 0.5] },
+  { id: 'ma', name: 'Mid-Atlantic', share: 0.10, L: [-0.5, 0.6, 0.1] },
+  { id: 'se', name: 'Southeast', share: 0.10, L: [0.6, -0.2, -0.4] },
+  { id: 'fl', name: 'Florida', share: 0.09, L: [0.9, 0.1, -0.3] },
+  { id: 'pnw', name: 'Pacific Northwest', share: 0.08, L: [-0.3, 0.7, 0.2] },
+  { id: 'mtn', name: 'Mountain', share: 0.06, L: [0.2, 0.2, 0.6] },
+  { id: 'pl', name: 'Plains', share: 0.06, L: [-0.6, -0.5, 0.5] },
+];
+// Regional sales before any test: each region has its own weather and economy swings,
+// built from three shared patterns so some regions track each other closely and others don't.
+function genRegions(data, seed) {
+  const n = data.n, r = rng(seed), F = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
+  const ph = r() * 6.28;
+  for (let t = 0; t < n; t++) F[0][t] = Math.sin(2 * Math.PI * t / 365 + ph);
+  for (const f of [F[1], F[2]]) { let a = 0; for (let t = 0; t < n; t++) { a = 0.9 * a + 0.4 * gauss(r); f[t] = a; } }
+  const tr = data.truth, sdNat = tr ? Math.max(0.02 * BASE0, Math.sqrt(mean(tr.noise.map(v => v * v)))) : 0.05 * BASE0;
+  const mediaNat = new Float64Array(n); for (const c of data.chans) if (c.trueContrib) for (let t = 0; t < n; t++) mediaNat[t] += c.trueContrib[t];
+  return REGIONS.map(rg => {
+    const y = new Float64Array(n); let idio = 0;
+    for (let t = 0; t < n; t++) {
+      idio = 0.8 * idio + 0.006 * gauss(r);
+      const mult = 1 + 0.3 * (rg.L[0] * F[0][t] + rg.L[1] * F[1][t] * 0.5 + rg.L[2] * F[2][t] * 0.5) + idio;
+      y[t] = rg.share * ((tr.baseline[t] + tr.promo[t]) * mult + mediaNat[t]) + gauss(r) * sdNat * Math.sqrt(rg.share) * 0.3;
+    }
+    return { ...rg, y };
+  });
+}
+// Revenue change in one region if a channel's spend is multiplied by `factor` from t0 to tEnd (no noise: the planted truth).
+function regionDelta(data, chanId, t0, tEnd, factor, share) {
+  const c = data.chans.find(ch => ch.id === chanId); const p = data.truth.params[chanId];
+  const x0 = Float64Array.from(c.x, (v, t) => (t >= t0 && t <= tEnd ? v * factor : v));
+  const h0 = hill(x0, p.decay, p.k, c.trueScale);
+  return Float64Array.from(h0, (v, t) => share * (p.beta * v - c.trueContrib[t]));
+}
+function simplexProject(v) {
+  const u = [...v].sort((a, b) => b - a); let css = 0, th = 0;
+  for (let i = 0; i < u.length; i++) { css += u[i]; const t = (css - 1) / (i + 1); if (u[i] - t > 0) th = t; }
+  return v.map(x => Math.max(0, x - th));
+}
+// Weights on control regions (>= 0, summing to 1) that best reproduce the test regions before the test.
+// Exact active-set solve: least squares with weights on the simplex.
+function synthWeights(treat, ctrls, a, b) {
+  const k = ctrls.length; const tm = mean(treat.subarray(a, b));
+  const Z = ctrls.map(c => { const m = mean(c.subarray(a, b)); return Float64Array.from(c, v => v / m); });
+  const T = Float64Array.from(treat, v => v / tm);
+  const G = Z.map(zi => Z.map(zj => { let s = 0; for (let t = a; t < b; t++) s += zi[t] * zj[t]; return s; }));
+  const g = Z.map(zi => { let s = 0; for (let t = a; t < b; t++) s += zi[t] * T[t]; return s; });
+  const solveFree = free => {
+    const f = free.length, A = [], rhs = [];
+    for (let i = 0; i < f; i++) { A.push([...free.map(j => G[free[i]][j] + (free[i] === j ? 1e-9 * G[j][j] : 0)), 1]); rhs.push(g[free[i]]); }
+    A.push([...new Array(f).fill(1), 0]); rhs.push(1);
+    return solveDense(A, rhs).slice(0, f);
+  };
+  let free = [...Array(k).keys()], w = new Array(k).fill(0);
+  for (let outer = 0; outer < 3 * k; outer++) {
+    let sol = solveFree(free); let worst = -1, wv = -1e-12;
+    sol.forEach((v, i) => { if (v < wv) { wv = v; worst = free[i]; } });
+    if (worst >= 0 && free.length > 1) { free = free.filter(j => j !== worst); continue; }
+    w = new Array(k).fill(0); free.forEach((j, i) => { w[j] = Math.max(0, sol[i]); });
+    // add back a dropped region if moving weight onto it would improve the fit
+    const grad = Z.map((_, i) => { let s = -g[i]; for (let j = 0; j < k; j++) s += G[i][j] * w[j]; return s; });
+    const muF = free.length ? Math.min(...free.map(i => grad[i])) : 0;
+    const add = [...Array(k).keys()].filter(i => !free.includes(i) && grad[i] < muF - 1e-9 * Math.abs(muF));
+    if (!add.length) break; free.push(add.sort((x, y) => grad[x] - grad[y])[0]);
+  }
+  const ws = sum(w) || 1; w = w.map(v => v / ws);
+  const cf = w2 => Float64Array.from(treat, (_, t) => { let s = 0; for (let i = 0; i < k; i++) s += w2[i] * Z[i][t]; return s * tm; });
+  // match quality on weekly totals, so day-to-day noise doesn't hide how well the shapes line up
+  const err = arr => { let e = 0, wk = 0; for (let s = b - 7; s >= a; s -= 7) { let p = 0, q = 0; for (let t = s; t < s + 7; t++) { p += arr[t]; q += treat[t]; } e += Math.abs(p - q) / q; wk++; } return wk ? e / wk : 0; };
+  const cfW = cf(w), cfEq = cf(new Array(k).fill(1 / k));
+  return { w, cf: cfW, err: err(cfW), errEq: err(cfEq) };
+}
+// Design or analyze a geo test. pre = days before the test used to pick the comparison weights.
+function geoTest(data, regions, opts) {
+  const { chanId, t0, weeks, factor, treated, run } = opts;
+  const n = data.n, tEnd = Math.min(n - 1, t0 + weeks * 7 - 1), t1 = Math.min(n - 1, tEnd + 7), pre = Math.min(PRE_DAYS, t0), a = t0 - pre;
+  const S = sum(regions.filter(r => treated.includes(r.id)).map(r => r.share));
+  const ctrlR = regions.filter(r => !treated.includes(r.id));
+  const treatY = new Float64Array(n); for (const r of regions) if (treated.includes(r.id)) for (let t = 0; t < n; t++) treatY[t] += r.y[t];
+  let trueDelta = 0;
+  if (run) { const d = regionDelta(data, chanId, t0, tEnd, factor, S); for (let t = t0; t <= t1; t++) { treatY[t] += d[t]; trueDelta += d[t]; } }
+  const sc = synthWeights(treatY, ctrlR.map(r => r.y), a, t0);
+  const res = []; for (let t = a; t < t0; t++) res.push(treatY[t] - sc.cf[t]);
+  const sd = Math.sqrt(mean(res.map(v => v * v))); let phi = 0, num = 0, den = 0;
+  for (let i = 1; i < res.length; i++) { num += res[i] * res[i - 1]; den += res[i - 1] * res[i - 1]; }
+  phi = Math.min(0.9, Math.max(0, den ? num / den : 0));
+  const L = t1 - t0 + 1; let sdSum = sd * Math.sqrt(L * (1 + phi) / (1 - phi));
+  // in-time placebos: pretend the test happened earlier, where nothing changed; their spread is the honest error bar
+  const ctrlY = ctrlR.map(r => r.y), placebos = [];
+  for (let s = t0 - L; s - 56 >= 0 && placebos.length < 40; s -= 7) {
+    const pa = Math.max(0, s - pre); const scp = synthWeights(treatY, ctrlY, pa, s);
+    let e = 0; for (let t = s; t < s + L; t++) e += treatY[t] - scp.cf[t]; placebos.push(e);
+  }
+  if (placebos.length >= 3) sdSum = Math.max(sdSum, Math.sqrt(mean(placebos.map(v => v * v))));
+  // overlapping placebos are few independent looks; widen with a t-quantile for the effective count
+  const dof = Math.max(1, Math.floor(placebos.length * 7 / L));
+  const TQ = [3.08, 1.89, 1.64, 1.53, 1.48, 1.44, 1.42, 1.40, 1.38, 1.37]; const z80 = dof <= 10 ? TQ[dof - 1] : 1.33;
+  const zMde = z80 + 0.84;
+  let delta = 0, base = 0; for (let t = t0; t <= t1; t++) { delta += treatY[t] - sc.cf[t]; base += sc.cf[t]; }
+  const c = data.chans.find(ch => ch.id === chanId);
+  let spendChange = 0; for (let t = t0; t <= tEnd; t++) spendChange += c.x[t] * c.costPer * S * (factor - 1);
+  return {
+    chanId, t0, tEnd, t1, a, factor, S, treated: [...treated], weeks,
+    placebos: placebos.length, weights: ctrlR.map((r, i) => ({ id: r.id, name: r.name, w: sc.w[i] })).sort((x, y) => y.w - x.w),
+    fitErr: sc.err, fitErrEq: sc.errEq, treatY, cf: sc.cf, sdSum, mde: zMde * sdSum, z80, dof, baseRev: base,
+    delta: run ? delta : null, lo: run ? delta - z80 * sdSum : null, hi: run ? delta + z80 * sdSum : null,
+    trueDelta: run ? trueDelta : null, spendChange, rawDelta: delta,
+  };
+}
+// Pick test markets (about 15-30% of revenue) whose comparison group tracks them best before the test.
+function suggestMarkets(data, regions, t0, seed) {
+  const r = rng(seed), pre = Math.min(PRE_DAYS, t0), a = t0 - pre; let best = null;
+  for (let i = 0; i < 250; i++) {
+    const pick = REGIONS.filter(() => r() < 0.3).map(x => x.id); const S = sum(REGIONS.filter(x => pick.includes(x.id)).map(x => x.share));
+    if (S < 0.15 || S > 0.3) continue;
+    const treatY = new Float64Array(data.n); for (const rg of regions) if (pick.includes(rg.id)) for (let t = a; t < t0; t++) treatY[t] += rg.y[t];
+    const sc = synthWeights(treatY, regions.filter(x => !pick.includes(x.id)).map(x => x.y), a, t0);
+    if (!best || sc.err < best.err) best = { pick, err: sc.err };
+  }
+  return best ? best.pick : ['pnw', 'mtn', 'fl'];
+}
+
+// ---------- state ----------
+const $ = s => document.querySelector(s);
+const GROUP_LABEL = { paid: 'Paid', earned: 'Earned', owned: 'Owned', offline: 'Offline' };
+const SCENARIOS = [
+  { id: 'realistic', name: 'Realistic', days: 365, noise: 0.10, collinear: false, priors: false },
+  { id: 'clean', name: 'Clean', days: 365, noise: 0.04, collinear: false, priors: false },
+  { id: 'short', name: 'Short history', days: 90, noise: 0.10, collinear: false, priors: false },
+  { id: 'shortp', name: 'Short + priors', days: 90, noise: 0.10, collinear: false, priors: true },
+  { id: 'together', name: 'Channels move together', days: 365, noise: 0.10, collinear: true, priors: false },
+  { id: 'two', name: 'Two years', days: 730, noise: 0.10, collinear: false, priors: false },
+];
+const defaultTruth = () => Object.fromEntries(CHANNELS.map(c => [c.id, { beta: c.beta, decay: c.decay, k: c.k }]));
+const state = { tests: [], design: null, fitBefore: null, orig: null, dirty: false, fitOnEdits: false, log: [], page: 0, consistent: true, scenario: 'realistic', days: 365, noise: 0.10, collinear: false, priors: false, seed: 42, truth: defaultTruth(), data: null, fit: null, curve: 'meta', source: 'Realistic' };
+
+// ---------- formatting ----------
+function money(v) { if (v < 0) return '−' + money(-v); const a = Math.abs(v); if (a >= 1e6) return '$' + (v / 1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M'; if (a >= 1e3) return '$' + (v / 1e3).toFixed(a >= 1e5 ? 0 : 1) + 'K'; return '$' + Math.round(v); }
+const smoney = v => (Math.abs(v) < 0.5 ? '' : v < 0 ? '−' : '+') + money(Math.abs(v));
+function qty(v, unit) { if (unit === 'spend') return money(v); const n = v >= 1e3 ? (v / 1e3).toFixed(1) + 'M' : Math.round(v) + 'K'; return n + ' ' + unit.replace(' (k)', ''); }
+function pct(v, dp = 1) { return (v * 100).toFixed(dp) + '%'; }
+function niceTicks(max, count = 4) { if (max <= 0) return [0]; const raw = max / count; const mag = 10 ** Math.floor(Math.log10(raw)); const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw); const out = []; for (let v = 0; v <= max + 1e-9; v += step) out.push(v); return out; }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
+
+// ---------- charts ----------
+function fitChart(data, fit) {
+  const W = 880, H = 260, L = 56, R = 14, T = 12, B = 28, n = data.n;
+  let lo = Infinity, hi = -Infinity;
+  for (let t = 0; t < n; t++) { lo = Math.min(lo, data.y[t], fit.yhat[t]); hi = Math.max(hi, data.y[t], fit.yhat[t]); }
+  const pad = (hi - lo) * 0.06; lo = Math.max(0, lo - pad); hi += pad;
+  const X = t => L + (W - L - R) * t / (n - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const path = arr => { let d = ''; for (let t = 0; t < n; t++) d += (t ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(arr[t]).toFixed(1); return d; };
+  const step = (hi - lo) / 4; let g = '';
+  const mag = 10 ** Math.floor(Math.log10(step)); const st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step);
+  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)">${money(v)}</text>`;
+  const every = n > 400 ? 3 : n > 150 ? 1 : 1; let ticks = '';
+  for (let t = 0; t < n; t++) { const d = new Date(data.dates[t]); if (d.getUTCDate() === 1 && d.getUTCMonth() % every === 0) ticks += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--faint)">${MONTHS[d.getUTCMonth()]}${d.getUTCMonth() === 0 ? " '" + String(d.getUTCFullYear()).slice(2) : ''}</text>`; }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Actual and modeled daily revenue">
+    <rect x="${X(fit.nFit)}" y="${T}" width="${W - R - X(fit.nFit)}" height="${H - T - B}" fill="var(--hold)"/>
+    ${g}${ticks}
+    <path d="${path(data.y)}" fill="none" stroke="var(--faint)" stroke-width="1"/>
+    <path d="${path(fit.yhat)}" fill="none" stroke="var(--accent)" stroke-width="1.6"/>
+  </svg>`;
+}
+
+function recoveryChart(fit) {
+  const rows = fit.results; const W = 880, rowH = 34, L = 168, R = 70, T = 26, H = T + rows.length * rowH + 8;
+  const max = Math.max(...rows.map(r => Math.max(r.hi, r.total, r.trueTotal || 0))) * 1.05 || 1;
+  const X = v => L + (W - L - R) * v / max; const ticks = niceTicks(max, 5);
+  let s = ticks.map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${T - 6}" y2="${H - 6}" stroke="var(--line)"/><text x="${X(v)}" y="${T - 12}" text-anchor="middle" font-size="11" fill="var(--faint)">${money(v)}</text>`).join('');
+  rows.forEach((r, i) => {
+    const y = T + i * rowH + rowH / 2; const col = `var(--${r.group})`;
+    const mark = r.trueTotal == null ? '' : `<circle cx="${X(r.trueTotal)}" cy="${y}" r="6.5" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+    const verdict = r.trueTotal == null ? '' : `<text x="${W - 6}" y="${y + 4}" text-anchor="end" font-size="12" font-weight="600" fill="${r.inside ? 'var(--good)' : 'var(--bad)'}">${r.inside ? 'inside' : 'missed'}</text>`;
+    s += `<text x="${L - 14}" y="${y + 4}" text-anchor="end" font-size="13" fill="var(--ink)">${esc(r.name)}</text>
+      <line x1="${X(r.lo)}" x2="${X(r.hi)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="3" stroke-opacity="0.35" stroke-linecap="round"/>
+      <circle cx="${X(r.total)}" cy="${y}" r="5" fill="${col}"/>${mark}${verdict}`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Planted vs recovered incremental revenue by channel">${s}</svg>`;
+}
+
+function curveChart(data, fit, id) {
+  const r = fit.results.find(x => x.id === id); const ch = data.chans.find(c => c.id === id); if (!r) return '';
+  const W = 520, H = 250, L = 56, R = 14, T = 14, B = 36; const xmax = r.meanX * 3;
+  const f = (x, beta, d, k) => { const s = x / r.meanX; return beta * s / (s + k); }; // steady state: adstock/mean(adstock) ~= x/mean(x)
+  const curves = [{ beta: r.beta, d: r.decay, k: r.k, col: 'var(--accent)', w: 2 }];
+  if (r.trueBeta != null) curves.unshift({ beta: r.trueBeta, d: r.trueDecay, k: r.trueK, col: 'var(--ink)', w: 1.4, dash: '5 4' });
+  const ymax = Math.max(...curves.map(c => f(xmax, c.beta, c.d, c.k))) * 1.1 || 1;
+  const X = x => L + (W - L - R) * x / xmax, Y = v => T + (H - T - B) * (1 - v / ymax);
+  let s = niceTicks(ymax, 4).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)">${money(v)}</text>`).join('');
+  [0, 1, 2, 3].forEach(m => { s += `<text x="${X(r.meanX * m)}" y="${H - 18}" text-anchor="middle" font-size="11" fill="var(--faint)">${m === 1 ? 'avg' : m + '×'}</text>`; });
+  s += `<text x="${(L + W - R) / 2}" y="${H - 3}" text-anchor="middle" font-size="11" fill="var(--muted)">Daily ${ch.unit === 'spend' ? 'spend' : ch.unit.replace(' (k)', '')} (avg ${qty(r.meanX, ch.unit)})</text>`;
+  s += `<line x1="${X(r.meanX)}" x2="${X(r.meanX)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="2 3"/>`;
+  curves.forEach(c => { let d = ''; for (let i = 0; i <= 60; i++) { const x = xmax * i / 60; d += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(f(x, c.beta, c.d, c.k)).toFixed(1); } s += `<path d="${d}" fill="none" stroke="${c.col}" stroke-width="${c.w}" ${c.dash ? `stroke-dasharray="${c.dash}"` : ''}/>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Response curve for ${esc(r.name)}">${s}</svg>`;
+}
+
+function decompChart(data, fit) {
+  const n = data.n, weeks = Math.floor(n / 7); const groups = ['base', 'paid', 'earned', 'owned', 'offline'];
+  const series = groups.map(() => new Float64Array(weeks));
+  for (let w = 0; w < weeks; w++) for (let t = w * 7; t < w * 7 + 7; t++) {
+    series[0][w] += fit.baseline[t] + fit.promo[t];
+    fit.results.forEach(r => { series[groups.indexOf(r.group)][w] += r.contrib[t]; });
+  }
+  const W = 520, H = 250, L = 52, R = 10, T = 12, B = 26; let top = 0;
+  const cum = series.map(() => new Float64Array(weeks)); for (let w = 0; w < weeks; w++) { let acc = 0; series.forEach((s, i) => { acc += s[w]; cum[i][w] = acc; }); top = Math.max(top, acc); }
+  top *= 1.05; const X = w => L + (W - L - R) * w / (weeks - 1), Y = v => T + (H - T - B) * (1 - v / top);
+  let s = niceTicks(top, 4).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)">${money(v)}</text>`).join('');
+  for (let i = groups.length - 1; i >= 0; i--) {
+    let d = ''; for (let w = 0; w < weeks; w++) d += (w ? 'L' : 'M') + X(w).toFixed(1) + ' ' + Y(cum[i][w]).toFixed(1);
+    for (let w = weeks - 1; w >= 0; w--) d += 'L' + X(w).toFixed(1) + ' ' + Y(i ? cum[i - 1][w] : 0).toFixed(1);
+    s += `<path d="${d}Z" fill="var(--${groups[i]})" fill-opacity="${i ? 0.85 : 0.55}"/>`;
+  }
+  for (let w = 0; w < weeks; w++) { const d = new Date(data.dates[w * 7]); const prev = w ? new Date(data.dates[w * 7 - 7]) : null; if (prev && d.getUTCMonth() !== prev.getUTCMonth() && d.getUTCMonth() % (weeks > 60 ? 3 : 2) === 0) s += `<text x="${X(w)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--faint)">${MONTHS[d.getUTCMonth()]}</text>`; }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly revenue by source">${s}</svg>`;
+}
+
+// ---------- render ----------
+function renderDashboard() {
+  const { data, fit } = state; if (!fit) return;
+  const rev = sum(data.y); const res = [...fit.results].sort((a, b) => b.total - a.total);
+  const mkt = sum(res.map(r => r.total));
+  const paid = res.filter(r => r.unit === 'spend'); const paidRev = sum(paid.map(r => r.total)), paidCost = sum(paid.map(r => r.cost));
+  const first = new Date(data.dates[0]), last = new Date(data.dates[data.n - 1]);
+  $('#dash-range').textContent = `${data.n} days · ${MONTHS[first.getUTCMonth()]} ${first.getUTCDate()}, ${first.getUTCFullYear()} to ${MONTHS[last.getUTCMonth()]} ${last.getUTCDate()}, ${last.getUTCFullYear()}`;
+  $('#dash-scenario').textContent = 'Scenario: ' + state.source + (fit.calibrations ? ` · ${fit.calibrations} experiment${fit.calibrations > 1 ? 's' : ''} in the model` : '');
+  $('#dash-kpis').innerHTML = [
+    ['Revenue', money(rev), 'All sales in the period'],
+    ['Marketing-driven', pct(mkt / rev, 0), money(mkt) + ' added by channels'],
+    ['Return on paid media', paidCost ? (paidRev / paidCost).toFixed(2) + '×' : '—', money(paidRev) + ' from ' + money(paidCost) + ' spend'],
+    ['Holdout error', fit.mape != null ? pct(fit.mape) : '—', 'Average miss on the last ' + (data.n - fit.nFit) + ' days'],
+  ].map(([k, v, s]) => `<div class="kpi"><div class="eyebrow">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  $('#dash-decomp').innerHTML = decompChart(data, fit);
+  $('#dash-legend').innerHTML = [['base', 'Baseline'], ['paid', 'Paid'], ['earned', 'Earned'], ['owned', 'Owned'], ['offline', 'Offline']].map(([g, l]) => `<span><i class="dot g-${g}"></i>${l}</span>`).join('');
+  const gs = ['paid', 'earned', 'owned', 'offline'].map(g => ({ g, v: sum(res.filter(r => r.group === g).map(r => r.total)) }));
+  $('#dash-split').innerHTML = `<div style="display:flex;height:22px;border-radius:5px;overflow:hidden;margin:6px 0 16px">${gs.map(x => `<div class="g-${x.g}" style="width:${(x.v / mkt * 100) || 0}%"></div>`).join('')}</div>
+    <table><tbody>${gs.map(x => `<tr><td><span class="dot g-${x.g}"></span> ${GROUP_LABEL[x.g]}</td><td style="color:var(--muted);font-size:12.5px">${res.filter(r => r.group === x.g).map(r => r.name).join(', ')}</td><td class="r num">${money(x.v)}</td><td class="r num" style="color:var(--muted)">${pct(x.v / mkt, 0)}</td></tr>`).join('')}</tbody></table>`;
+  const max = Math.max(...res.map(r => r.hi)) || 1;
+  $('#dash-table').innerHTML = `<thead><tr><th>Channel</th><th>Input</th><th class="r">Incremental revenue</th><th class="bar-cell"><span class="sr-only"></span></th><th class="r">Return</th></tr></thead><tbody>${res.map(r => {
+    const ret = r.cost > 0 ? (r.total / r.cost).toFixed(2) + '× ' + (r.unit === 'spend' ? 'ROAS' : 'per $ commission') : 'No media cost';
+    return `<tr><td><span class="dot g-${r.group}"></span> ${esc(r.name)}</td><td class="num" style="color:var(--muted)">${qty(r.input, r.unit)}</td><td class="r num"><strong>${money(r.total)}</strong><div style="color:var(--faint);font-size:12px">${money(r.lo)} to ${money(r.hi)}</div></td><td class="bar-cell"><div class="hbar"><i class="g-${r.group}" style="width:${r.total / max * 100}%"></i><b style="left:${r.lo / max * 100}%;width:${(r.hi - r.lo) / max * 100}%"></b></div></td><td class="r num">${ret}</td></tr>`;
+  }).join('')}</tbody>`;
+}
+
+function renderLab() {
+  const { data, fit } = state; if (!fit) return;
+  const res = fit.results; const known = res[0].trueTotal != null;
+  const inside = res.filter(r => r.inside).length;
+  const err = known ? sum(res.map(r => Math.abs(r.total - r.trueTotal))) / sum(res.map(r => r.trueTotal)) : null;
+  $('#lab-kpis').innerHTML = [
+    ['Recovered', known ? `${inside} of ${res.length}` : '—', known ? 'True effect inside the 80% range' : 'No planted truth for uploaded data'],
+    ['Total error', known ? pct(err, 0) : '—', known ? 'Misallocated revenue across channels' : ''],
+    ['Holdout error', fit.mape != null ? pct(fit.mape) : '—', 'Last ' + (data.n - fit.nFit) + ' days, hidden while fitting'],
+    ['Fit (R²)', fit.r2.toFixed(2), 'Share of daily swings explained'],
+  ].map(([k, v, s]) => `<div class="kpi"><div class="eyebrow">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  $('#recovery').innerHTML = recoveryChart(fit);
+  $('#fitchart').innerHTML = fitChart(data, fit);
+  $('#fit-note').textContent = `Fit on ${fit.nFit} days, tested on ${data.n - fit.nFit}${fit.priors ? ' · pooled priors on' : ''}${fit.calibrations ? ` · ${fit.calibrations} experiment${fit.calibrations > 1 ? 's' : ''} in the model` : ''}`;
+  const sel = $('#curve-ch'); if (!res.find(r => r.id === state.curve)) state.curve = res[0].id;
+  sel.innerHTML = res.map(r => `<option value="${r.id}" ${r.id === state.curve ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+  $('#curve').innerHTML = curveChart(data, fit, state.curve);
+  $('#curve-note').innerHTML = known ? 'Dashed: the curve you planted. Solid: what the model learned. The dotted line marks average daily input.' : 'Solid: what the model learned. The dotted line marks average daily input.';
+  $('#params').innerHTML = `<thead><tr><th>Channel</th><th class="r">Revenue: planted</th><th class="r">Recovered (80% range)</th><th class="r">Carryover</th><th class="r">Half-saturation</th><th class="r">Max effect / day</th></tr></thead><tbody>${res.map(r => {
+    const pair = (a, b, f) => known ? `${f(a)} <span style="color:var(--faint)">→</span> <strong>${f(b)}</strong>` : `<strong>${f(b)}</strong>`;
+    return `<tr><td><span class="dot g-${r.group}"></span> ${esc(r.name)}</td><td class="r num">${known ? money(r.trueTotal) : '—'}</td><td class="r num"><strong class="${known ? (r.inside ? 'ok' : 'miss') : ''}">${money(r.total)}</strong> <span style="color:var(--faint)">(${money(r.lo)}–${money(r.hi)})</span></td><td class="r mono">${pair(r.trueDecay, r.decay, v => v.toFixed(1))}</td><td class="r mono">${pair(r.trueK, r.k, v => v.toFixed(2))}</td><td class="r mono">${pair(r.trueBeta, r.beta, money)}</td></tr>`;
+  }).join('')}</tbody>`;
+}
+
+function renderTruth() {
+  $('#truth').innerHTML = `<thead><tr><th>Channel</th><th class="r">Max effect</th><th class="r">Carryover</th><th class="r">Half-sat.</th></tr></thead><tbody>${CHANNELS.map(c => {
+    const t = state.truth[c.id];
+    return `<tr><td><span class="dot g-${c.group}"></span> ${esc(c.name)}</td>
+      <td class="r"><input id="t-${c.id}-beta" data-id="${c.id}" data-k="beta" type="number" min="0" step="100" value="${t.beta}" aria-label="${esc(c.name)} max effect"></td>
+      <td class="r"><input id="t-${c.id}-decay" data-id="${c.id}" data-k="decay" type="number" min="0" max="0.9" step="0.1" value="${t.decay}" aria-label="${esc(c.name)} carryover"></td>
+      <td class="r"><input id="t-${c.id}-k" data-id="${c.id}" data-k="k" type="number" min="0.25" max="3" step="0.25" value="${t.k}" aria-label="${esc(c.name)} half-saturation"></td></tr>`;
+  }).join('')}</tbody>`;
+}
+
+function syncControls() {
+  $('#days').value = state.days; $('#days-v').textContent = state.days + ' days';
+  $('#noise').value = state.noise; $('#noise-v').textContent = pct(state.noise, 0) + ' of baseline';
+  $('#collinear').checked = state.collinear; $('#priors').checked = state.priors; $('#seed').value = state.seed;
+  $('#scenarios').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === state.scenario)));
+}
+
+function cloneData(d) {
+  return { ...d, dates: d.dates.slice(), y: Float64Array.from(d.y), promo: d.promo ? Float64Array.from(d.promo) : null,
+    chans: d.chans.map(c => ({ ...c, x: Float64Array.from(c.x), trueContrib: c.trueContrib ? Float64Array.from(c.trueContrib) : null })),
+    truth: d.truth ? { ...d.truth, promo: Float64Array.from(d.truth.promo) } : null };
+}
+async function run(dataOverride, fresh = true) {
+  const btn = $('#run'); btn.disabled = true; $('#refit').disabled = true; $('#prog').style.width = '0%';
+  try {
+    let data = dataOverride;
+    if (!data) {
+      $('#status').textContent = 'Generating synthetic sales…';
+      data = generate({ days: state.days, noise: state.noise, collinear: state.collinear, seed: state.seed, truth: state.truth });
+      const sc = SCENARIOS.find(s => s.id === state.scenario); state.source = sc ? sc.name : 'Custom';
+    }
+    if (fresh) { state.orig = cloneData(data); state.log = []; state.page = 0; state.tests = []; state.design = null; state.fitBefore = null; }
+    $('#status').textContent = 'Fitting: searching carryover and saturation for each channel…';
+    const t0 = performance.now();
+    // hand-edited revenue breaks the link to the planted truth, so fit without it
+    const fitData = data.handEdited ? { ...data, truth: null, chans: data.chans.map(c => ({ ...c, trueContrib: null })) } : data;
+    const fit = await fitModel(fitData, { priors: state.priors && !!fitData.truth, calibrations: activeCalibs() }, p => { $('#prog').style.width = (p * 100).toFixed(0) + '%'; });
+    state.data = data; state.fit = fit; state.dirty = false; state.fitOnEdits = state.log.length > 0;
+    if (state.fitOnEdits && !/edited/.test(state.source)) state.source += ' (edited)';
+    $('#status').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)}s · ${data.n} days · ${data.chans.length} channels`;
+    renderLab(); renderDashboard(); renderData(); renderTests();
+  } catch (e) {
+    $('#status').textContent = 'The fit failed: ' + e.message;
+  } finally { btn.disabled = false; $('#refit').disabled = false; }
+}
+
+// ---------- CSV ----------
+function toCSV(data) {
+  const ids = data.chans.map(c => c.id); let out = 'date,revenue,promo,' + ids.join(',') + '\n';
+  for (let t = 0; t < data.n; t++) out += new Date(data.dates[t]).toISOString().slice(0, 10) + ',' + data.y[t].toFixed(2) + ',' + (data.promo ? data.promo[t] : 0) + ',' + data.chans.map(c => c.x[t].toFixed(2)).join(',') + '\n';
+  return out;
+}
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/); const head = lines[0].split(',').map(h => h.trim().toLowerCase());
+  const di = head.indexOf('date'), ri = head.indexOf('revenue'), pi = head.indexOf('promo');
+  if (di < 0 || ri < 0) throw new Error('The file needs a "date" and a "revenue" column.');
+  const rows = lines.slice(1).map(l => l.split(',')).filter(r => r.length >= head.length).map(r => ({ ms: Date.parse(r[di]), r }));
+  if (rows.some(x => isNaN(x.ms))) throw new Error('Some dates could not be read. Use YYYY-MM-DD.');
+  rows.sort((a, b) => a.ms - b.ms); const n = rows.length; if (n < 60) throw new Error('Need at least 60 days of rows; found ' + n + '.');
+  const known = CHANNELS.filter(c => head.includes(c.id));
+  const extra = head.filter((h, i) => h && i !== di && i !== ri && i !== pi && !CHANNELS.some(c => c.id === h));
+  extra.forEach(h => known.push({ id: h, name: h.replace(/[_-]/g, ' ').replace(/^./, s => s.toUpperCase()), group: 'paid', unit: 'spend', pattern: 'always', costPer: 1 }));
+  const ignored = extra;
+  if (!known.length) throw new Error('No channel columns found. Use ids like ' + CHANNELS.map(c => c.id).slice(0, 4).join(', ') + '.');
+  const num = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+  return {
+    data: {
+      n, dates: rows.map(x => Date.UTC(new Date(x.ms).getUTCFullYear(), new Date(x.ms).getUTCMonth(), new Date(x.ms).getUTCDate())),
+      y: Float64Array.from(rows, x => num(x.r[ri])), promo: Float64Array.from(rows, x => (pi >= 0 && num(x.r[pi])) ? 1 : 0),
+      chans: known.map(c => ({ ...c, x: Float64Array.from(rows, x => Math.max(0, num(x.r[head.indexOf(c.id)]))) })), truth: null,
+    }, ignored,
+  };
+}
+
+// ---------- connections (visual only) ----------
+const CONNECTIONS = [
+  { g: 'Sales', note: 'What the model explains', color: 'var(--ink)', items: [
+    ['Shopify', 'Orders, revenue, new vs. returning', 'v1'], ['Amazon Seller Central', 'Orders and revenue by ASIN', 'v1'], ['TikTok Shop', 'Orders, affiliate orders by creator', 'v1'], ['WooCommerce', 'Orders and revenue', 'v1.5']] },
+  { g: 'Paid search and shopping', color: 'var(--paid)', items: [['Google Ads', 'Search, Shopping, PMax spend and impressions', 'v1'], ['Microsoft Ads', 'Spend, impressions, clicks', 'v1']] },
+  { g: 'Paid social and video', color: 'var(--paid)', items: [
+    ['Meta Ads', 'Facebook and Instagram spend, impressions', 'v1'], ['TikTok Ads', 'Incl. GMV Max and Spark Ads', 'v1'], ['Snapchat Ads', 'Spend, impressions, video views', 'v1'], ['Pinterest Ads', 'Spend, impressions, clicks', 'v1'], ['Reddit Ads', 'Spend, impressions, clicks', 'v1'], ['YouTube Ads', 'Spend, views, reach', 'v1']] },
+  { g: 'Marketplace and retail media', color: 'var(--paid)', items: [['Amazon Ads', 'Sponsored Products, Brands, Display', 'v1'], ['Criteo Retail Media', 'Sephora, Ulta, Target placements', 'v2'], ['Walmart Connect', 'Sponsored search spend', 'v2']] },
+  { g: 'Creators and affiliates', color: 'var(--earned)', items: [['TikTok Shop Affiliates', 'Views and commission by creator and video', 'v1'], ['Impact', 'Partner clicks, orders, payouts', 'v1.5'], ['ShopMy', 'Creator storefront sales and commission', 'v1.5'], ['Awin', 'Publisher clicks and commission', 'v1.5']] },
+  { g: 'Organic social', color: 'var(--earned)', items: [['TikTok brand account', 'Posts, views, reach', 'v1'], ['Instagram brand account', 'Posts, reels, reach', 'v1'], ['YouTube channel', 'Uploads, views', 'v1']] },
+  { g: 'Email and SMS', color: 'var(--owned)', items: [['Klaviyo', 'Sends, opens, clicks by campaign and flow', 'v1'], ['Attentive', 'SMS sends and clicks', 'v1'], ['Postscript', 'SMS sends and clicks', 'v1.5']] },
+  { g: 'Organic search', color: 'var(--owned)', items: [['Google Search Console', 'Brand and non-brand clicks, impressions', 'v1']] },
+  { g: 'Offline and context', color: 'var(--offline)', items: [['Offline media upload', 'TV, CTV, podcast, OOH by CSV', 'v1'], ['Promo calendar', 'Sale dates and discount depth', 'v1'], ['Google Trends', 'Category demand index', 'v1']] },
+];
+function renderConnections() {
+  const total = CONNECTIONS.reduce((a, g) => a + g.items.length, 0);
+  $('#conn-count').textContent = `${total} sources planned · 0 live`;
+  $('#conn-groups').innerHTML = CONNECTIONS.map(g => `<div class="conn-group"><div class="conn-group-head"><h2>${g.g}</h2>${g.note ? `<p>${g.note}</p>` : ''}</div><div class="tiles">${g.items.map(([name, pull, stage]) => {
+    const initials = name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    return `<div class="tile"><div class="mono-mark" style="background:${g.color}${g.color === 'var(--ink)' ? ';color:var(--bg)' : ''}">${initials}</div><h3>${esc(name)}</h3><div class="pull">${esc(pull)}</div><div class="tile-foot"><span class="chip">Planned · ${stage}</span><button class="btn sm" type="button" data-connect="${esc(name)}">Connect</button></div></div>`;
+  }).join('')}</div></div>`).join('');
+}
+
+// ---------- math widgets ----------
+function mathAdstock() {
+  const d = +$('#m-decay').value; $('#m-decay-v').textContent = d.toFixed(1);
+  const W = 460, H = 150, L = 28, B = 22, T = 10, n = 14, bw = (W - L - 10) / n; let a = 0, s = '';
+  for (let t = 0; t < n; t++) { a = (t === 1 ? 100 : 0) + d * a; const h = (H - T - B) * a / 100; s += `<rect x="${L + t * bw + 2}" y="${H - B - h}" width="${bw - 4}" height="${h}" rx="2" fill="${t === 1 ? 'var(--accent)' : 'var(--paid)'}" fill-opacity="${t === 1 ? 1 : 0.45}"/>`; if (t % 2 === 1) s += `<text x="${L + t * bw + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--faint)">day ${t}</text>`; }
+  s += `<line x1="${L}" x2="${W - 10}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/><text x="${L + 2 * bw}" y="${T + 10}" font-size="11" fill="var(--muted)">One $100 burst on day 1, then nothing</text>`;
+  $('#m-adstock').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carryover of a single burst">${s}</svg>`;
+}
+function mathHill() {
+  const k = +$('#m-k').value; $('#m-k-v').textContent = k.toFixed(2);
+  const W = 460, H = 150, L = 36, R = 10, T = 10, B = 22, X = s => L + (W - L - R) * s / 4, Y = v => T + (H - T - B) * (1 - v);
+  let d = ''; for (let i = 0; i <= 80; i++) { const s = 4 * i / 80; d += (i ? 'L' : 'M') + X(s).toFixed(1) + ' ' + Y(s / (s + k)).toFixed(1); }
+  let g = [0, 0.5, 1].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)">${v * 100}%</text>`).join('');
+  g += [0, 1, 2, 3, 4].map(v => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--faint)">${v === 1 ? 'avg' : v + '×'}</text>`).join('');
+  const kx = Math.min(4, k);
+  g += `<line x1="${X(kx)}" x2="${X(kx)}" y1="${Y(0.5)}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="2 3"/><circle cx="${X(kx)}" cy="${Y(kx / (kx + k))}" r="4" fill="var(--accent)"/><text x="${X(kx) + 8}" y="${Y(0.5) + 14}" font-size="11" fill="var(--muted)">half of max at s = k</text>`;
+  $('#m-hill').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saturation curve">${g}<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>`;
+}
+
+
+// ---------- data editor ----------
+const iso = ms => new Date(ms).toISOString().slice(0, 10);
+const fmtDate = ms => { const d = new Date(ms); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`; };
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function columns() {
+  const d = state.data; if (!d) return [];
+  return [{ key: 'revenue', name: 'Revenue', unit: 'spend' }, { key: 'promo', name: 'Promo', unit: 'flag' }, ...d.chans.map(c => ({ key: c.id, name: c.name, unit: c.unit, group: c.group }))];
+}
+function seriesOf(d, key) { if (key === 'revenue') return d.y; if (key === 'promo') return d.promo; const c = d.chans.find(c => c.id === key); return c ? c.x : null; }
+const locked = () => state.consistent && !!state.data.truth;
+function pages() {
+  const d = state.data, out = []; let cur = null;
+  for (let t = 0; t < d.n; t++) { const dt = new Date(d.dates[t]); const key = dt.getUTCFullYear() * 12 + dt.getUTCMonth(); if (!cur || cur.key !== key) { cur = { key, label: `${MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`, start: t, end: t }; out.push(cur); } cur.end = t; }
+  return out;
+}
+function afterEdit(msg) {
+  const d = state.data;
+  if (d.truth && state.consistent) recomputeRevenue(d); else if (d.truth) d.handEdited = true;
+  if (msg) state.log.push(msg);
+  state.dirty = true; renderDirty(); renderSeries(); refreshCells();
+}
+function renderDirty() {
+  const show = state.dirty; $('#dirty-bar').hidden = !show;
+  if (show) $('#dirty-text').textContent = `${state.log.length} change${state.log.length === 1 ? '' : 's'} not yet in the model. Refit to see the effect on the dashboard and lab.` + (state.data.handEdited ? ' Revenue was edited by hand, so the planted truth is set aside for this fit.' : '');
+  if (show) $('#status').textContent = 'Data edited. Refit from the Data tab.';
+  $('#log-wrap').hidden = !state.log.length; $('#log').innerHTML = state.log.map(l => `<li>${esc(l)}</li>`).join('');
+}
+function renderOps() {
+  const key = $('#bk-col').value; const ops = key === 'promo' ? [['on', 'Mark as sale days'], ['off', 'Clear sale days']] : [['pct', 'Scale to % of current'], ['set', 'Set to'], ['add', 'Add']];
+  const cur = $('#bk-op').value; $('#bk-op').innerHTML = ops.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  if (ops.some(o => o[0] === cur)) $('#bk-op').value = cur;
+  const op = $('#bk-op').value; $('#bk-val-wrap').hidden = key === 'promo';
+  if (op === 'pct' && !$('#bk-val').dataset.touched) $('#bk-val').value = 0;
+  $('#bk-val-wrap').querySelector('label').textContent = op === 'pct' ? 'Percent of current' : 'Value';
+}
+function renderSeries() {
+  const d = state.data, o = state.orig; if (!d) return; const key = $('#bk-col').value; const cur = seriesOf(d, key), orig = o ? seriesOf(o, key) : null; if (!cur) return;
+  const n = d.n, W = 880, H = 170, L = 56, R = 12, T = 10, B = 24; let hi = 0; for (let t = 0; t < n; t++) hi = Math.max(hi, cur[t], orig ? orig[t] : 0); hi = hi * 1.08 || 1;
+  const X = t => L + (W - L - R) * t / Math.max(1, n - 1), Y = v => T + (H - T - B) * (1 - v / hi);
+  const path = arr => { let s = ''; for (let t = 0; t < n; t++) s += (t ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(arr[t]).toFixed(1); return s; };
+  const f = Date.parse($('#bk-from').value), to = Date.parse($('#bk-to').value); let band = '';
+  if (isFinite(f) && isFinite(to)) { let a = -1, b = -1; for (let t = 0; t < n; t++) if (d.dates[t] >= f && d.dates[t] <= to) { if (a < 0) a = t; b = t; } if (a >= 0) band = `<rect x="${X(a) - 1}" y="${T}" width="${Math.max(2, X(b) - X(a) + 2)}" height="${H - T - B}" fill="var(--hold)"/>`; }
+  const unit = key === 'promo' ? null : key === 'revenue' ? 'spend' : d.chans.find(c => c.id === key).unit;
+  const lab = v => unit === 'spend' ? money(v) : unit ? Math.round(v) + 'K' : (v ? 'sale' : '');
+  let g = (key === 'promo' ? [0, 1] : niceTicks(hi, 3)).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)">${lab(v)}</text>`).join('');
+  for (let t = 0; t < n; t++) { const dt = new Date(d.dates[t]); if (dt.getUTCDate() === 1 && dt.getUTCMonth() % (n > 400 ? 3 : 1) === 0) g += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--faint)">${MONTHS[dt.getUTCMonth()]}</text>`; }
+  const name = columns().find(c => c.key === key).name;
+  $('#series-chart').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)} over time, original and edited">${band}${g}${orig ? `<path d="${path(orig)}" fill="none" stroke="var(--faint)" stroke-width="1"/>` : ''}<path d="${path(cur)}" fill="none" stroke="var(--accent)" stroke-width="1.4"/></svg>`;
+}
+function renderGrid() {
+  const d = state.data; if (!d) return; const pg = pages(); state.page = Math.min(state.page, pg.length - 1); const p = pg[state.page];
+  $('#pg').innerHTML = pg.map((x, i) => `<option value="${i}" ${i === state.page ? 'selected' : ''}>${x.label}</option>`).join('');
+  $('#pg-prev').disabled = state.page === 0; $('#pg-next').disabled = state.page === pg.length - 1;
+  const cols = columns(); const lk = locked();
+  const head = `<thead><tr><th>Date</th>${cols.map(c => `<th class="r">${c.group ? `<span class="dot g-${c.group}"></span> ` : ''}${esc(c.name)}${c.unit && c.unit !== 'flag' ? `<div style="text-transform:none;letter-spacing:0;font-weight:400">${c.unit === 'spend' ? '$' : c.unit}</div>` : ''}</th>`).join('')}</tr></thead>`;
+  let body = '';
+  for (let t = p.start; t <= p.end; t++) {
+    const dt = new Date(d.dates[t]);
+    body += `<tr><td class="date">${DOW[dt.getUTCDay()]} ${fmtDate(d.dates[t])}</td>` + cols.map(c => {
+      if (c.key === 'promo') return `<td class="r"><input type="checkbox" data-t="${t}" data-c="promo" aria-label="Sale day ${iso(d.dates[t])}" ${d.promo[t] ? 'checked' : ''}></td>`;
+      return `<td class="r"><input type="number" step="any" min="0" data-t="${t}" data-c="${c.key}" aria-label="${esc(c.name)} ${iso(d.dates[t])}" ${c.key === 'revenue' && lk ? 'disabled title="Recalculated from the planted effects"' : ''}></td>`;
+    }).join('') + '</tr>';
+  }
+  $('#grid').innerHTML = head + '<tbody>' + body + '</tbody>';
+  refreshCells();
+}
+function refreshCells() {
+  const d = state.data, o = state.orig;
+  document.querySelectorAll('#grid input').forEach(inp => {
+    const t = +inp.dataset.t, key = inp.dataset.c; const cur = seriesOf(d, key)[t], orig = o ? seriesOf(o, key)[t] : cur;
+    if (inp.type === 'checkbox') { inp.checked = !!cur; inp.parentElement.style.background = cur !== orig ? 'color-mix(in srgb, var(--warn) 16%, transparent)' : ''; return; }
+    if (inp !== document.activeElement) inp.value = key === 'revenue' ? cur.toFixed(0) : (+cur.toFixed(2)).toString();
+    inp.classList.toggle('changed', Math.abs(cur - orig) > Math.max(0.005, 0.002 * Math.abs(orig)));
+  });
+}
+function renderData() {
+  const d = state.data; if (!d) return;
+  $('#data-eyebrow').textContent = `${state.source} · ${d.n} days · ${d.chans.length} channels`;
+  const cols = columns(); const cur = $('#bk-col').value || 'meta';
+  $('#bk-col').innerHTML = cols.map(c => `<option value="${c.key}" ${c.key === 'revenue' && locked() ? 'disabled' : ''}>${esc(c.name)}</option>`).join('');
+  $('#bk-col').value = cols.some(c => c.key === cur) && !(cur === 'revenue' && locked()) ? cur : cols[2] ? cols[2].key : 'promo';
+  const minD = iso(d.dates[0]), maxD = iso(d.dates[d.n - 1]);
+  ['#bk-from', '#bk-to'].forEach(s => { $(s).min = minD; $(s).max = maxD; });
+  if (!$('#bk-from').value || $('#bk-from').value < minD || $('#bk-from').value > maxD) { $('#bk-from').value = iso(d.dates[Math.floor(d.n * 0.4)]); $('#bk-to').value = iso(d.dates[Math.min(d.n - 1, Math.floor(d.n * 0.4) + 27)]); }
+  $('#consistent-wrap').hidden = !d.truth; $('#consistent').checked = state.consistent;
+  $('#consistent-note').textContent = d.truth ? 'Try pausing a channel for four weeks, then refit' : 'Uploaded data: edits change only the cells you touch';
+  renderOps(); renderSeries(); renderGrid(); renderDirty();
+}
+function initData() {
+  $('#bk-col').addEventListener('change', () => { $('#bk-val').dataset.touched = ''; renderOps(); renderSeries(); });
+  $('#bk-op').addEventListener('change', () => { $('#bk-val').dataset.touched = ''; $('#bk-val').value = $('#bk-op').value === 'pct' ? 0 : ''; renderOps(); });
+  $('#bk-val').addEventListener('input', e => { e.target.dataset.touched = '1'; });
+  ['#bk-from', '#bk-to'].forEach(s => $(s).addEventListener('change', renderSeries));
+  $('#bk-apply').addEventListener('click', () => {
+    const d = state.data; const key = $('#bk-col').value, op = $('#bk-op').value; const val = parseFloat($('#bk-val').value);
+    let f = Date.parse($('#bk-from').value), to = Date.parse($('#bk-to').value);
+    if (!isFinite(f) || !isFinite(to)) return toast('Pick a start and end date.');
+    if (to < f) [f, to] = [to, f];
+    if (key !== 'promo' && !isFinite(val)) return toast('Enter a value for the change.');
+    const arr = seriesOf(d, key); let count = 0;
+    for (let t = 0; t < d.n; t++) {
+      if (d.dates[t] < f || d.dates[t] > to) continue; count++;
+      if (key === 'promo') arr[t] = op === 'on' ? 1 : 0;
+      else arr[t] = Math.max(0, op === 'pct' ? arr[t] * val / 100 : op === 'set' ? val : arr[t] + val);
+    }
+    if (!count) return toast('No days fall in that range.');
+    const name = columns().find(c => c.key === key).name; const range = `${fmtDate(f)} to ${fmtDate(to)}`;
+    const what = key === 'promo' ? (op === 'on' ? 'marked as sale days' : 'sale days cleared') : op === 'pct' ? (val === 0 ? 'paused' : `scaled to ${val}%`) : op === 'set' ? `set to ${val}` : `${val >= 0 ? 'increased' : 'decreased'} by ${Math.abs(val)}`;
+    afterEdit(`${name} ${what}, ${range} (${count} days)`);
+    toast(`${name}: ${count} days changed`);
+  });
+  $('#grid').addEventListener('change', e => {
+    const inp = e.target; if (!inp.dataset.c) return; const d = state.data, t = +inp.dataset.t, key = inp.dataset.c; const arr = seriesOf(d, key);
+    if (inp.type === 'checkbox') arr[t] = inp.checked ? 1 : 0;
+    else { const v = parseFloat(inp.value); if (!isFinite(v) || v < 0) { inp.value = arr[t]; return toast('Use a number of 0 or more.'); } arr[t] = v; }
+    const name = columns().find(c => c.key === key).name;
+    afterEdit(`${name} on ${fmtDate(d.dates[t])} ${inp.type === 'checkbox' ? (inp.checked ? 'marked as a sale day' : 'no longer a sale day') : 'set to ' + (+arr[t].toFixed(2))}`);
+  });
+  $('#consistent').addEventListener('change', e => { state.consistent = e.target.checked; if (state.consistent && state.data.truth) { state.data.handEdited = false; recomputeRevenue(state.data); refreshCells(); renderSeries(); } renderData(); });
+  $('#pg').addEventListener('change', e => { state.page = +e.target.value; renderGrid(); });
+  $('#pg-prev').addEventListener('click', () => { state.page--; renderGrid(); });
+  $('#pg-next').addEventListener('click', () => { state.page++; renderGrid(); });
+  $('#refit').addEventListener('click', () => run(state.data, false));
+  $('#reset-edits').addEventListener('click', () => { state.data = cloneData(state.orig); state.log = []; state.dirty = state.fitOnEdits; renderData(); if (state.dirty) $('#dirty-text').textContent = 'Edits undone. Refit to bring the model back to the original data.'; else $('#status').textContent = 'Edits undone.'; });
+}
+
+
+// ---------- experiments ----------
+function activeCalibs() { return state.tests.filter(t => t.used).map(t => ({ chanId: t.chanId, t0: t.t0, tEnd: t.tEnd, t1: t.t1, factor: t.factor, S: t.S, delta: t.delta, sd: Math.max(1, (t.hi - t.lo) / (2 * (t.z80 || 1.2816))) })); }
+function idxOfDate(iso8) { const ms = Date.parse(iso8); const d = state.data; let best = 0; for (let t = 0; t < d.n; t++) if (d.dates[t] <= ms) best = t; return best; }
+function modelExpected(chanId, t0, tEnd, t1, factor, S) {
+  const r = state.fit && state.fit.results.find(x => x.id === chanId); const c = state.data.chans.find(x => x.id === chanId); if (!r || !c) return null;
+  const sc = mean(adstock(c.x, r.decay)) || 1; const x0 = Float64Array.from(c.x, (v, t) => (t >= t0 && t <= tEnd ? v * factor : v));
+  const h = hill(c.x, r.decay, r.k, sc), h0 = hill(x0, r.decay, r.k, sc); let A = 0; for (let t = t0; t <= t1; t++) A += h0[t] - h[t];
+  const sh = sum(h) || 1; return { mid: S * r.beta * A, lo: S * A * (r.lo / sh), hi: S * A * (r.hi / sh) };
+}
+function ensureDesign() {
+  const d = state.data; if (!d) return;
+  if (!state.design) {
+    // start with the channel the model is least sure about
+    const res = state.fit ? [...state.fit.results].filter(r => r.cost > 0).sort((a, b) => (b.hi - b.lo) / Math.max(1, b.total + b.hi) - (a.hi - a.lo) / Math.max(1, a.total + a.hi)) : [];
+    state.design = { chanId: res[0] ? res[0].id : d.chans[0].id, factor: 0, weeks: 4, t0: Math.max(84, d.n - 91), treated: ['pnw', 'mtn', 'fl'] };
+    if (d.truth) { state.design.treated = suggestMarkets(d, genRegions(d, (d.seed || 1) + 1000), state.design.t0, 11); }
+  }
+  const ds = state.design; const maxT0 = d.n - 1 - (ds.weeks * 7 + 7); ds.t0 = Math.max(56, Math.min(ds.t0, maxT0));
+}
+function testChart(res, done) {
+  const W = 880, H = 260, L = 56, R = 14, T = 14, B = 28; const a = res.a, b = res.t1;
+  let lo = Infinity, hi = -Infinity; for (let t = a; t <= b; t++) { lo = Math.min(lo, res.treatY[t], res.cf[t]); hi = Math.max(hi, res.treatY[t], res.cf[t]); }
+  const pad = (hi - lo) * 0.1; lo = Math.max(0, lo - pad); hi += pad;
+  const X = t => L + (W - L - R) * (t - a) / (b - a), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const line = (arr, from, to) => { let s = ''; for (let t = from; t <= to; t++) s += (t === from ? 'M' : 'L') + X(t).toFixed(1) + ' ' + Y(arr[t]).toFixed(1); return s; };
+  const step = (hi - lo) / 4, mag = 10 ** Math.floor(Math.log10(step)), st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step);
+  let g = ''; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)">${money(v)}</text>`;
+  for (let t = a; t <= b; t++) { const dt = new Date(state.data.dates[t]); if (dt.getUTCDate() === 1) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--faint)">${MONTHS[dt.getUTCMonth()]}</text>`; }
+  const band = `<rect x="${X(res.t0)}" y="${T}" width="${X(res.tEnd) - X(res.t0)}" height="${H - T - B}" fill="var(--hold)"/><rect x="${X(res.tEnd)}" y="${T}" width="${X(res.t1) - X(res.tEnd)}" height="${H - T - B}" fill="var(--hold)" opacity="0.5"/><text x="${X(res.t0) + 6}" y="${T + 14}" font-size="11" fill="var(--muted)">test</text>`;
+  let gap = '';
+  if (done) { let p = ''; for (let t = res.t0; t <= res.t1; t++) p += (t === res.t0 ? 'M' : 'L') + X(t).toFixed(1) + ' ' + Y(res.cf[t]).toFixed(1); for (let t = res.t1; t >= res.t0; t--) p += 'L' + X(t).toFixed(1) + ' ' + Y(res.treatY[t]).toFixed(1); gap = `<path d="${p}Z" fill="${res.delta < 0 ? 'var(--bad)' : 'var(--good)'}" fill-opacity="0.18"/>`; }
+  const actualTo = done ? b : res.t0 - 1;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Test regions against the matched comparison group">${band}${g}${gap}<path d="${line(res.cf, a, b)}" fill="none" stroke="var(--accent)" stroke-width="1.6"/><path d="${line(res.treatY, a, actualTo)}" fill="none" stroke="var(--ink)" stroke-width="1.2"/></svg>`;
+}
+function weightsView(res) {
+  const ws = res.weights.filter(w => w.w >= 0.005);
+  return `<div class="wbar">${ws.map((w, i) => `<i style="width:${w.w * 100}%;opacity:${Math.max(0.25, 1 - i * 0.16)}" title="${esc(w.name)} ${pct(w.w, 0)}"></i>`).join('')}</div>
+    <div class="wlist">${ws.map(w => `<div><span class="pct">${pct(w.w, 0)}</span><span>${esc(w.name)}</span><span class="track"><i style="width:${w.w * 100}%"></i></span></div>`).join('')}</div>
+    <p class="equation">Comparison = ${ws.slice(0, 4).map(w => `${Math.round(w.w * 100)}% ${esc(w.name)}`).join(' + ')}${ws.length > 4 ? ' + …' : ''}</p>
+    <p style="color:var(--muted);font-size:12.5px;margin-top:8px">Weekly gap before the test: <strong style="color:var(--ink)">${pct(res.fitErr)}</strong> with these weights vs. ${pct(res.fitErrEq)} for a plain average of the other regions.</p>`;
+}
+function renderDesign() {
+  const d = state.data; if (!d || !state.fit) return; ensureDesign(); const ds = state.design;
+  const sel = $('#x-chan'); sel.innerHTML = d.chans.filter(c => c.costPer > 0 || c.unit !== 'spend').map(c => `<option value="${c.id}" ${c.id === ds.chanId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  $('#mx-chan').innerHTML = d.chans.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('#x-type').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.f === ds.factor)));
+  $('#x-weeks').value = ds.weeks;
+  const maxT0 = d.n - 1 - (ds.weeks * 7 + 7); $('#x-start').min = iso(d.dates[56]); $('#x-start').max = iso(d.dates[maxT0]); $('#x-start').value = iso(d.dates[ds.t0]);
+  const synthetic = !!d.truth; $('#design-panel').querySelectorAll('input,select,button').forEach(el => { el.disabled = !synthetic; });
+  if (!synthetic) {
+    $('#x-readout').innerHTML = `<div class="verdict warn">Uploaded data has no regional sales, so tests can't be simulated here. Enter a result from an outside test below.</div>`;
+    $('#x-chart').innerHTML = ''; $('#x-weights').innerHTML = '<p style="color:var(--muted)">Needs regional data.</p>'; $('#x-regions').innerHTML = ''; $('#x-share').textContent = ''; $('#x-sub').textContent = ''; return;
+  }
+  $('#x-regions').innerHTML = REGIONS.map(r => `<label><input type="checkbox" value="${r.id}" ${ds.treated.includes(r.id) ? 'checked' : ''}>${r.name}<span class="share">${Math.round(r.share * 100)}%</span></label>`).join('');
+  const S = sum(REGIONS.filter(r => ds.treated.includes(r.id)).map(r => r.share)); $('#x-share').textContent = pct(S, 0) + ' of sales';
+  if (!ds.treated.length || ds.treated.length === REGIONS.length) { $('#x-readout').innerHTML = `<div class="verdict warn">Pick at least one test region and leave at least one out.</div>`; $('#x-run').disabled = true; return; }
+  const regions = genRegions(d, (d.seed || 1) + 1000);
+  const res = geoTest(d, regions, { ...ds, run: false }); state.designRes = res;
+  const exp = modelExpected(ds.chanId, ds.t0, res.tEnd, res.t1, ds.factor, res.S);
+  const big = v => Math.abs(v) >= res.mde;
+  const verdict = !exp ? ['warn', 'Run the model first.'] : big(exp.mid) ? ['good', 'Likely to detect the change the model expects.']
+    : big(exp.hi) ? ['warn', `The model isn’t sure: anywhere from ${smoney(exp.lo) || '$0'} to ${smoney(exp.hi)}. This design would catch the high end, and a null result would also teach the model something.`]
+    : ['warn', 'Probably too small to detect. Try more regions, a longer test, or doubling spend instead.'];
+  const c = d.chans.find(x => x.id === ds.chanId);
+  $('#x-readout').innerHTML = `
+    <div class="row"><span>Spend change in test regions</span><span class="num">${c.costPer ? smoney(res.spendChange) : 'no media cost'}</span></div>
+    <div class="row"><span>Smallest change it can detect</span><span class="num">${money(res.mde)} <span style="color:var(--faint)">(${pct(res.mde / res.baseRev)} of sales)</span></span></div>
+    <div class="row"><span>Change the model expects</span><span class="num">${exp ? (smoney(exp.mid) || '$0') : '—'}</span></div>
+    <div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
+  $('#x-run').disabled = false;
+  $('#x-title').textContent = 'How well the comparison group tracks the test regions';
+  $('#x-sub').textContent = `Test regions: ${REGIONS.filter(r => ds.treated.includes(r.id)).map(r => r.name).join(', ')}`;
+  $('#x-chart').innerHTML = testChart(res, false); $('#x-weights').innerHTML = weightsView(res);
+}
+function showResult(t) {
+  const d = state.data, c = d.chans.find(x => x.id === t.chanId);
+  $('#x-title').textContent = `${c.name}: ${t.factor === 0 ? 'went dark' : 'doubled'} in ${REGIONS.filter(r => t.treated.includes(r.id)).map(r => r.name).join(', ')}`;
+  $('#x-sub').textContent = `${fmtDate(d.dates[t.t0])} to ${fmtDate(d.dates[t.tEnd])}, plus one carryover week`;
+  $('#x-chart').innerHTML = testChart(t, true); $('#x-weights').innerHTML = weightsView(t);
+  const iroas = v => c.costPer && t.spendChange ? (v / t.spendChange).toFixed(2) + '×' : '—';
+  const sig = t.hi < 0 || t.lo > 0;
+  $('#x-result').innerHTML = `<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="eyebrow">Measured</div><div class="v">${smoney(t.delta)}</div><div class="s">${money(t.lo)} to ${money(t.hi)}</div></div><div class="kpi"><div class="eyebrow">Return on spend</div><div class="v">${iroas(t.delta)}</div><div class="s">${c.costPer ? 'Revenue per $ changed' : 'No media cost'}</div></div></div>
+    <div class="readout">${t.trueDelta != null ? `<div class="row"><span>Planted truth</span><span class="num">${smoney(t.trueDelta)} <span style="color:var(--faint)">(${iroas(t.trueDelta)})</span></span></div>` : ''}
+    <div class="row"><span>Model expected before the test</span><span class="num">${t.expected != null ? (smoney(t.expected) || '$0') : '—'}</span></div>
+    <div class="verdict ${sig ? 'good' : 'warn'}">${sig ? 'Clear result: the range doesn’t include zero.' : 'Inconclusive: the range includes zero. It still adds information to the model, just less.'}</div>
+    ${t.used ? `<p style="color:var(--muted);font-size:12.5px">This result is in the model.</p>` : `<button class="btn primary" type="button" data-use="${t.id}">Add to model and refit</button>`}</div>`;
+}
+function swayChart() {
+  const before = state.fitBefore, after = state.fit; if (!before) return '';
+  const ids = [...new Set(state.tests.filter(t => t.used).map(t => t.chanId))]; if (!ids.length) return '';
+  const rows = ids.map(id => ({ b: before.results.find(r => r.id === id), a: after.results.find(r => r.id === id) })).filter(r => r.a && r.b);
+  const W = 880, rowH = 46, L = 168, R = 20, T = 26, H = T + rows.length * rowH + 4;
+  const max = Math.max(...rows.map(r => Math.max(r.b.hi, r.a.hi, r.a.trueTotal || 0))) * 1.05 || 1; const X = v => L + (W - L - R) * v / max;
+  let s = niceTicks(max, 5).map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${T - 6}" y2="${H - 4}" stroke="var(--line)"/><text x="${X(v)}" y="${T - 12}" text-anchor="middle" font-size="11" fill="var(--faint)">${money(v)}</text>`).join('');
+  rows.forEach((r, i) => {
+    const y = T + i * rowH + 14;
+    s += `<text x="${L - 14}" y="${y + 10}" text-anchor="end" font-size="13" fill="var(--ink)">${esc(r.a.name)}</text>
+      <line x1="${X(r.b.lo)}" x2="${X(r.b.hi)}" y1="${y}" y2="${y}" stroke="var(--faint)" stroke-width="3" stroke-opacity="0.5" stroke-linecap="round"/><circle cx="${X(r.b.total)}" cy="${y}" r="4.5" fill="var(--surface)" stroke="var(--faint)" stroke-width="1.5"/>
+      <line x1="${X(r.a.lo)}" x2="${X(r.a.hi)}" y1="${y + 14}" y2="${y + 14}" stroke="var(--accent)" stroke-width="3" stroke-opacity="0.4" stroke-linecap="round"/><circle cx="${X(r.a.total)}" cy="${y + 14}" r="5" fill="var(--accent)"/>
+      ${r.a.trueTotal != null ? `<circle cx="${X(r.a.trueTotal)}" cy="${y + 7}" r="7" fill="none" stroke="var(--ink)" stroke-width="1.6"/>` : ''}`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Channel estimates before and after adding tests">${s}</svg>`;
+}
+function renderTests() {
+  if (!state.data) return; renderDesign();
+  const d = state.data;
+  $('#x-table').innerHTML = state.tests.length ? `<thead><tr><th>Channel</th><th>Dates</th><th>Regions</th><th class="r">Measured change</th>${d.truth ? '<th class="r">Planted</th>' : ''}<th>Status</th><th></th></tr></thead><tbody>${state.tests.map(t => {
+    const c = d.chans.find(x => x.id === t.chanId); const where = t.treated ? REGIONS.filter(r => t.treated.includes(r.id)).map(r => r.name).join(', ') : `${pct(t.S, 0)} of sales (outside test)`;
+    return `<tr><td><span class="dot g-${c.group}"></span> ${esc(c.name)} <span style="color:var(--faint)">${t.factor === 0 ? 'dark' : '2×'}</span></td><td class="num" style="white-space:nowrap">${fmtDate(d.dates[t.t0])} to ${fmtDate(d.dates[t.tEnd])}</td><td style="color:var(--muted);font-size:12.5px">${esc(where)}</td><td class="r num">${smoney(t.delta)}<div style="color:var(--faint);font-size:12px">${money(t.lo)} to ${money(t.hi)}</div></td>${d.truth ? `<td class="r num">${t.trueDelta != null ? smoney(t.trueDelta) : '—'}</td>` : ''}<td>${t.used ? '<span class="chip" style="color:var(--good)">In model</span>' : '<span class="chip">Not used</span>'}</td><td style="white-space:nowrap">${t.treated ? `<button class="btn sm" type="button" data-view-test="${t.id}">View</button> ` : ''}<button class="btn sm" type="button" data-toggle="${t.id}">${t.used ? 'Remove from model' : 'Add to model'}</button></td></tr>`;
+  }).join('')}</tbody>` : '<tbody><tr><td style="color:var(--muted)">No tests yet. Design one on the left and run it.</td></tr></tbody>';
+  const swayHtml = swayChart(); $('#x-sway-panel').hidden = !swayHtml; $('#x-sway').innerHTML = swayHtml; $('#x-sway-truth').hidden = !d.truth;
+  const last = state.tests[state.tests.length - 1]; if (state.showTest) { const t = state.tests.find(x => x.id === state.showTest); if (t) showResult(t); }
+}
+async function useTest(id, on = true) {
+  const t = state.tests.find(x => x.id === id); if (!t) return;
+  if (on && !state.tests.some(x => x.used)) state.fitBefore = state.fit;
+  t.used = on; if (!state.tests.some(x => x.used)) state.fitBefore = null;
+  await run(state.data, false); toast(on ? 'Test added. The model was refit.' : 'Test removed. The model was refit.');
+}
+function initTests() {
+  $('#x-chan').addEventListener('change', e => { state.design.chanId = e.target.value; state.showTest = null; renderDesign(); });
+  $('#x-type').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.design.factor = +b.dataset.f; state.showTest = null; renderDesign(); });
+  $('#x-weeks').addEventListener('change', e => { state.design.weeks = +e.target.value; state.showTest = null; renderDesign(); });
+  $('#x-start').addEventListener('change', e => { if (e.target.value) { state.design.t0 = idxOfDate(e.target.value); state.showTest = null; renderDesign(); } });
+  $('#x-regions').addEventListener('change', e => { const ids = [...document.querySelectorAll('#x-regions input:checked')].map(i => i.value); state.design.treated = ids; state.showTest = null; renderDesign(); });
+  $('#x-suggest').addEventListener('click', () => { const d = state.data; state.design.treated = suggestMarkets(d, genRegions(d, (d.seed || 1) + 1000), state.design.t0, Math.floor(Math.random() * 1e5)); state.showTest = null; renderDesign(); toast('Picked regions with the closest-matching comparison group'); });
+  $('#x-run').addEventListener('click', () => {
+    const d = state.data, ds = state.design; const res = geoTest(d, genRegions(d, (d.seed || 1) + 1000), { ...ds, run: true });
+    const exp = modelExpected(ds.chanId, ds.t0, res.tEnd, res.t1, ds.factor, res.S);
+    const t = { ...res, id: 'x' + Date.now(), used: false, expected: exp ? exp.mid : null };
+    state.tests.push(t); state.showTest = t.id; renderTests();
+    toast('Test complete. Review the result, then add it to the model.');
+  });
+  document.addEventListener('click', e => {
+    const u = e.target.closest('[data-use]'); if (u) { useTest(u.dataset.use, true); return; }
+    const tg = e.target.closest('[data-toggle]'); if (tg) { const t = state.tests.find(x => x.id === tg.dataset.toggle); useTest(t.id, !t.used); return; }
+    const v = e.target.closest('[data-view-test]'); if (v) { state.showTest = v.dataset.viewTest; renderTests(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  });
+  $('#m-form').addEventListener('submit', e => {
+    e.preventDefault(); const d = state.data; const g = id => parseFloat($(id).value);
+    let t0 = idxOfDate($('#mx-start').value), tEnd = idxOfDate($('#mx-end').value); if (tEnd < t0) [t0, tEnd] = [tEnd, t0];
+    const S = g('#mx-share') / 100, delta = g('#mx-delta'); let lo = g('#mx-lo'), hi = g('#mx-hi'); if (lo > hi) [lo, hi] = [hi, lo];
+    if (!(S > 0 && S <= 1) || ![delta, lo, hi].every(isFinite)) return toast('Fill in every field with a number.');
+    const t = { id: 'm' + Date.now(), chanId: $('#mx-chan').value, t0, tEnd, t1: Math.min(d.n - 1, tEnd + 7), factor: +$('#mx-type').value, S, delta, lo, hi, z80: 1.2816, trueDelta: null, used: false, treated: null, spendChange: 0 };
+    state.tests.push(t); useTest(t.id, true); e.target.reset(); $('#mx-share').value = 20;
+  });
+}
+
+// ---------- routing & events ----------
+const VIEWS = ['dashboard', 'lab', 'tests', 'data', 'connections', 'math'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+  document.querySelectorAll('[data-v]').forEach(s => { s.hidden = s.id !== 'v-' + v; });
+  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.view === v) || a.dataset.view === v && a.setAttribute('aria-current', 'page'));
+}
+function init() {
+  $('#scenarios').innerHTML = SCENARIOS.map(s => `<button type="button" data-s="${s.id}">${s.name}</button>`).join('');
+  $('#scenarios').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const s = SCENARIOS.find(x => x.id === b.dataset.s); Object.assign(state, { scenario: s.id, days: s.days, noise: s.noise, collinear: s.collinear, priors: s.priors }); syncControls(); run(); });
+  const custom = () => { state.scenario = 'custom'; syncControls(); };
+  $('#days').addEventListener('input', e => { state.days = +e.target.value; custom(); });
+  $('#noise').addEventListener('input', e => { state.noise = +e.target.value; custom(); });
+  $('#collinear').addEventListener('change', e => { state.collinear = e.target.checked; custom(); });
+  $('#priors').addEventListener('change', e => { state.priors = e.target.checked; custom(); });
+  $('#seed').addEventListener('change', e => { state.seed = Math.max(1, parseInt(e.target.value) || 1); });
+  $('#reseed').addEventListener('click', () => { state.seed = 1 + Math.floor(Math.random() * 99999); syncControls(); run(); });
+  $('#run').addEventListener('click', () => run());
+  $('#truth').addEventListener('change', e => { const i = e.target; if (!i.dataset.id) return; const v = parseFloat(i.value); if (isFinite(v)) state.truth[i.dataset.id][i.dataset.k] = v; $('#status').textContent = 'Settings changed. Generate again to see the effect.'; });
+  $('#truth-reset').addEventListener('click', () => { state.truth = defaultTruth(); renderTruth(); });
+  $('#curve-ch').addEventListener('change', e => { state.curve = e.target.value; $('#curve').innerHTML = curveChart(state.data, state.fit, state.curve); });
+  $('#csv-ids').textContent = CHANNELS.map(c => c.id).join(', ');
+  const copyCSV = () => {
+    if (!state.data) return; const csv = toCSV(state.data);
+    navigator.clipboard.writeText(csv).then(() => toast(`Copied ${state.data.n} rows as CSV`)).catch(() => toast('Copying is blocked in this view. Try the artifact in its own tab.'));
+  };
+  $('#copy-csv').addEventListener('click', copyCSV); $('#copy-csv-2').addEventListener('click', copyCSV);
+  const onFile = e => {
+    const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { try { const { data, ignored } = parseCSV(rd.result); state.scenario = 'upload'; state.source = 'Uploaded CSV: ' + f.name; syncControls(); run(data); toast(`Loaded ${data.n} days from ${f.name}` + (ignored.length ? '. New paid channels: ' + ignored.join(', ') : '')); } catch (err) { $('#status').textContent = err.message; toast(err.message); } };
+    rd.readAsText(f); e.target.value = '';
+  };
+  $('#csv-file').addEventListener('change', onFile); $('#csv-file-2').addEventListener('change', onFile);
+  initData(); initTests();
+  document.addEventListener('click', e => { const b = e.target.closest('[data-connect]'); if (b) toast(`${b.dataset.connect} isn't connectable yet. This screen is a preview.`); });
+  $('#m-decay').addEventListener('input', mathAdstock); $('#m-k').addEventListener('input', mathHill);
+  window.addEventListener('hashchange', route);
+  renderTruth(); renderConnections(); mathAdstock(); mathHill(); syncControls(); route(); run();
+}
+init();
+
+</script>
+
+</body>
+</html>
