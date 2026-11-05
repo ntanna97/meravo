@@ -28,6 +28,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **Marketing mix model (MMM):** maths that looks at daily sales and every channel's spend together to work out what each channel added. Like tasting a soup and working out how much each spice did.
+- **Geo test:** turning a channel off in a few regions and comparing them with similar regions where it stayed on. Like closing one of two matching restaurants for a week to see how many diners the ad really brought.
 - **SKU:** one sellable product (or one size or shade of it). Like one dish on the menu.
 - **Test kit:** pretend sales files in the real export format, for practising without client data. Like play money in a practice shop.
 - **Attribution:** deciding which video gets credit for a sale. Like working out which critic's review brought in the extra diners.
@@ -102,6 +104,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-11-05 — A practice lab for Meravo's new "what really drove sales" maths
+**What we did:** Added a new page at /lab. It makes up a pretend brand's sales, hides the true effect of every channel (ads, creators, email, TV), and lets the maths try to find it. You can upload your own CSV, change the data by hand, and run pretend regional tests that teach the maths the right answer.
+**Why:** Meravo is becoming a tool that measures every channel at once, like Fospha. Before plugging in real accounts, we need to see where the maths works and where it gets fooled.
+**It's like…:** A flight simulator. Pilots practise crashes in a fake cockpit before they fly real passengers.
+**How Neil can check it worked:** Open https://meravo.vercel.app/lab. The dashboard fills in by itself. Click "Model lab" and press "Generate data and fit", then open "Experiments" and press "Run test".
+**Anything scary or important?** Nothing scary. It is one stand-alone page with only made-up data. It does not touch the login, the pantry (database) or the kitchen (background jobs), and it costs nothing to run. Anyone with the link can open it.
+**Next step:** Rebuild the maths properly in the kitchen (a Python job) so it can run on a real brand's connected data.
 
 ### 2026-11-04 — A new front window that shows which video really sold
 **What we did:** Rebuilt the homepage. Each part of the page is now one day of a brand's week, in its own big block of colour: Monday's brief, the creators, the sales, the test. A giant switch lets visitors flip three sample creator videos from "ranked by views" to "ranked by sales", and the order turns upside down. We also added safety switches that explain what Meravo blocks, eight common questions, and a closing box that opens the demo brand.
