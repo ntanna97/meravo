@@ -105,6 +105,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-05 — The maths lab gets a much tougher exam, and a link in your admin page
+**What we did:** Made the pretend world harder (budgets that chase sales, creators that ride demand swings, surprise competitors, three shops, tired ads, stockouts, price changes, missing tracking days). Ran 1,000 pretend brands through it. Added a planner that picks which regional test to run next. Fixed the "how sure are we" ranges so they're honest. Then had a separate reviewer check the work, and fixed what it found. Added an "Open the model lab" button to the Account approvals page.
+**Why:** A maths that only works in an easy world is no good. We need to know how wrong it gets on messy, real-looking brands, and what fixes it.
+**It's like…:** Moving driving lessons from an empty car park onto a busy road in the rain, and having a second examiner check the marking.
+**How Neil can check it worked:** Open https://meravo.vercel.app/admin/access and click "Open the model lab". Then click "Benchmark" and scroll: you should see "1,000 brands, clean world vs. harsh world", "Test planner", "Making the ranges honest" and "Independent audit".
+**Anything scary or important?** The reviewer found that our earlier "priors" (hints borrowed from similar brands) secretly used each brand's own answers, which made results look better than they were. That's fixed now, and the honest numbers are worse: priors still help a lot, but they hide wasted channels, so tests are needed to catch those. The lab page still uses only made-up data and touches nothing else. The admin button only shows for admins.
+**Next step:** Finish the second round of the slow Bayesian engine with the honest priors, then start connecting a real brand's data.
+
 ### 2026-11-05 — A practice lab for Meravo's new "what really drove sales" maths
 **What we did:** Added a new page at /lab. It makes up a pretend brand's sales, hides the true effect of every channel (ads, creators, email, TV), and lets the maths try to find it. You can upload your own CSV, change the data by hand, and run pretend regional tests that teach the maths the right answer.
 **Why:** Meravo is becoming a tool that measures every channel at once, like Fospha. Before plugging in real accounts, we need to see where the maths works and where it gets fooled.
