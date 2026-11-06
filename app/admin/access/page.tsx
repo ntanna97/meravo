@@ -23,6 +23,13 @@ async function Approvals() {
 
   return (
     <>
+      <section className="mt-8 rounded-xl border border-current/15 px-5 py-4">
+        <h2 className="text-lg font-semibold">Admin tools</h2>
+        <p className="mt-1 text-sm opacity-70">The MMM model lab: synthetic brands, geo tests and the benchmark scorecard.</p>
+        {/* /lab is a static page served by a rewrite, so use a plain link for a full page load */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/lab" className="primary-button mt-3 inline-block">Open the model lab</a>
+      </section>
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Waiting for you ({pending.length})</h2>
         {pending.length === 0 ? (
