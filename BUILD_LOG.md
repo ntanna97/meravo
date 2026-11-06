@@ -105,6 +105,31 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-06 — A "Brand view": what a brand would see once its data is plugged in
+**What we did:** Added a new first tab to the lab, "Brand view". It shows a pretend brand the way a real customer would see Meravo:
+- three actions for the week (where to move money, what to test, what data to connect)
+- a channel table showing how sure we are about each number, and whether a test, the brand's own data, or similar brands back it up
+- a budget slider with response curves
+- a "next best test" card with a button that runs the test and shows how much it tightened the numbers
+- a view of how sales split across Shopify, Amazon and TikTok Shop
+- data health, showing what each missing connection costs in accuracy
+- a "what changed this week" breakdown
+- a "can you trust this?" panel
+
+**Why:** The other tabs grade the maths against a hidden answer key. A real brand has no answer key, so this tab shows what the product looks like without one.
+
+**It's like…:** The other tabs are the driving examiner's clipboard. This one is the car's dashboard.
+
+**How Neil can check it worked:** Open https://meravo.vercel.app/lab. It opens on Brand view, or use the "Open the model lab" button on the admin page.
+1. Click "Connect" on Inventory and pricing, and watch the numbers refit.
+2. Click "Run this test" and see the result card show the range getting narrower.
+3. Drag the budget slider.
+4. Pick Velvetroot from the brand menu. It has only 90 days of data, so tests are locked.
+
+**Anything scary or important?** Nothing scary. It's the same stand-alone page with made-up data. The "Connect" buttons are pretend: they switch on data the simulation already has. The test is replayed on a past 4-week window so the result shows straight away, and the page says so.
+
+**Next step:** Decide with Lucus and Rishi which of these screens matter most to a real customer, then wire the first real data source into them.
+
 ### 2026-11-05 — The maths lab gets a much tougher exam, and a link in your admin page
 **What we did:** Made the pretend world harder (budgets that chase sales, creators that ride demand swings, surprise competitors, three shops, tired ads, stockouts, price changes, missing tracking days). Ran 1,000 pretend brands through it. Added a planner that picks which regional test to run next. Fixed the "how sure are we" ranges so they're honest. Then had a separate reviewer check the work, and fixed what it found. Added an "Open the model lab" button to the Account approvals page.
 **Why:** A maths that only works in an easy world is no good. We need to know how wrong it gets on messy, real-looking brands, and what fixes it.
