@@ -103,7 +103,7 @@ async function Shortlist({
     <>
       <AutoRefresh active={working || checking} />
       <p className="text-sm opacity-60">
-        <Link href={`/app/${orgId}/creators`} className="underline">← Creators</Link> ·{" "}
+        <Link href={`/app/${orgId}/creators`} className="underline">Creators</Link> ·{" "}
         <Link href={`/app/${orgId}/products/${sl.product_id}#idea-${sl.hypothesis_id}`} className="underline">{product?.name}</Link>
       </p>
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
@@ -123,7 +123,7 @@ async function Shortlist({
           No matching creators yet. Collect and label more videos in the Content library, then try again.
         </p>
       )}
-      {sl.status === "completed" && <p className="mt-4 text-xs opacity-50">Looked at {sl.candidates} creators · showing the top {sl.matched}.</p>}
+      {sl.status === "completed" && <p className="mt-4 text-xs opacity-60">Looked at {sl.candidates} creators · showing the top {sl.matched}.</p>}
 
       <ul className="mt-4 space-y-4">
         {matches.map((m) => {
@@ -140,7 +140,7 @@ async function Shortlist({
                   <Link href={`/app/${orgId}/creators/people/${c.id}`} className="underline">@{c.handle}</Link>
                   {dncIds.has(c.id) && <span className="ml-2 text-sm font-semibold text-red-800">Do not contact</span>}
                   {c.display_name && <span className="font-normal opacity-70"> · {c.display_name}</span>}
-                  {c.verified && " ✓"}
+                  {c.verified && " (verified)"}
                 </p>
                 <span className="flex flex-wrap gap-2 text-xs font-medium">
                   <span className="rounded-full bg-current/10 px-2 py-0.5">Match {m.score}/100</span>
@@ -182,7 +182,7 @@ async function Shortlist({
               )}
 
               <details className="mt-3">
-                <summary className="cursor-pointer font-medium">{appr ? "Approved message ✓ (edit to approve a new version)" : "Message + brief"}</summary>
+                <summary className="cursor-pointer font-medium">{appr ? "Approved message (edit to approve a new version)" : "Message + brief"}</summary>
                 {draft && (
                   <ActionForm action={approveOutreach.bind(null, orgId, shortlistId, c.id, sl.product_id, sl.hypothesis_id)} className="mt-3 space-y-3">
                     <label className="flex flex-col gap-1">

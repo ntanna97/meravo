@@ -116,7 +116,7 @@ async function Review({
 
       {sp.all_done === "1" && (
         <p className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm">
-          🎉 Queue cleared. Every labelled video has been checked.
+          Queue cleared. Every labelled video has been checked.
         </p>
       )}
 
@@ -201,7 +201,7 @@ async function Review({
               </label>
               <button className={buttonClass}>Save</button>
             </ActionForm>
-            <p className="mt-2 text-xs opacity-50">
+            <p className="mt-2 text-xs opacity-60">
               Inviting other experts by email comes with team invites. For now,
               the owner can review.
             </p>
@@ -294,7 +294,7 @@ async function Review({
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-xs opacity-50">
+        <p className="mt-3 text-xs opacity-60">
           Every review records which rubric version it used.
         </p>
       </details>

@@ -52,7 +52,7 @@ async function Campaign({ params, searchParams }: { params: Promise<{ orgId: str
 
   return (
     <>
-      <p className="text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">← Affiliate operations</Link></p>
+      <p className="text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">{c.name}</h1>
       <p className="mt-1 text-sm opacity-80">
         {product?.name}{idea ? ` · idea: ${idea.title}` : ""} · <span className="font-medium">{c.status}</span>

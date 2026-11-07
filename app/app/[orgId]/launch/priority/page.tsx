@@ -59,11 +59,11 @@ async function Priority({ params, searchParams }: { params: Promise<{ orgId: str
                 <li key={r.product_id} className="flex flex-col rounded-lg border border-current/15 p-4 text-sm">
                   <p className="text-xs opacity-60">#{i + 1} · score {r.score}/100</p>
                   <p className="mt-1 font-semibold"><Link href={`/app/${orgId}/products/${r.product_id}`} className="underline">{r.name}</Link></p>
-                  <ul className="mt-2 space-y-1">{r.reasons.map((x) => <li key={x}>✓ {x}</li>)}</ul>
+                  <ul className="mt-2 space-y-1">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
                   {r.blockers.length > 0 && <ul className="mt-2 space-y-1 text-amber-800">{r.blockers.map((x) => <li key={x}>! {x}</li>)}</ul>}
                   {l && (
                     <p className="mt-auto border-t border-current/10 pt-3">
-                      <span className="text-xs uppercase tracking-[0.08em] opacity-60">TikTok Shop listing</span>
+                      <span className="text-xs opacity-60">TikTok Shop listing</span>
                       <span className={`block font-medium ${tone}`}>{l.label}</span>
                       {l.draft_id && <Link href={`/app/${orgId}/launch/${r.product_id}`} className="text-xs underline">{l.state === "ready" ? "Review and approve" : "Open"}</Link>}
                     </p>
@@ -115,7 +115,7 @@ async function Priority({ params, searchParams }: { params: Promise<{ orgId: str
         ) : (
           <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="text-xs uppercase tracking-[0.08em] opacity-60">
+              <thead className="text-xs opacity-60">
                 <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Score</th><th className="px-3 py-2 text-right">Units / month</th><th className="px-3 py-2 text-right">Sales / month</th><th className="px-3 py-2 text-right">Margin</th><th className="px-3 py-2 text-right">Trend</th><th className="px-3 py-2 text-right">Verified claims</th><th className="px-3 py-2">To fix</th></tr>
               </thead>
               <tbody className="divide-y divide-current/10">

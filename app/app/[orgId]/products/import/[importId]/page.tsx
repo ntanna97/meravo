@@ -97,7 +97,7 @@ async function ImportStatus({
       )}
 
       <Link href={`/app/${orgId}/products`} className="mt-8 inline-block underline">
-        ← Back to products
+        Back to products
       </Link>
     </>
   );

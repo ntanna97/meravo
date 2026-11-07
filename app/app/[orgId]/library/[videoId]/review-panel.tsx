@@ -58,7 +58,7 @@ export function ReviewForm({
       <div className="mt-4 flex flex-wrap gap-3">
         {hasAi && (
           <button name="decision" value="approve" className={buttonClass} title="The AI's labels are right. Your picks above are ignored.">
-            ✓ AI got it right
+            AI got it right
           </button>
         )}
         <button name="decision" value="correct" className={buttonClass}>Save my corrections</button>
@@ -66,7 +66,7 @@ export function ReviewForm({
           Not usable
         </button>
       </div>
-      <p className="mt-2 text-xs opacity-50">
+      <p className="mt-2 text-xs opacity-60">
         Saving never overwrites anything. Each review is added to the history below, and the newest one counts.
         {goNext ? " You'll go straight to the next video in the queue." : ""}
       </p>

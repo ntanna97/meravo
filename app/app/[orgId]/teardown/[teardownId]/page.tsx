@@ -48,10 +48,10 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="teardown" />
-      <p className="mt-4 text-sm"><Link href={`/app/${orgId}/teardown`} className="underline">← All teardowns</Link></p>
+      <p className="mt-4 text-sm"><Link href={`/app/${orgId}/teardown`} className="underline">All teardowns</Link></p>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${row.cohort === "top" ? "text-emerald-800" : "opacity-60"}`}>{row.competitor_id ? "Competitor video" : kindLabel(row)}</p>
+          <p className={`text-xs font-semibold ${row.cohort === "top" ? "text-emerald-800" : "opacity-60"}`}>{row.competitor_id ? "Competitor video" : kindLabel(row)}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">{row.creator ? `@${row.creator}` : "Unknown creator"}</h1>
           {row.caption && <p className="mt-1 max-w-3xl text-sm opacity-70">{row.caption}</p>}
           <p className="mt-2 text-sm tabular-nums">
@@ -135,7 +135,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
             <h2 className="text-lg font-semibold">Second by second</h2>
             <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-[0.1em] opacity-60">
+                <thead className="text-xs opacity-60">
                   <tr><th className="px-4 py-2">When</th><th className="px-4 py-2">On screen</th><th className="px-4 py-2">Said</th><th className="px-4 py-2">Text</th><th className="px-4 py-2">Sound</th></tr>
                 </thead>
                 <tbody className="divide-y divide-current/10">

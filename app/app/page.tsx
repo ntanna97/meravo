@@ -41,7 +41,7 @@ async function Workspace() {
 
       {brands && brands.length > 0 ? (
         <section className="mt-10">
-          <h2 className="text-sm font-medium uppercase tracking-[0.15em] opacity-60">
+          <h2 className="text-sm font-medium opacity-60">
             Your brands
           </h2>
           <ul className="mt-3 divide-y divide-current/10 rounded-xl border border-current/15">
@@ -53,7 +53,7 @@ async function Workspace() {
                 >
                   <span className="font-medium">{b.name}</span>
                   <span className="text-sm opacity-60">
-                    {b.memberships?.[0]?.role ?? "member"} · Open →
+                    {b.memberships?.[0]?.role ?? "member"} · Open
                   </span>
                 </Link>
               </li>

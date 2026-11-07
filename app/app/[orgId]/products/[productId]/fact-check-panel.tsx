@@ -55,7 +55,7 @@ export function FactCheckPanel({ orgId, productId, check }: { orgId: string; pro
                   {findings.map((f, i) => (
                     <li key={i} className={`rounded-lg border p-3 text-sm ${SEV[f.severity]}`}>
                       <p className="font-medium">
-                        {FINDING_TYPES[f.type]} · <span className="uppercase">{f.severity}</span>
+                        {FINDING_TYPES[f.type]} · <span className="">{f.severity}</span>
                         <span className="font-normal opacity-60"> · {f.field.replace("_", " ")}{f.source === "rule" ? " · exact match" : ""}</span>
                       </p>
                       {f.claim_text && <p className="mt-1 italic opacity-80">&ldquo;{f.claim_text}&rdquo;</p>}
@@ -65,7 +65,7 @@ export function FactCheckPanel({ orgId, productId, check }: { orgId: string; pro
                   ))}
                 </ul>
               )}
-              <p className="mt-4 text-xs opacity-50">
+              <p className="mt-4 text-xs opacity-60">
                 Checked {new Date(check.created_at).toLocaleString("en-US", { timeZone: "America/New_York" })}
                 {check.cost_usd !== null && ` · AI cost $${Number(check.cost_usd).toFixed(4)}`}
               </p>

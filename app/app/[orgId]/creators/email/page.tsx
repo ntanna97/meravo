@@ -27,7 +27,7 @@ async function EmailSettings({ params, searchParams }: { params: Promise<{ orgId
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
-      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">← Affiliate operations</Link></p>
+      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Email settings</h1>
       <p className="mt-2 max-w-3xl text-sm opacity-80">
         Meravo can email your approved creator messages from your own domain, and bring their replies into the inbox. Every email carries your

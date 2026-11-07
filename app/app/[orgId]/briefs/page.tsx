@@ -126,7 +126,7 @@ function BriefCard({ orgId, idea, decision, tests, shortlists, evidence, positio
         {idea.risks.length > 0 && <p className="mt-1">Risks: {idea.risks.join("; ")}</p>}
       </details>
       {idea.guard_findings.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm">{idea.guard_findings.map((f, i) => <li key={i} className={f.level === "block" ? "text-red-700" : "text-amber-700"}>{f.level === "block" ? "⛔" : "⚠️"} {f.message}</li>)}</ul>
+        <ul className="mt-3 space-y-1 text-sm">{idea.guard_findings.map((f, i) => <li key={i} className={f.level === "block" ? "text-red-700" : "text-amber-700"}><span className="font-semibold">{f.level === "block" ? "Blocked:" : "Check:"}</span> {f.message}</li>)}</ul>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">

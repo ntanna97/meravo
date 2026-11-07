@@ -539,110 +539,64 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="today" />
       <AdminTestLink orgId={orgId} />
-      <div className="workspace-edition">
-        <span>THE DAILY EDIT</span>
-        <span>CURATED AROUND {org.name.toUpperCase()}</span>
-      </div>
       <div className="today-heading">
         <div>
-          <h1>
-            Your next <em>good move.</em>
-          </h1>
+          <h1>Today</h1>
           <p>
-            Your priorities across creative, creators and commerce. Start with
-            what matters most, then follow the evidence.
+            {feed.length === 0
+              ? "Nothing is waiting on you right now."
+              : `${feed.filter((i) => i.group === "decide").length} waiting for your decision, ${feed.length} things to do in total.`}
           </p>
         </div>
-        <span className="brand-monogram" aria-hidden="true">
-          {org.name.slice(0, 1).toUpperCase()}
-        </span>
+        {feed[0] && (
+          <Link href={feed[0].href} className="primary-button">
+            {feed[0].cta}
+          </Link>
+        )}
       </div>
       <div className="metric-grid" aria-label="Workspace overview">
         {[
           {
             label: "Awaiting a decision",
             value: feed.filter((i) => i.group === "decide").length,
-            hint: "Your approval moves things forward",
-            icon: "review",
+            hint: "In the queue below",
           },
           {
             label: "Active experiments",
             value: (tests ?? []).filter((t) => t.status === "running").length,
-            hint: "Latest 100 tests · running now",
-            icon: "tests",
+            hint: "Running now",
           },
           {
             label: "Creative ideas",
             value: ideas?.length ?? 0,
-            hint: "Latest ideas · up to 200",
-            icon: "library",
+            hint: "Most recent 200",
           },
           {
             label: "Products",
             value: productCount ?? 0,
-            hint: "Your foundation for better creative",
-            icon: "products",
+            hint: "In your catalogue",
           },
         ].map((metric) => (
           <div className="metric" key={metric.label}>
-            <span className="metric-top">
-              <Icon name={metric.icon} />
-              {metric.label}
-            </span>
+            <span className="metric-top">{metric.label}</span>
             <strong>{metric.value}</strong>
             <small>{metric.hint}</small>
           </div>
         ))}
       </div>
-      <div className="today-columns">
+      <div className={completedSteps < steps.length ? "today-columns" : ""}>
         <div>
-          {completedSteps < steps.length && (
-            <section className="setup-panel mb-7">
-              <div className="section-heading">
-                <span className="eyebrow">Build your foundation</span>
-                <span className="count-pill">
-                  {completedSteps} of {steps.length} ready
-                </span>
-              </div>
-              <h2>A world that feels like you.</h2>
-              <p>
-                A little context now makes every recommendation more relevant.
-              </p>
-              <ol className="setup-steps">
-                {steps.map((step, i) => (
-                  <li key={step.key}>
-                    <Link href={`/app/${orgId}/${step.key}`}>
-                      <span
-                        className={`step-number ${step.done ? "step-done" : ""}`}
-                      >
-                        {step.done ? "✓" : `0${i + 1}`}
-                      </span>
-                      <span>
-                        <strong>
-                          {step.title}
-                          {step.done ? " · Ready" : ""}
-                        </strong>
-                        <small>{step.detail}</small>
-                      </span>
-                      <Icon name="arrow" />
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
           <div className="section-heading">
-            <h2>Your action queue</h2>
+            <h2>To do</h2>
             <span className="count-pill">{feed.length} items</span>
           </div>
           {feed.length === 0 ? (
             <div className="queue-empty">
               <Icon name="check" />
-              <h3>Room for your next good idea.</h3>
+              <h3>Nothing to do right now</h3>
               <p>
-                No decisions or follow-ups are waiting right now. As you build
-                your product knowledge and plan experiments, your next actions
-                appear here.
+                Decisions, approvals and follow-ups land here as your products,
+                briefs and tests move along.
               </p>
               <Link
                 href={`/app/${orgId}/products`}
@@ -653,9 +607,9 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
             </div>
           ) : (
             groups.map(({ g, items }) => (
-              <section key={g} className="mt-8">
-                <h2 className="text-sm font-medium uppercase tracking-[0.15em] opacity-60">
-                  {GROUPS[g]} ({items.length})
+              <section key={g} className="mt-6 first:mt-0">
+                <h2 className="text-sm font-semibold">
+                  {GROUPS[g]} <span className="font-normal opacity-70">{items.length}</span>
                 </h2>
                 <ul className="mt-2 divide-y divide-current/10 rounded-xl border border-current/15 text-sm">
                   {items.map((i) => (
@@ -665,8 +619,8 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
                     >
                       <span className="min-w-0 flex-1">
                         <span className="font-medium">
-                          {i.priority === 1 ? "● " : ""}
                           {i.title}
+                          {i.priority === 1 && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Urgent</span>}
                         </span>
                         {i.detail && (
                           <span className="block text-xs opacity-60">
@@ -676,7 +630,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
                       </span>
                       <Link
                         href={i.href}
-                        className="shrink-0 rounded-lg border border-current/30 px-3 py-1.5 font-medium hover:bg-current/5"
+                        className="secondary-button shrink-0"
                       >
                         {i.cta}
                       </Link>
@@ -687,38 +641,38 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
             ))
           )}
         </div>
-        <aside className="today-aside" aria-label="Workspace guidance">
-          <section className="insight-card">
-            <p className="eyebrow">THE MERAVO POINT OF VIEW</p>
-            <h2>
-              Signal is a starting point.
-              <br />
-              Evidence is the goal.
-            </h2>
-            <p>
-              Strong creative starts with your product truth. Connect what you
-              know to what you observe, then give each idea a fair test.
-            </p>
-            <Link href={`/app/${orgId}/library`}>
-              Explore creative signals <Icon name="arrow" />
-            </Link>
-          </section>
-          <section className="guide-card">
-            <h2>Considered, by design.</h2>
-            <p>
-              <Icon name="review" />
-              Approvals stay with your team.
-            </p>
-            <p>
-              <Icon name="brand" />
-              Brand context informs each suggestion.
-            </p>
-            <p>
-              <Icon name="economics" />
-              Costs stay visible alongside outcomes.
-            </p>
-          </section>
-        </aside>
+        {completedSteps < steps.length && (
+          <aside className="today-aside" aria-label="Brand setup">
+            <section className="setup-panel">
+              <div className="section-heading">
+                <h2>Set up your brand</h2>
+                <span className="count-pill">
+                  {completedSteps} of {steps.length} done
+                </span>
+              </div>
+              <p>Each step makes the briefs and scores more specific to you.</p>
+              <ol className="setup-steps">
+                {steps.map((step) => (
+                  <li key={step.key}>
+                    <Link href={`/app/${orgId}/${step.key}`}>
+                      <span
+                        className={`step-number ${step.done ? "step-done" : ""}`}
+                        aria-label={step.done ? "Done" : "To do"}
+                      >
+                        {step.done && <Icon name="check" />}
+                      </span>
+                      <span>
+                        <strong>{step.title}</strong>
+                        <small>{step.detail}</small>
+                      </span>
+                      <Icon name="arrow" />
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </aside>
+        )}
       </div>
     </>
   );
@@ -739,5 +693,5 @@ async function AdminTestLink({ orgId }: { orgId: string }) {
   const supabase = await createClient();
   const { data: admin } = await supabase.rpc("is_platform_admin");
   if (!admin) return null;
-  return <p className="mt-2 text-xs"><Link href={`/app/${orgId}/test-checklist`} className="underline">Admin: test checklist and test kit →</Link></p>;
+  return <p className="mt-2 text-xs"><Link href={`/app/${orgId}/test-checklist`} className="underline">Admin: test checklist and test kit</Link></p>;
 }

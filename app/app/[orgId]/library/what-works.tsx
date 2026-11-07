@@ -85,7 +85,7 @@ export async function WhatWorks({
                       {" "}({lift >= 0 ? "+" : ""}{Math.round(lift * 100)}%)
                     </span>
                   )}
-                  <span className="opacity-50"> · {r.videos} videos{r.expert_checked ? ` (${r.expert_checked} checked)` : ""}{small ? " · too few to trust" : ""} · </span>
+                  <span className="opacity-60"> · {r.videos} videos{r.expert_checked ? ` (${r.expert_checked} checked)` : ""}{small ? " · too few to trust" : ""} · </span>
                   <Link href={`/app/${orgId}/library/${r.best_video_id}`} className="underline opacity-70">best</Link>
                 </span>
               </li>
@@ -93,7 +93,7 @@ export async function WhatWorks({
           })}
         </ul>
       )}
-      <p className="mt-3 text-xs opacity-50">
+      <p className="mt-3 text-xs opacity-60">
         {total} labelled data points, {checked} checked by an expert. Patterns show what tends to go with high engagement, not proof that it causes it. Testing (coming next) is how we prove it.
       </p>
     </section>

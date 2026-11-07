@@ -32,7 +32,7 @@ async function Inbox({ params }: { params: Promise<{ orgId: string }> }) {
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
-      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">← Affiliate operations</Link></p>
+      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Creator inbox</h1>
       <p className="mt-2 max-w-3xl text-sm opacity-80">
         Every reply you&apos;ve pasted in, newest first, with the ones that need a person at the top. Open a creator to answer.

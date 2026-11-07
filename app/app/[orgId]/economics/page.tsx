@@ -252,7 +252,7 @@ async function Economics({
           {warnings.length > 0 && (
             <ul className="mt-4 space-y-1 text-sm">
               {warnings.map((w, i) => (
-                <li key={i}>⚠️ {w}</li>
+                <li key={i}>{w}</li>
               ))}
             </ul>
           )}

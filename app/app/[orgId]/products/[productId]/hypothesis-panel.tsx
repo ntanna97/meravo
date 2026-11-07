@@ -131,13 +131,13 @@ function IdeaCard({
           {idea.uncertainty && <span className="opacity-70"> · {idea.uncertainty}</span>}
         </p>
         {idea.risks.length > 0 && <p className="mt-1"><span className="opacity-60">Risks:</span> {idea.risks.join("; ")}</p>}
-        <p className="mt-2 text-xs opacity-50">Patterns show what tends to go with high engagement, not proof it causes it. A test proves it.</p>
+        <p className="mt-2 text-xs opacity-60">Patterns show what tends to go with high engagement, not proof it causes it. A test proves it.</p>
       </details>
 
       {idea.guard_findings.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">
           {idea.guard_findings.map((f, i) => (
-            <li key={i} className={f.level === "block" ? "text-red-700" : "text-amber-700"}>{f.level === "block" ? "⛔" : "⚠️"} {f.message}</li>
+            <li key={i} className={f.level === "block" ? "text-red-700" : "text-amber-700"}><span className="font-semibold">{f.level === "block" ? "Blocked:" : "Check:"}</span> {f.message}</li>
           ))}
         </ul>
       )}
@@ -251,7 +251,7 @@ export async function HypothesisPanel({ orgId, productId }: { orgId: string; pro
                   <IdeaCard key={idea.id} position={n + 1} orgId={orgId} productId={productId} idea={idea} history={historyOf.get(idea.id) ?? []} claims={claims} videos={videos} tests={testsOf.get(idea.id) ?? []} evidence={evidence} check={checkOf(idea)} />
                 ))}
               </ul>
-              <p className="mt-3 text-xs opacity-50">
+              <p className="mt-3 text-xs opacity-60">
                 Written {when(latest.created_at)}{latest.cost_usd !== null && ` · AI cost $${Number(latest.cost_usd).toFixed(4)}`}
               </p>
             </>

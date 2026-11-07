@@ -124,7 +124,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
                     {rows.map((r) => (
                       <li key={r.value} className="text-xs">
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-medium">{marketLabel(dim, r.value)}{!r.solid && <span className="ml-1 rounded bg-current/10 px-1 py-0.5 text-[10px] uppercase tracking-wide opacity-70">early signal</span>}</span>
+                          <span className="font-medium">{marketLabel(dim, r.value)}{!r.solid && <span className="ml-1 rounded bg-current/10 px-1 py-0.5 text-[10px] opacity-70">early signal</span>}</span>
                           <span className="tabular-nums">{r.per1k} <span className="opacity-60">· {r.videos} videos</span></span>
                         </div>
                         <div className="mt-1 h-1.5 rounded bg-current/10" aria-hidden="true">
@@ -169,7 +169,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
         ) : (
           <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="text-xs uppercase tracking-[0.08em] opacity-60">
+              <thead className="text-xs opacity-60">
                 <tr><th className="px-3 py-2">Video</th><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Est. units moved</th><th className="px-3 py-2 text-right">Units per 1,000 views</th><th className="px-3 py-2">Match</th></tr>
               </thead>
               <tbody className="divide-y divide-current/10">
@@ -198,7 +198,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
         {list.length === 0 ? <p className="mt-2 text-sm opacity-70">Nothing yet. Products appear after the first snapshot.</p> : (
           <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="text-xs uppercase tracking-[0.08em] opacity-60">
+              <thead className="text-xs opacity-60">
                 <tr><th className="px-3 py-2">Product</th><th className="px-3 py-2 text-right">Units, last 7 days</th><th className="px-3 py-2 text-right">Yesterday</th><th className="px-3 py-2">Last 4 weeks</th><th className="px-3 py-2 text-right">Jumps</th><th className="px-3 py-2 text-right">Sold all-time</th><th className="px-3 py-2 text-right">Price</th></tr>
               </thead>
               <tbody className="divide-y divide-current/10">

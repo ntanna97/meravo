@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 const labels = {
   today: "Overview",
   connections: "Brand connections",
@@ -18,30 +16,18 @@ const labels = {
   data: "Upload your data",
 };
 
-export function BrandTabs({
-  orgId,
-  orgName,
-  active,
-}: {
-  orgId: string;
-  orgName: string;
-  active: keyof typeof labels;
-}) {
-  return (
-    <div className="page-eyebrow">
-      <Link href={`/app/${orgId}/today`}>{orgName}</Link>
-      <span aria-hidden="true">/</span>
-      <span>{labels[active]}</span>
-    </div>
-  );
+// The page's place is named once, in the workspace top bar (brand / page), so pages no longer repeat it.
+export function BrandTabs(props: { orgId: string; orgName: string; active: keyof typeof labels }) {
+  void props;
+  void labels;
+  return null;
 }
 
 export function ScoreBadge({ percent }: { percent: number }) {
   const tone = percent === 100 ? "score-complete" : "score-incomplete";
   return (
     <span className={`score-badge ${tone}`}>
-      <span aria-hidden="true">{percent === 100 ? "✓" : "◐"}</span> {percent}%
-      complete
+      {percent}% complete
     </span>
   );
 }

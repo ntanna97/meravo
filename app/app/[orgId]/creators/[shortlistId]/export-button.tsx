@@ -14,7 +14,7 @@ export function ExportButton({ rows, fileName }: { rows: Record<string, string |
     URL.revokeObjectURL(url);
   }
   return (
-    <button onClick={download} disabled={!rows.length} className="rounded-lg border border-current/30 px-4 py-2 text-sm font-medium disabled:opacity-50">
+    <button onClick={download} disabled={!rows.length} className="rounded-lg border border-current/30 px-4 py-2 text-sm font-medium disabled:opacity-60">
       Export shortlist (CSV)
     </button>
   );

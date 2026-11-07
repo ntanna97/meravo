@@ -139,7 +139,7 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
     );
   };
   const pickBar = canPick && (
-    <div className="sticky bottom-3 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-current/15 bg-[var(--background,white)] p-3 text-sm shadow-sm">
+    <div className="sticky bottom-3 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-current/15 bg-[var(--background,white)] p-3 text-sm">
       <span className="opacity-80">Tick up to 4 videos, then break them down together (about 10 cents each, from your AI budget). Then compare them side by side.</span>
       <button className="primary-button">Break down the ticked videos</button>
     </div>

@@ -53,7 +53,7 @@ async function Body({ params }: { params: Promise<{ token: string }> }) {
     <article className="mx-auto max-w-3xl">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-current/15 pb-5">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-70">{s.brand} · brief for {s.product} · {agency ? "agency version" : "creator version"}</p>
+          <p className="text-xs font-semibold opacity-70">{s.brand} · brief for {s.product} · {agency ? "agency version" : "creator version"}</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">{s.title ?? b.title}</h1>
           <p className="mt-2 text-[15px]">{b.big_idea}</p>
           <p className="mt-1 text-sm opacity-75">About {Math.round(b.length_s)} seconds · {b.sound}</p>
@@ -73,7 +73,7 @@ async function Body({ params }: { params: Promise<{ token: string }> }) {
           if (!shots.length) return null;
           return (
             <div key={m.key} className="mt-4">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] opacity-70">{m.label}</h3>
+              <h3 className="text-xs font-semibold opacity-70">{m.label}</h3>
               <ol className="mt-2 space-y-2">
                 {shots.map((x, i) => {
                   const r = agency && x.ref ? s.refs.find((y) => y.n === x.ref) ?? null : null;
@@ -131,7 +131,7 @@ async function Body({ params }: { params: Promise<{ token: string }> }) {
           <ul className="mt-2 space-y-2 text-sm">
             {b.why_it_works.map((w, i) => (
               <li key={i} className="rounded-xl border border-current/15 p-3">
-                <span className="text-xs font-semibold uppercase tracking-[0.1em] opacity-60">{MOMENTS.find((m) => m.key === w.moment)?.label} · reference {w.refs.join(", ")}</span>
+                <span className="text-xs font-semibold opacity-60">{MOMENTS.find((m) => m.key === w.moment)?.label} · reference {w.refs.join(", ")}</span>
                 <p className="mt-1">{w.point}</p>
               </li>
             ))}

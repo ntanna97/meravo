@@ -188,7 +188,7 @@ export function DataDrop({ orgId, tests }: { orgId: string; tests: Test[] }) {
   }
 
   const readyCount = items.filter((x) => x.status === "ready").length;
-  const LABEL: Record<Status, string> = { ready: "Ready", unknown: "Not recognised", error: "Can't import", waiting: "Waiting its turn", saving: "Saving…", kitchen: "Importing…", done: "Imported ✓", failed: "Failed" };
+  const LABEL: Record<Status, string> = { ready: "Ready", unknown: "Not recognised", error: "Can't import", waiting: "Waiting its turn", saving: "Saving…", kitchen: "Importing…", done: "Imported", failed: "Failed" };
   const TONE: Record<Status, string> = { ready: "text-sky-800", unknown: "text-amber-700", error: "text-red-700", waiting: "opacity-60", saving: "opacity-80", kitchen: "opacity-80", done: "text-emerald-700", failed: "text-red-700" };
 
   return (
@@ -227,7 +227,7 @@ export function DataDrop({ orgId, tests }: { orgId: string; tests: Test[] }) {
                   {x.kind && x.status !== "unknown" && <span className="text-xs opacity-60">(recognised automatically; change it only if it&apos;s wrong)</span>}
                 </div>
                 {x.summary && <p className="mt-2">{x.summary}{x.range ? ` · ${x.range}` : ""}</p>}
-                {x.notes.map((n) => <p key={n} className="text-xs opacity-70">✓ {n}</p>)}
+                {x.notes.map((n) => <p key={n} className="text-xs opacity-70">{n}</p>)}
                 {x.kind === "amazon_sales" && x.period && !locked && (
                   <details className="mt-1 text-xs">
                     <summary className="cursor-pointer opacity-70">Different dates?</summary>

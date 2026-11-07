@@ -19,7 +19,7 @@ const groups = [
     ],
   },
   {
-    label: "Find: what sells",
+    label: "Find what sells",
     links: [
       ["market", "Skincare sales"],
       ["discover", "Top content"],
@@ -27,7 +27,7 @@ const groups = [
     ],
   },
   {
-    label: "Make: content that sells",
+    label: "Make content that sells",
     links: [
       ["launch/priority", "SKU priority"],
       ["products", "Products"],
@@ -38,7 +38,7 @@ const groups = [
     ],
   },
   {
-    label: "Sell: creators & results",
+    label: "Sell through creators",
     links: [
       ["creators", "Creators"],
       ["tests", "Experiments"],
@@ -85,23 +85,9 @@ export function WorkspaceShell({
           aria-label="Close navigation"
           onClick={() => drawer.current?.close()}
         >
-          ×
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
-      <Link
-        href="/app"
-        className="brand-switch"
-        onClick={() => drawer.current?.close()}
-      >
-        <span className="brand-avatar">
-          {orgName.slice(0, 1).toUpperCase()}
-        </span>
-        <span>
-          <strong>{orgName}</strong>
-          <small>TikTok Shop workspace</small>
-        </span>
-        <span aria-hidden="true">⌄</span>
-      </Link>
       <nav aria-label="Main navigation">
         {groups.map((group) => (
           <div className="nav-group" key={group.label}>
@@ -115,20 +101,12 @@ export function WorkspaceShell({
               >
                 <Icon name={key} />
                 <span>{label}</span>
-                {active === key && <span className="nav-dot" />}
               </Link>
             ))}
           </div>
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <div className="approval-note">
-          <Icon name="review" />
-          <span>
-            Your brand. Your call.
-            <small>Every activation needs your approval.</small>
-          </span>
-        </div>
         <div className="sidebar-footer">
           <Link href="/app" onClick={() => drawer.current?.close()}>
             Switch brand
@@ -167,18 +145,29 @@ export function WorkspaceShell({
               aria-label="Open navigation"
               onClick={() => drawer.current?.showModal()}
             >
-              ☰
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
             <span>{orgName}</span>
             <span aria-hidden="true">/</span>
             <strong>{current}</strong>
           </div>
-          <Link
-            className="topbar-action"
-            href={`/app/${orgId}/data`}
-          >
-            Upload your data <Icon name="arrow" />
-          </Link>
+          <div className="topbar-right">
+            {active !== "data" && (
+              <Link className="topbar-action secondary-button" href={`/app/${orgId}/data`}>
+                Upload your data
+              </Link>
+            )}
+            <Link href="/app" className="brand-switch" aria-label={`${orgName}: switch brand`}>
+              <span className="brand-avatar" aria-hidden="true">
+                {orgName.slice(0, 1).toUpperCase()}
+              </span>
+              <span>
+                <strong>{orgName}</strong>
+                <small>{demo ? "Demo brand" : "Switch brand"}</small>
+              </span>
+              <Icon name="chevron" />
+            </Link>
+          </div>
         </header>
         {demo && (
           <div className="demo-banner" role="note">
@@ -194,17 +183,13 @@ export function WorkspaceShell({
               )}
               {demo.anonymous && (
                 <form action={signOut}>
-                  <button className="primary-button" type="submit">Sign in with your brand</button>
+                  <button className="secondary-button" type="submit">Sign in with your brand</button>
                 </form>
               )}
             </div>
           </div>
         )}
         {children}
-        <footer className="workspace-footer">
-          <span>MERAVO / GROWTH, WITH EVIDENCE.</span>
-          <span>Find → Make → Sell</span>
-        </footer>
       </div>
     </div>
   );

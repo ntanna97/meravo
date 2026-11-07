@@ -128,7 +128,7 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
                     )}
                   </div>
                   <div className="min-w-0 text-sm">
-                    <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${c.cohort === "top" ? "text-emerald-800" : c.cohort === "picked" ? "text-[var(--accent)]" : "opacity-60"}`}>{kindLabel({ ...c, competitor_id: null })}</p>
+                    <p className={`text-xs font-semibold ${c.cohort === "top" ? "text-emerald-800" : c.cohort === "picked" ? "text-[var(--accent)]" : "opacity-60"}`}>{kindLabel({ ...c, competitor_id: null })}</p>
                     <p className="mt-1 truncate font-medium">{c.creator ? `@${c.creator}` : "Unknown creator"}</p>
                     <p className="truncate opacity-70">{c.caption ?? ""}</p>
                     <p className="mt-1 tabular-nums">
