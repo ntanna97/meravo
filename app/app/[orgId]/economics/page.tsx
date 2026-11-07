@@ -276,7 +276,7 @@ async function Economics({
                       title={`${d.day}: ${usd2(v)} sales · ${usd2(d.ad_spend)} ad spend · ${usd2(dayProfit(d))} profit`}
                     >
                       <div
-                        className="w-full rounded-t bg-[var(--tint-200)] group-hover:bg-[var(--accent)]"
+                        className="w-full rounded-t"
                         style={{
                           height: `${Math.max(v > 0 ? 2 : 0, (v / maxSales) * 100)}%`,
                         }}
