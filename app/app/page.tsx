@@ -71,7 +71,7 @@ async function Workspace() {
                   placeholder="Brand name, e.g. Glow Co (test)"
                   className="flex-1 rounded-lg border border-current/20 bg-transparent px-4 py-2 outline-none focus:border-current/60"
                 />
-                <button className="rounded-lg bg-foreground px-4 py-2 font-medium text-background">Create</button>
+                <button className="primary-button">Create</button>
               </form>
             </details>
           )}
@@ -103,7 +103,7 @@ async function Workspace() {
               placeholder="Brand name"
               className="flex-1 rounded-lg border border-current/20 bg-transparent px-4 py-2 outline-none focus:border-current/60"
             />
-            <button className="rounded-lg bg-foreground px-4 py-2 font-medium text-background">
+            <button className="primary-button">
               Create
             </button>
           </form>

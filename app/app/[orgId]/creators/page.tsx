@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { ActionForm } from "@/components/action-form";
 import { EmptyState } from "@/components/empty-state";
-import { Icon } from "@/components/identity";
 import { inputClass } from "@/lib/ui";
 import { STAGES, type Stage } from "@/lib/creators/match";
 import { attention, FUNNEL, funnel, headline, latest, type AttentionItem, type PairEvent } from "@/lib/creators/crm";
@@ -90,13 +89,13 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
 
       <div className="metric-grid mt-6" aria-label="Creator partnerships at a glance">
         {[
-          { label: "Creators contacted", value: h.contacted, hint: "Invited about at least one product", icon: "creators" },
-          { label: "Samples delivered", value: h.delivered, hint: "Creators who have your product", icon: "products" },
-          { label: "Creators posted", value: h.posted, hint: "Published content for you", icon: "library" },
-          { label: "Active campaigns", value: (campaigns.data ?? []).filter((c) => c.status === "active").length, hint: "Product + offer + budget", icon: "tests" },
+          { label: "Creators contacted", value: h.contacted, hint: "Invited about at least one product" },
+          { label: "Samples delivered", value: h.delivered, hint: "Creators who have your product" },
+          { label: "Creators posted", value: h.posted, hint: "Published content for you" },
+          { label: "Active campaigns", value: (campaigns.data ?? []).filter((c) => c.status === "active").length, hint: "Product + offer + budget" },
         ].map((m) => (
           <div className="metric" key={m.label}>
-            <span className="metric-top"><Icon name={m.icon} />{m.label}</span>
+            <span className="metric-top">{m.label}</span>
             <strong>{m.value}</strong>
             <small>{m.hint}</small>
           </div>

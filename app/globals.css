@@ -1498,3 +1498,23 @@ details > summary::-webkit-details-marker {
 @media (max-width: 700px) {
   .login-panel h1 { font-size: 1.5rem; }
 }
+
+/* File pickers: a quiet pill, not a black slab. */
+.file-input::file-selector-button {
+  margin-right: 14px;
+  padding: 8px 16px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px var(--font-app), system-ui, sans-serif;
+  cursor: pointer;
+}
+.file-input::file-selector-button:hover { border-color: var(--accent); }
+.file-input { display: block; width: 100%; font-size: 14px; }
+
+/* Demo banner: text shrinks, the button stays on the same line. */
+.demo-banner { flex-wrap: nowrap; }
+.demo-banner p { flex: 1 1 auto; min-width: 0; }
+.demo-banner-actions { flex: 0 0 auto; }
+@media (max-width: 700px) { .demo-banner { flex-wrap: wrap; } }

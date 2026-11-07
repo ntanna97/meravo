@@ -105,6 +105,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-07 — Checked every page one by one and fixed the odd ones out
+**What we did:** We opened every page of the demo brand and looked at each one. Black buttons are now plum, file pickers are quiet pills, the creator numbers lost their little icons, the sales chart uses soft plum bars instead of green, and the demo notice keeps its button on one line.
+**Why:** The first pass changed the shared look; a few pages still had leftovers from the old design.
+**It's like…:** walking through every room after repainting and touching up the corners the roller missed.
+**How Neil can check it worked:** Open the demo brand, go to Products or Brand memory, and check the save button is plum and rounded.
+**Anything scary or important?** Nothing scary. Only the look changed.
+**Next step:** Tell Claude about any page that still looks off.
+
 ### 2026-11-07 — Meravo got a cleaner, calmer look on every page
 **What we did:** We redesigned the workspace, login, error pages, share pages and the model lab. It now uses one typeface (Bricolage Grotesque) and a soft plum colour scheme. We took out the little decorations that make a site look machine-made: tiny all-caps labels above headings, emoji and tick symbols used as icons, numbered "01 / 02" steps and arrows tacked onto links.
 **Why:** The old look mixed two fancy fonts and lots of ornaments, so it read like a template. Brands should notice their numbers, not the decoration.

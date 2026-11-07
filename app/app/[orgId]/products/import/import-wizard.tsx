@@ -104,7 +104,7 @@ export function ImportWizard({ orgId }: { orgId: string }) {
           aria-label="Product catalog CSV file" type="file"
           accept=".csv,text/csv"
           onChange={(e) => onFile(e.target.files?.[0])}
-          className="mt-4 block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-foreground file:px-4 file:py-2 file:text-background"
+          className="mt-4 block w-full text-sm file:mr-4 file-input"
         />
       </section>
 
