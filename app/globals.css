@@ -846,8 +846,11 @@ details > summary::-webkit-details-marker {
 }
 
 /* ---------- Charts drawn in markup ---------- */
-.sales-chart > * {
+.sales-chart > * > * {
   background: var(--accent);
+}
+.sales-chart > *:hover > * {
+  background: var(--accent-strong);
 }
 
 /* ---------- Connections ---------- */
