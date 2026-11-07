@@ -167,7 +167,7 @@ export function CommerceUpload({ orgId, kinds = ["shop_orders", "ad_spend"] }: {
         </div>
       )}
       <input aria-label="CSV export file" type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])}
-        className="block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-foreground file:px-4 file:py-2 file:text-background" />
+        className="block w-full text-sm file:mr-4 file-input" />
 
       {parsed && (
         <div className="grid gap-3 sm:grid-cols-2">
