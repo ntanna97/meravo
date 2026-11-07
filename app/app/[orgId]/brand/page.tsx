@@ -207,7 +207,7 @@ async function BrandMemory({
         </span>
       </p>
       {p?.updated_at && (
-        <p className="mt-4 text-sm opacity-50">
+        <p className="mt-4 text-sm opacity-60">
           Last saved{" "}
           {new Date(p.updated_at).toLocaleString("en-US", {
             timeZone: "America/New_York",

@@ -25,12 +25,12 @@ export default function SetPasswordPage() {
       <section className="login-panel" style={{ gridColumn: "1 / -1" }}>
         <div>
           <Wordmark />
-          <p className="eyebrow mt-10">YOUR ACCOUNT</p>
+          
           <h1>Choose a password.</h1>
           <Suspense fallback={null}>
             <Gate />
           </Suspense>
-          <Link className="login-back" href="/app">← Back to your brands</Link>
+          <Link className="login-back" href="/app">Back to your brands</Link>
         </div>
       </section>
     </main>

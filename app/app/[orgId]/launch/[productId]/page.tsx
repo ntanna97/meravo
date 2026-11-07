@@ -52,7 +52,7 @@ async function ProductLaunch({
     <>
       <AutoRefresh active={working} />
       <BrandTabs orgId={orgId} orgName={org.name} active="launch" />
-      <p className="mt-6 text-sm opacity-60"><Link href={`/app/${orgId}/launch`} className="underline">← Launch kit</Link></p>
+      <p className="mt-6 text-sm opacity-60"><Link href={`/app/${orgId}/launch`} className="underline">Launch kit</Link></p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">{product.name}</h1>
@@ -71,7 +71,7 @@ async function ProductLaunch({
         ) : (
           <>
             <p className="mt-1 text-sm opacity-70">Seller Center and shoppers will ask for these. The draft won&apos;t make them up.</p>
-            <ul className="mt-3 space-y-1 text-sm">{missing.map((m) => <li key={m}>◐ {m}</li>)}</ul>
+            <ul className="mt-3 space-y-1 text-sm">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
             <Link href={`/app/${orgId}/products/${productId}`} className="mt-3 inline-block text-sm underline">Complete the fact sheet</Link>
           </>
         )}
@@ -86,7 +86,7 @@ async function ProductLaunch({
         <>
           {findings.length > 0 && (
             <ul className="mt-6 space-y-1 rounded-xl border border-current/15 p-5 text-sm">
-              {findings.map((f, i) => <li key={i} className={f.level === "block" ? "text-red-700" : "text-amber-700"}>{f.level === "block" ? "⛔" : "⚠️"} {f.message}</li>)}
+              {findings.map((f, i) => <li key={i} className={f.level === "block" ? "text-red-700" : "text-amber-700"}><span className="font-semibold">{f.level === "block" ? "Blocked:" : "Check:"}</span> {f.message}</li>)}
             </ul>
           )}
 
@@ -146,7 +146,7 @@ async function ProductLaunch({
               )}
             </section>
           )}
-          <p className="mt-3 text-xs opacity-50">Drafted {when(draft.created_at)}{draft.cost_usd !== null ? ` · AI cost $${Number(draft.cost_usd).toFixed(4)}` : ""}</p>
+          <p className="mt-3 text-xs opacity-60">Drafted {when(draft.created_at)}{draft.cost_usd !== null ? ` · AI cost $${Number(draft.cost_usd).toFixed(4)}` : ""}</p>
         </>
       )}
     </>

@@ -32,7 +32,7 @@ async function FollowUps({ params }: { params: Promise<{ orgId: string }> }) {
     <>
       <AutoRefresh active={working} />
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
-      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">← Affiliate operations</Link></p>
+      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Follow-ups</h1>
       <p className="mt-2 max-w-3xl text-sm opacity-80">
         Suggested by real events: no reply after 5 days (one nudge, never more), a sample approved, delayed or delivered, a quiet spell after

@@ -191,7 +191,7 @@ async function Library({
 
       {(collections ?? []).length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-[0.15em] opacity-60">
+          <h2 className="text-sm font-medium opacity-60">
             Your collections
           </h2>
           <ul className="mt-2 divide-y divide-current/10 rounded-xl border border-current/15 text-sm">
@@ -321,9 +321,9 @@ async function Library({
                         {v.content_video_tags
                           ? `${label("hook_type", v.content_video_tags.hook_type)} hook · ${label("format", v.content_video_tags.format)} · `
                           : ""}
-                        {v.has_shop_product ? "🛍 Shop product · " : ""}
+                        {v.has_shop_product ? "Shop product · " : ""}
                         {v.is_ad ? "Ad · " : ""}
-                        {v.transcript ? "Script ✓" : "No script"}
+                        {v.transcript ? "Has script" : "No script"}
                       </span>
                     </td>
                     <td className="px-3 py-2">
@@ -356,7 +356,7 @@ async function Library({
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs opacity-50">
+          <p className="mt-2 text-xs opacity-60">
             Engagement rate = (likes + comments + shares + saves) ÷ views.
             Showing the top 150.
           </p>

@@ -94,6 +94,31 @@ export function Icon({
       </>
     ),
     check: <path d="m5 12 4 4L19 6" />,
+    chevron: <path d="m7 10 5 5 5-5" />,
+    data: (
+      <>
+        <path d="M12 15V4m-4 4 4-4 4 4" />
+        <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+      </>
+    ),
+    market: (
+      <>
+        <path d="M4 20V4M4 20h16" />
+        <path d="m7 15 4-4 3 3 5-6" />
+      </>
+    ),
+    discover: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="m15 9-2 4-4 2 2-4z" />
+      </>
+    ),
+    "launch/priority": (
+      <>
+        <path d="M10 6h10M10 12h7M10 18h4" />
+        <path d="M4 5l1.5 1.5L4 8M4 11l1.5 1.5L4 14M4 17l1.5 1.5L4 20" />
+      </>
+    ),
     launch: (
       <>
         <path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2" />

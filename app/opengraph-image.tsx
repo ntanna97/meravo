@@ -18,11 +18,11 @@ export default function OpengraphImage() {
           background: "#61263b",
           color: "#fbf3e8",
           padding: "72px 80px",
-          fontFamily: "Georgia, serif",
+          fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 40 }}>
-          <span style={{ color: "#f3e6a3", fontSize: 44 }}>✦</span> meravo
+          <svg width="40" height="40" viewBox="0 0 24 24"><path d="M12 2c.6 4.8 2.2 6.4 7 7-4.8.6-6.4 2.2-7 7-.6-4.8-2.2-6.4-7-7 4.8-.6 6.4-2.2 7-7z" fill="#f3e6a3" /></svg> meravo
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ fontSize: 84, lineHeight: 1.02, letterSpacing: -2 }}>Know which video sold it.</div>

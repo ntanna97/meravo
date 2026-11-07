@@ -23,7 +23,7 @@ async function Results({ params }: { params: Promise<{ orgId: string }> }) {
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
-      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">← Affiliate operations</Link></p>
+      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Creator results</h1>
       <p className="mt-2 max-w-3xl text-sm opacity-80">
         Every creator&apos;s costs (samples, fees, paid boosts, commission) against the sales their videos made, and what that left after product
@@ -45,7 +45,7 @@ async function Results({ params }: { params: Promise<{ orgId: string }> }) {
       {rows.length === 0 ? <p className="mt-6 text-sm opacity-80">No creator activity yet.</p> : (
         <div className="mt-8 overflow-x-auto rounded-xl border border-current/15">
           <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="text-xs uppercase tracking-[0.1em] opacity-80">
+            <thead className="text-xs opacity-80">
               <tr><th className="px-4 py-2">Creator</th><th className="px-4 py-2">Next move</th><th className="px-4 py-2">Cost</th><th className="px-4 py-2">Sales</th><th className="px-4 py-2">Per 1k views</th><th className="px-4 py-2">Left after costs</th><th className="px-4 py-2">Return</th></tr>
             </thead>
             <tbody className="divide-y divide-current/10">

@@ -67,7 +67,7 @@ function ModeForm({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
       {mode === "reset" && (
         <p className="text-sm opacity-70">We&apos;ll email you a link. Open it and choose a new password.</p>
       )}
-      <button type="submit" disabled={pending} className="primary-button justify-center disabled:opacity-50">
+      <button type="submit" disabled={pending} className="primary-button justify-center disabled:opacity-60">
         {pending ? COPY[mode].busy : COPY[mode].button}
       </button>
       {state.status === "error" && <p role="alert" className="text-sm text-red-600">{state.message}</p>}

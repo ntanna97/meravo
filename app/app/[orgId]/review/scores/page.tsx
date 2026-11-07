@@ -44,7 +44,7 @@ async function Scores({ params }: { params: Promise<{ orgId: string }> }) {
             </p>
             <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
               <table className="w-full min-w-[620px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-[0.1em] opacity-80">
+                <thead className="text-xs opacity-80">
                   <tr><th className="px-4 py-2">Expert</th><th className="px-4 py-2">Videos rated</th><th className="px-4 py-2">Comparisons</th><th className="px-4 py-2">Disagrees with others by</th><th className="px-4 py-2">Matches sales</th><th className="px-4 py-2">Counts as</th></tr>
                 </thead>
                 <tbody className="divide-y divide-current/10">
@@ -68,7 +68,7 @@ async function Scores({ params }: { params: Promise<{ orgId: string }> }) {
             <p className="mt-1 text-sm opacity-70">Combined &ldquo;would this sell&rdquo; (1–5), weighted by each expert&apos;s track record. A high spread means the experts disagree.</p>
             <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-[0.1em] opacity-80">
+                <thead className="text-xs opacity-80">
                   <tr><th className="px-4 py-2">Video</th><th className="px-4 py-2">Score</th><th className="px-4 py-2">Raters</th><th className="px-4 py-2">Spread</th><th className="px-4 py-2">Hook</th><th className="px-4 py-2">Head-to-head</th><th className="px-4 py-2">Flags</th><th className="px-4 py-2">Real sales /1k</th></tr>
                 </thead>
                 <tbody className="divide-y divide-current/10">

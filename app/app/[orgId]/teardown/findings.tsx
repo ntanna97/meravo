@@ -14,7 +14,7 @@ export function Findings({ findings, basis, names }: { findings: Finding[]; basi
         if (!rows.length) return null;
         return (
           <div key={t.key} className="rounded-xl border border-current/15 p-4">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.12em]">{t.label}</h3>
+            <h3 className="text-sm font-semibold">{t.label}</h3>
             <ul className="mt-3 space-y-3 text-sm">
               {rows.map((f) => (
                 <li key={f.point}>

@@ -30,7 +30,7 @@ export function BriefStage({ dark = false }: { dark?: boolean }) {
         ))}
       </div>
       <div className="stage-card">
-        <p className="stage-kicker">
+        <p className="stage-head">
           <span>Brief 1 of 3 · Monday</span>
           <span className="stage-sample">Sample data</span>
         </p>

@@ -16,7 +16,6 @@ export const metadata = { title: "Creator partnerships · Meravo" };
 
 const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
 const short = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const ICON: Record<AttentionItem["icon"], string> = { send: "→", reply: "↩", box: "▢", truck: "⇢", chat: "…", video: "▶", alert: "!", check: "✓" };
 const REL: Record<string, string> = { prospect: "Prospect", active: "Active", paused: "Paused", do_not_contact: "Do not contact" };
 
 async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
@@ -138,7 +137,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
             <ul className="mt-3 divide-y divide-current/10">
               {items.map((it) => (
                 <li key={it.key} className="flex gap-3 py-3">
-                  <span aria-hidden="true" className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current/20 text-sm">{ICON[it.icon]}</span>
+                  
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{it.title}</span>
                     <span className="block text-sm opacity-80">{it.detail}</span>
@@ -222,7 +221,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
         ) : (
           <div className="mt-3 overflow-x-auto rounded-xl border border-current/15">
             <table className="w-full min-w-[620px] text-left text-sm">
-              <thead className="text-xs uppercase tracking-[0.1em] opacity-80">
+              <thead className="text-xs opacity-80">
                 <tr><th className="px-4 py-2">Creator</th><th className="px-4 py-2">Relationship</th><th className="px-4 py-2">Latest step</th><th className="px-4 py-2">Followers</th></tr>
               </thead>
               <tbody className="divide-y divide-current/10">

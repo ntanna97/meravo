@@ -71,7 +71,7 @@ async function TestPlan({
   return (
     <>
       <p className="text-sm opacity-60">
-        <Link href={`/app/${orgId}/tests`} className="underline">← Tests</Link> ·{" "}
+        <Link href={`/app/${orgId}/tests`} className="underline">Tests</Link> ·{" "}
         <Link href={`/app/${orgId}/products/${e.product_id}#idea-${e.hypothesis_id}`} className="underline">{e.products?.name}</Link>
       </p>
       <div className="mt-3 flex flex-wrap items-baseline gap-3">
@@ -147,7 +147,7 @@ async function TestPlan({
           </dl>
           {f.warnings.length > 0 && (
             <ul className="mt-4 space-y-1 text-sm">
-              {f.warnings.map((w, i) => <li key={i}>{w.level === "stop" ? "⛔" : "⚠️"} {w.message}</li>)}
+              {f.warnings.map((w, i) => <li key={i}><span className="font-semibold">{w.level === "stop" ? "Stop:" : "Check:"}</span> {w.message}</li>)}
             </ul>
           )}
           <p className="mt-3 text-xs opacity-60">
@@ -183,7 +183,7 @@ async function TestPlan({
             {stops.length > 0 && (
               <label className="flex items-start gap-2">
                 <input type="checkbox" name="accept_risks" className="mt-1" />
-                <span>I&apos;ve read the ⛔ warnings above and want to run it anyway.</span>
+                <span>I&apos;ve read the stop warnings above and want to run it anyway.</span>
               </label>
             )}
             <button className={buttonClass}>Approve and lock this plan</button>
@@ -193,7 +193,7 @@ async function TestPlan({
           <p className="mt-2 text-sm">
             Approved {new Date(approval.created_at).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} · budget up to {money(Number(approval.max_spend_usd))}
             {approval.accepted_risks ? " · warnings accepted" : ""}
-            <span className="mt-1 block break-all text-xs opacity-50">Plan fingerprint: {approval.manifest_hash}</span>
+            <span className="mt-1 block break-all text-xs opacity-60">Plan fingerprint: {approval.manifest_hash}</span>
           </p>
         ) : null}
       </section>
@@ -248,7 +248,7 @@ async function TestPlan({
                 {approval ? ` of ${money(Number(approval.max_spend_usd))} approved` : ""}
               </p>
               {r.warnings.length > 0 && (
-                <ul className="mt-3 space-y-1 text-sm">{r.warnings.map((w, i) => <li key={i}>{w.level === "stop" ? "⛔" : "⚠️"} {w.message}</li>)}</ul>
+                <ul className="mt-3 space-y-1 text-sm">{r.warnings.map((w, i) => <li key={i}><span className="font-semibold">{w.level === "stop" ? "Stop:" : "Check:"}</span> {w.message}</li>)}</ul>
               )}
             </div>
           )}
@@ -286,7 +286,7 @@ async function TestPlan({
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs opacity-50">Each upload is kept. The newest one is the one we read. The original files are stored privately.</p>
+          <p className="mt-3 text-xs opacity-60">Each upload is kept. The newest one is the one we read. The original files are stored privately.</p>
         </section>
       )}
 

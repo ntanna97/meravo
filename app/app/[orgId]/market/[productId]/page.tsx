@@ -60,11 +60,11 @@ async function Product({ params }: { params: Promise<{ orgId: string; productId:
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="market" />
-      <p className="mt-4 text-sm"><Link href={`/app/${orgId}/market`} className="underline">← Skincare sales</Link></p>
+      <p className="mt-4 text-sm"><Link href={`/app/${orgId}/market`} className="underline">Skincare sales</Link></p>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">{p.title}</h1>
       <p className="mt-1 text-sm opacity-80">
         {p.brand ?? p.shop_name ?? "Unknown brand"} · {n0(p.latest_sold_count)} sold all-time · {p.latest_price !== null ? `$${Number(p.latest_price).toFixed(2)}` : "–"}
-        {p.rating ? ` · ${Number(p.rating).toFixed(1)}★ (${n0(p.review_count)} reviews)` : ""}
+        {p.rating ? ` · ${Number(p.rating).toFixed(1)} rating (${n0(p.review_count)} reviews)` : ""}
         {p.url && <> · <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline">TikTok Shop page ↗</a></>}
       </p>
 

@@ -70,7 +70,7 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
     <>
       <AutoRefresh active={working} />
       <BrandTabs orgId={orgId} orgName={org.name} active="briefs" />
-      <p className="mt-4 text-sm"><Link href={`/app/${orgId}/briefs`} className="underline">← Briefs</Link></p>
+      <p className="mt-4 text-sm"><Link href={`/app/${orgId}/briefs`} className="underline">Briefs</Link></p>
 
       {working && <p className="mt-6 rounded-xl border border-current/15 p-5 text-sm" role="status">Writing the brief from {refs.length} breakdown{refs.length === 1 ? "" : "s"}… about 30 seconds.</p>}
       {(row.status === "failed" || row.status === "blocked") && <p className="mt-6 rounded-xl border border-amber-600/40 bg-amber-500/10 p-5 text-sm">This brief didn&apos;t get written: {row.error ?? "unknown reason"}</p>}
@@ -79,7 +79,7 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
         <>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] opacity-70">
+              <p className="text-xs font-semibold opacity-70">
                 Brief for {product?.name ?? "your product"} · {latest ? (latest.decision === "approve" ? "Approved" : "Rejected") : "Waiting for approval"}
               </p>
               <h1 className="mt-1 text-3xl font-semibold tracking-tight">{b.title}</h1>
@@ -112,7 +112,7 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
               if (!shots.length) return null;
               return (
                 <div key={m.key} className="mt-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.12em] opacity-70">{m.label}</h3>
+                  <h3 className="text-xs font-semibold opacity-70">{m.label}</h3>
                   <ol className="mt-2 space-y-2">
                     {shots.map((s, i) => {
                       const r = s.ref ? refs[s.ref - 1] : null;
@@ -172,7 +172,7 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
                 <ul className="mt-2 space-y-2 text-sm">
                   {b.why_it_works.map((w, i) => (
                     <li key={i} className="rounded-xl border border-current/15 p-3">
-                      <span className="text-xs font-semibold uppercase tracking-[0.1em] opacity-60">{MOMENTS.find((m) => m.key === w.moment)?.label} · reference {w.refs.join(", ")}</span>
+                      <span className="text-xs font-semibold opacity-60">{MOMENTS.find((m) => m.key === w.moment)?.label} · reference {w.refs.join(", ")}</span>
                       <p className="mt-1">{w.point}</p>
                     </li>
                   ))}
@@ -186,7 +186,7 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
                     const href = link(r);
                     return (
                       <article key={r.id} className="rounded-xl border border-current/15 p-4 text-sm">
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] opacity-70">{kindLabel(r)}</p>
+                        <p className="text-xs font-semibold opacity-70">{kindLabel(r)}</p>
                         <p className="mt-1 font-medium">{credit(r, i + 1)}{href && <> · <a href={href} target="_blank" rel="noopener noreferrer" className="underline">watch the original ↗</a></>}</p>
                         <p className="mt-1 opacity-75 tabular-nums">
                           {r.ad_id ? "TikTok ad" : Number(r.gmv_usd) > 0 ? `$${Number(r.gmv_usd).toFixed(0)} sales · ${compact(Number(r.views))} views` : `${compact(Number(r.views))} views${r.engagement_rate !== null ? ` · ${(Number(r.engagement_rate) * 100).toFixed(1)}% engagement` : ""}`}

@@ -67,11 +67,11 @@ async function VideoDetail({
   return (
     <>
       <p className="text-sm opacity-60">
-        <Link href={`/app/${orgId}/library`} className="underline">← Content library</Link>
+        <Link href={`/app/${orgId}/library`} className="underline">Content library</Link>
       </p>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">{v.caption || "(no caption)"}</h1>
       <p className="mt-2 text-sm opacity-70">
-        @{v.author_handle} {v.author_verified ? "✓" : ""} · {n(v.author_followers)} followers
+        @{v.author_handle} {v.author_verified ? "(verified)" : ""} · {n(v.author_followers)} followers
         {v.author_is_seller ? " · TikTok Shop seller" : ""} ·{" "}
         <a href={v.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">Open on TikTok</a>
       </p>
@@ -89,7 +89,7 @@ async function VideoDetail({
 
       <div className="mt-6">
         {teardown ? (
-          <Link href={`/app/${orgId}/teardown/${teardown.id}`} className="secondary-button">{teardown.status === "running" ? "Breaking down…" : "See the frame-by-frame breakdown →"}</Link>
+          <Link href={`/app/${orgId}/teardown/${teardown.id}`} className="secondary-button">{teardown.status === "running" ? "Breaking down…" : "See the frame-by-frame breakdown"}</Link>
         ) : !org?.is_demo && !v.is_slideshow && (
           <ActionForm action={breakDownPicked.bind(null, orgId, `/app/${orgId}/library/${videoId}`)} className="flex flex-wrap items-center gap-3">
             <button name="only" value={`v:${videoId}`} className="primary-button">Break this down</button>
@@ -99,11 +99,11 @@ async function VideoDetail({
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2 text-xs">
-        {v.has_shop_product && <span className="rounded-full border border-current/20 px-2 py-1">🛍 Has TikTok Shop product</span>}
+        {v.has_shop_product && <span className="rounded-full border border-current/20 px-2 py-1">Has a TikTok Shop product</span>}
         {v.is_ad && <span className="rounded-full border border-current/20 px-2 py-1">Ad</span>}
         {v.is_sponsored && <span className="rounded-full border border-current/20 px-2 py-1">Sponsored</span>}
         {v.is_slideshow && <span className="rounded-full border border-current/20 px-2 py-1">Slideshow</span>}
-        {v.music_name && <span className="rounded-full border border-current/20 px-2 py-1">♪ {v.music_name}{v.music_original ? " (original)" : ""}</span>}
+        {v.music_name && <span className="rounded-full border border-current/20 px-2 py-1">Sound: {v.music_name}{v.music_original ? " (original)" : ""}</span>}
         {(v.hashtags ?? []).map((h: string) => <span key={h} className="rounded-full border border-current/20 px-2 py-1">#{h}</span>)}
       </div>
 
@@ -135,7 +135,7 @@ async function VideoDetail({
                   <dt className="opacity-60">{{ hook_type: "Hook", format: "Format", demo_style: "Demo", cta: "Call to action", creator_type: "Creator", tone: "Tone" }[d]}</dt>
                   <dd className="text-right font-medium">
                     {label(d, shown[d])}
-                    {latest && aiWas(d, ai, shown) && <span className="block text-xs font-normal opacity-50 line-through">{aiWas(d, ai, shown)}</span>}
+                    {latest && aiWas(d, ai, shown) && <span className="block text-xs font-normal opacity-60 line-through">{aiWas(d, ai, shown)}</span>}
                   </dd>
                 </div>
               ))}
@@ -152,7 +152,7 @@ async function VideoDetail({
               {shown.mentions_price ? "Mentions price · " : ""}{shown.has_discount ? "Mentions a discount · " : ""}
               AI confidence {Math.round(Number(t.confidence ?? 0) * 100)}% · AI used text only · {t.model}
             </p>
-            {t.evidence && <p className="mt-1 text-xs opacity-50">Why: {t.evidence}</p>}
+            {t.evidence && <p className="mt-1 text-xs opacity-60">Why: {t.evidence}</p>}
           </div>
         )}
       </section>
@@ -169,7 +169,7 @@ async function VideoDetail({
             Only reviewers can check labels. <Link href={`/app/${orgId}/review`} className="underline">See Expert review</Link>.
           </p>
         )}
-        <h3 className="mt-6 text-sm font-medium uppercase tracking-[0.15em] opacity-60">History</h3>
+        <h3 className="mt-6 text-sm font-medium opacity-60">History</h3>
         <ReviewHistory reviews={reviews} />
       </section>
 
@@ -187,7 +187,7 @@ async function VideoDetail({
             {comments.map((c, i) => (
               <li key={i} className="flex justify-between gap-4 px-4 py-2">
                 <span>{c.text}</span>
-                <span className="shrink-0 opacity-60">♥ {n(c.likes)}</span>
+                <span className="shrink-0 opacity-60">{n(c.likes)} likes</span>
               </li>
             ))}
           </ul>
@@ -201,7 +201,7 @@ async function VideoDetail({
         </section>
       )}
 
-      <p className="mt-8 text-xs opacity-50">
+      <p className="mt-8 text-xs opacity-60">
         Source: public scrape via Apify · first seen {new Date(v.first_seen_at).toLocaleDateString("en-US")} · stats refreshed{" "}
         {new Date(v.last_refreshed_at).toLocaleDateString("en-US")}
       </p>

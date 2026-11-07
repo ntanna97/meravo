@@ -114,13 +114,13 @@ async function Checks() {
           <li key={c.name} className="flex items-center justify-between gap-4 px-5 py-4">
             <span className="font-medium">{c.name}</span>
             <span className={c.ok ? "text-emerald-600" : "text-red-600"}>
-              {c.ok ? "● " : "○ "}
+              <span aria-hidden="true" className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${c.ok ? "bg-emerald-600" : "border border-red-600"}`} />
               {c.detail}
             </span>
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-sm opacity-50">Checked {new Date().toUTCString()}</p>
+      <p className="mt-6 text-sm opacity-60">Checked {new Date().toUTCString()}</p>
     </>
   );
 }

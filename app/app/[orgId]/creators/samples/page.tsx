@@ -44,7 +44,7 @@ async function Samples({ params, searchParams }: { params: Promise<{ orgId: stri
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
-      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">← Affiliate operations</Link></p>
+      <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Samples</h1>
       <p className="mt-2 max-w-3xl text-sm opacity-80">
         Every sample, on either path. TikTok Shop samples are ordered and shipped by TikTok; gifted samples by your own store or warehouse.

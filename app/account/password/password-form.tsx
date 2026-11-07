@@ -14,7 +14,7 @@ export function PasswordForm() {
       <label htmlFor="confirm" className="text-sm font-medium">Type it again</label>
       <input id="confirm" name="confirm" type="password" required minLength={10} autoComplete="new-password" className={input} />
       <p className="text-xs opacity-70">At least 10 characters. A short sentence is easy to remember and hard to guess.</p>
-      <button type="submit" disabled={pending} className="primary-button justify-center disabled:opacity-50">
+      <button type="submit" disabled={pending} className="primary-button justify-center disabled:opacity-60">
         {pending ? "Saving…" : "Save password"}
       </button>
       {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}

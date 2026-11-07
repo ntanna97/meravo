@@ -128,11 +128,11 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
 
   return (
     <>
-      <p className="text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">← Affiliate operations</Link></p>
+      <p className="text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">
-            @{c.handle}{c.verified && <span aria-label="verified"> ✓</span>}
+            @{c.handle}{c.verified && <span> (verified)</span>}
           </h1>
           <p className="mt-1 text-sm opacity-80">
             {c.display_name ? `${c.display_name} · ` : ""}{fmt(c.followers)} followers · {TIERS[tierOf(c.followers)]}
@@ -146,7 +146,7 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
       {sp.added && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Added to the campaign.</p>}
 
       <section className="mt-6 rounded-xl border-2 border-[var(--accent)] p-5" aria-labelledby="next-h">
-        <h2 id="next-h" className="text-sm font-semibold uppercase tracking-[0.12em]">Next action</h2>
+        <h2 id="next-h" className="text-sm font-semibold">Next action</h2>
         {dnc ? (
           <p className="mt-2"><span className="font-semibold">Don&apos;t contact.</span> {rel.data?.dnc_reason ? `Reason: ${rel.data.dnc_reason}. ` : ""}Only a brand owner can lift this.</p>
         ) : actions.length === 0 ? (

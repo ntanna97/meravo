@@ -56,7 +56,7 @@ async function Compare({ params, searchParams }: { params: Promise<{ orgId: stri
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="teardown" />
-      <p className="mt-4 text-sm"><Link href={`/app/${orgId}/teardown`} className="underline">← All teardowns</Link></p>
+      <p className="mt-4 text-sm"><Link href={`/app/${orgId}/teardown`} className="underline">All teardowns</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Compare breakdowns</h1>
       <p className="mt-2 max-w-3xl text-sm opacity-80">Up to {MAX_COMPARE} side by side, lined up by moment: the first 3 seconds, the middle and the ending. Then every point, with the ones that differ highlighted.</p>
 
@@ -69,7 +69,7 @@ async function Compare({ params, searchParams }: { params: Promise<{ orgId: stri
                 <li key={c.id}>
                   <label className="flex items-start gap-2">
                     <input type="checkbox" name="id" value={c.id} defaultChecked={ids.includes(c.id)} className="mt-1" />
-                    <span><span className="text-xs font-semibold uppercase tracking-[0.1em] opacity-70">{kindLabel(c)}</span><br />
+                    <span><span className="text-xs font-semibold opacity-70">{kindLabel(c)}</span><br />
                       {c.creator ? `@${c.creator}` : "Unknown"} <span className="opacity-70">{c.caption ? `· ${c.caption.slice(0, 60)}` : ""}</span></span>
                   </label>
                 </li>
@@ -86,7 +86,7 @@ async function Compare({ params, searchParams }: { params: Promise<{ orgId: stri
             <div />
             {picked.map((t) => (
               <div key={t.id} className="pb-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] opacity-70">{kindLabel(t)}</p>
+                <p className="text-xs font-semibold opacity-70">{kindLabel(t)}</p>
                 <p className="mt-1 font-medium"><Link href={`/app/${orgId}/teardown/${t.id}`} className="underline">{t.creator ? `@${t.creator}` : "Unknown creator"}</Link></p>
                 <p className="text-xs opacity-75 tabular-nums">
                   {t.ad_id ? "TikTok ad" : Number(t.gmv_usd) > 0 ? `${usd(Number(t.gmv_usd))} sales · ${compact(Number(t.views))} views` : `${compact(Number(t.views))} views`}
@@ -151,7 +151,7 @@ async function Compare({ params, searchParams }: { params: Promise<{ orgId: stri
             {shown.map((r, i) => (
               <div key={`${r.theme}.${r.key}`} className={`contents ${r.differs ? "" : "opacity-70"}`}>
                 <div className={`border-t border-current/10 py-2 ${r.differs ? "font-medium" : ""}`}>
-                  {(i === 0 || shown[i - 1].theme !== r.theme) && <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] opacity-60">{r.themeLabel}</span>}
+                  {(i === 0 || shown[i - 1].theme !== r.theme) && <span className="block text-[11px] font-semibold opacity-60">{r.themeLabel}</span>}
                   {r.label}
                 </div>
                 {r.values.map((v, j) => <div key={j} className={`border-t border-current/10 py-2 ${r.differs ? "bg-amber-500/10 px-2" : "px-2"}`}>{v}</div>)}

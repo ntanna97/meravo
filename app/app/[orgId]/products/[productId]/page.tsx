@@ -22,7 +22,7 @@ function Fact({ label, value }: { label: string; value: string | null }) {
   return (
     <div>
       <dt className="text-sm opacity-60">{label}</dt>
-      <dd className={value ? "mt-0.5 whitespace-pre-wrap" : "mt-0.5 italic opacity-50"}>{value ?? "Missing"}</dd>
+      <dd className={value ? "mt-0.5 whitespace-pre-wrap" : "mt-0.5 italic opacity-60"}>{value ?? "Missing"}</dd>
     </div>
   );
 }

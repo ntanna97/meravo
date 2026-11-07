@@ -89,12 +89,7 @@ async function Connections({
       />
       <div className="connection-heading">
         <div>
-          <p className="eyebrow">YOUR BRAND, BROUGHT TOGETHER</p>
-          <h1>
-            One connection.
-            <br />
-            <em>A fuller picture.</em>
-          </h1>
+          <h1>Connections</h1>
           <p>
             Bring commerce, paid media, organic insights and affiliate access
             into your private brand workspace.
@@ -127,9 +122,6 @@ async function Connections({
       )}
       <section className="connection-intro" aria-labelledby="connect-title">
         <div>
-          <span className="connection-seal" aria-hidden="true">
-            m.
-          </span>
           <div>
             <h2 id="connect-title">Connect your TikTok world</h2>
             <p>
@@ -169,7 +161,7 @@ async function Connections({
             connect. Your existing product, creator and reporting tools remain
             available.{" "}
             {owner && (
-              <Link href="#setup-details">View setup requirements →</Link>
+              <Link href="#setup-details">View setup requirements</Link>
             )}
           </p>
         </div>
@@ -181,7 +173,7 @@ async function Connections({
         refreshCheck={query.notice === "checking"}
       />
       <div className="connection-grid">
-        {CAPABILITIES.map((cap, index) => {
+        {CAPABILITIES.map((cap) => {
           const row = rows.find((r) => r.capability === cap.key);
           const status = row?.status ?? "disconnected";
           const ready = available.includes(cap.provider);
@@ -195,7 +187,6 @@ async function Connections({
               aria-labelledby={`title-${cap.key}`}
             >
               <div className="connection-card-top">
-                <span className="connection-number">0{index + 1}</span>
                 <Icon name={cap.icon} />
                 <span className={`connection-status status-${status}`}>
                   {status === "disconnected" && !ready

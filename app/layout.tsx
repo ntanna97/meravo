@@ -1,26 +1,12 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { GeistMono } from "geist/font/mono";
 import "./globals.css";
-import "./editorial.css";
-import "./marketing.css";
 
-const editorial = localFont({
-  src: [
-    // Variable Bodoni Moda (weight 400–900 + optical size): thin hairlines thicken automatically at smaller
-    // sizes, so headings stay elegant but readable. Fontsource, SIL Open Font License.
-    { path: "./fonts/bodoni-moda-variable.woff2", weight: "400 900", style: "normal" },
-    { path: "./fonts/bodoni-moda-variable-italic.woff2", weight: "400 900", style: "italic" },
-  ],
-  variable: "--font-bodoni",
-  display: "swap",
-});
-const sans = localFont({
-  src: [
-    { path: "./fonts/manrope-regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/manrope-semibold.ttf", weight: "600", style: "normal" },
-  ],
-  variable: "--font-manrope",
+// One typeface across Meravo: Bricolage Grotesque (variable: weight, width and optical size; SIL Open Font
+// License, app/fonts/bricolage-OFL.txt). Has tabular figures for every number in the workspace.
+const app = localFont({
+  src: [{ path: "./fonts/bricolage-grotesque-variable.woff2", weight: "200 800", style: "normal" }],
+  variable: "--font-app",
   display: "swap",
 });
 
@@ -34,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${editorial.variable} ${GeistMono.variable} h-full antialiased`}
+      className={`${app.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

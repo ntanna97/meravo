@@ -23,34 +23,27 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="login-layout">
       <section className="login-story">
         <Wordmark light />
-        <div className="login-stage">
-          <BriefStage dark />
-        </div>
         <div>
-          <span className="eyebrow">BUILT FOR TIKTOK SHOP</span>
-          <h2>
-            Know what to film,
-            <br />
-            fund and scale next.
-          </h2>
+          <h2>Know what to film, fund and scale next.</h2>
           <p>
             Your TikTok Shop sales, creator videos, claims and tests in one
             workspace, so every decision comes with its evidence.
           </p>
         </div>
-        <small>MERAVO / GROWTH, WITH EVIDENCE.</small>
+        <div className="login-stage">
+          <BriefStage dark />
+        </div>
       </section>
       <section className="login-panel">
         <div>
-          <p className="eyebrow">SIGN IN</p>
-          <h1>Open your workspace.</h1>
+          <h1>Sign in to Meravo</h1>
           <p>Sign in with your work email and password.</p>
           <Suspense fallback={null}>
             <LinkFeedback searchParams={searchParams} />
           </Suspense>
           <LoginForm />
           <div className="login-demo">
-            <p className="eyebrow">JUST LOOKING?</p>
+            <h2>Just looking?</h2>
             <p>Explore a sample beauty brand with eight weeks of TikTok Shop data. No sign-up needed.</p>
             <div className="mt-3">
               <DemoButton className="secondary-button" label="Try the demo brand" />
@@ -60,7 +53,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
             <Icon name="review" /> Your brand&apos;s workspace stays private.
           </p>
           <Link className="login-back" href="/">
-            ← Back to Meravo
+            Back to Meravo
           </Link>
         </div>
       </section>

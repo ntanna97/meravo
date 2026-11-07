@@ -50,7 +50,7 @@ async function DataPage({ params }: { params: Promise<{ orgId: string }> }) {
           <h3 className="mt-5 font-medium">Files Meravo recognises</h3>
           <ul className="mt-2 space-y-1 opacity-80">
             {(Object.keys(DATA_KINDS) as DataKind[]).map((k) => (
-              <li key={k}>{have[k] ? "✓" : "·"} <span className="font-medium">{DATA_KINDS[k].label}</span>: {DATA_KINDS[k].where}</li>
+              <li key={k}><span className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold ${have[k] ? "bg-emerald-100 text-emerald-800" : "bg-current/10"}`}>{have[k] ? "Added" : "Missing"}</span><span className="font-medium">{DATA_KINDS[k].label}</span>: {DATA_KINDS[k].where}</li>
             ))}
           </ul>
         </div>

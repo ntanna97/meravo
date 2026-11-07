@@ -85,7 +85,7 @@ export default function AccessPage() {
       <Suspense fallback={<p className="mt-6 opacity-70">Loading…</p>}>
         <Approvals />
       </Suspense>
-      <p className="mt-10 text-sm"><Link href="/app" className="underline">← Back to your brands</Link></p>
+      <p className="mt-10 text-sm"><Link href="/app" className="underline">Back to your brands</Link></p>
     </main>
   );
 }

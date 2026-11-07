@@ -105,6 +105,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-07 — Meravo got a cleaner, calmer look on every page
+**What we did:** We redesigned the workspace, login, error pages, share pages and the model lab. It now uses one typeface (Bricolage Grotesque) and a soft plum colour scheme. We took out the little decorations that make a site look machine-made: tiny all-caps labels above headings, emoji and tick symbols used as icons, numbered "01 / 02" steps and arrows tacked onto links.
+**Why:** The old look mixed two fancy fonts and lots of ornaments, so it read like a template. Brands should notice their numbers, not the decoration.
+**It's like…:** repainting the restaurant and taking the clutter off the tables, so diners notice the food.
+**How Neil can check it worked:** Open https://meravo.vercel.app/login and click "Try the demo brand". The Today page should have the brand switcher at the top right and a setup list on the right side.
+**Anything scary or important?** Nothing scary. No database changes. Only the look and the wording changed.
+**Next step:** Click through the demo brand and tell Claude about any screen that still looks off.
+
 ### 2026-11-06 — A "Brand view": what a brand would see once its data is plugged in
 **What we did:** Added a new first tab to the lab, "Brand view". It shows a pretend brand the way a real customer would see Meravo:
 - three actions for the week (where to move money, what to test, what data to connect)

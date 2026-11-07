@@ -18,8 +18,8 @@ export function PredictionCheckLine({ check }: { check: PredictionCheck }) {
       <>
         {check.predicted !== null ? <>predicted <strong>{check.predicted}×</strong> → actually <strong>{check.actual}×</strong> your average</> : <>actually <strong>{check.actual}×</strong> your average (not scored when written)</>}
         <span className="opacity-70"> · {check.videos} video{check.videos === 1 ? "" : "s"}, {k(check.views)} views</span>
-        {check.verdict === "right" && <span> · ✓ called it</span>}
-        {check.verdict === "wrong" && <span> · ✗ missed</span>}
+        {check.verdict === "right" && <span> · called it</span>}
+        {check.verdict === "wrong" && <span> · missed</span>}
       </>
     );
   }
