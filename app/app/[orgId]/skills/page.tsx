@@ -35,7 +35,7 @@ async function Skills({ params }: { params: Promise<{ orgId: string }> }) {
             <h2 className="text-lg font-semibold">{g}</h2>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((s) => {
-                const mine = s.feeds.some((f) => stateOf(states, f).source === "upload");
+                const mine = s.feeds.some((f) => stateOf(states, f).source !== "sample");
                 const body = (
                   <>
                     <div className="flex items-start justify-between gap-3">
