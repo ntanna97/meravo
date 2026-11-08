@@ -49,8 +49,8 @@ export const verifyAdConnection = task({
 export const syncAds = task({
   id: "sync-ads",
   maxDuration: 900,
-  concurrency: { perKey: 1 },
-  queue: { concurrencyLimit: 5 },
+  // One sync per brand × platform at a time, at most 5 overall (platform rate limits).
+  concurrency: { perKey: 1, total: 5 },
   retry: { maxAttempts: 2 },
   run: async ({ orgId, provider }: { orgId: string; provider: string }) => {
     if (!isProviderId(provider)) throw new Error("Unknown platform");
