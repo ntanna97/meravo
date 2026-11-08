@@ -4,6 +4,7 @@ import { FEEDS, mapHeaders, normalize, toExport, toNum } from "../../lib/skills/
 import { PLANTED, synthesize } from "../../lib/skills/synth.ts";
 import { PLANTED_MEASURE } from "../../lib/skills/synth-measure.ts";
 import { PLANTED_CREATIVE } from "../../lib/skills/synth-creative.ts";
+import { PLANTED_SEARCH } from "../../lib/skills/synth-search.ts";
 import { sampleData } from "../../lib/skills/sample.ts";
 import { fitCurves, marginalAt, daily, BREAK_EVEN_ROAS } from "../../lib/skills/run/measure.ts";
 import { attribute, readTests, compare, sampleSize } from "../../lib/skills/run/journey.ts";
@@ -144,6 +145,25 @@ assert.ok(/utm_source=google&utm_medium=cpc&utm_campaign=holiday_gift_sets-us-\d
 const names = run("campaign-naming-convention-builder").downloads![0].rows.map((r) => String(r["New name"]));
 assert.ok(names.includes("GG_SALES_BOF_BRAND_Brand_US") && names.some((n) => n.startsWith("META_SALES_BOF_RT_")), names.join(", "));
 assert.equal(new Set(names).size, names.length, "renames must be unique");
+
+// ---- Batch 4 planted answers ----
+assert.ok(titles("ai-visibility-audit").includes("best vitamin c serum for"), titles("ai-visibility-audit"));
+const mon = titles("brand-answer-monitoring");
+assert.ok(mon.includes("Wrong price") && mon.includes("fragrance") && mon.includes(PLANTED_SEARCH.discontinued), mon);
+assert.ok(!JSON.stringify(run("brand-answer-monitoring").blocks[0]).includes("costs $38"), "a correct price must not be flagged");
+assert.ok(titles("citation-source-gap-finder").includes("example/") && run("citation-source-gap-finder").findings[0].impact === "Attainability 3/3");
+const seo = titles("e2e-seo-assistant");
+assert.ok(seo.includes(`${PLANTED_SEARCH.noindexPage} is set to noindex`) && seo.includes(`${PLANTED_SEARCH.orphanPage} is an orphan`), seo);
+assert.ok(JSON.stringify(run("e2e-seo-assistant").blocks[0]).includes(PLANTED_SEARCH.strikingKeyword));
+assert.ok(run("e2e-seo-assistant").summary.includes(PLANTED_SEARCH.gapKeyword));
+assert.ok(run("content-aeo-optimizer").findings.length >= 2);
+assert.ok(run("programmatic-seo-playbook").findings[0].title.startsWith(`Play #${PLANTED_SEARCH.topPlay}`));
+assert.ok(JSON.stringify(run("programmatic-seo-playbook")).includes("110,000"), "playbook must quote the skill's numbers");
+assert.ok(run("programmatic-seo-builder").downloads![0].rows.length > 50);
+const rep = run("content-repurposer");
+for (const b of rep.blocks) if (b.kind === "text" && b.title.startsWith("LinkedIn")) assert.equal(new Set(b.body).size, b.body.length, "a LinkedIn post repeats a line");
+assert.equal(run("email-sequence-writer").blocks[0].kind === "table" && (run("email-sequence-writer").blocks[0] as { rows: unknown[] }).rows.length, 5);
+assert.ok(titles("icp-research-assistant").includes("too expensive"));
 
 // Empty data never crashes a skill
 for (const s of SKILLS.filter((x) => x.run)) s.run!({});

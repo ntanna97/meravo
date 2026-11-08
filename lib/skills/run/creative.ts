@@ -167,14 +167,14 @@ export function copyVariants(d: Data): SkillResult {
 
 // ---- Competitor creative ---------------------------------------------------------------------
 const ANGLES: [string, RegExp][] = [
-  ["Discount / urgency", /\d+%|off|sale|today only|ends|bogo|buy one/i],
+  ["Brand / generic", /official site|new collection|skincare\.?$|welcome|shop online/i],
+  ["Discount / urgency", /\d+%|\boff\b|\bsale\b|today only|\bends\b|bogo|buy one/i],
+  ["Problem / solution", /tired|breakout|clear skin|dry skin|dark spots/i],
   ["Social proof", /review|customers|swear|rated|\d[,\d]+\+?\s/i],
   ["Transformation / UGC", /transformation|changed|before|after|watch .*'s/i],
-  ["Problem / solution", /tired|breakout|clear skin|dry skin|dark spots/i],
-  ["Ingredient science", /vitamin|acid|ceramide|peptide|retinol|clinically|formula/i],
   ["Authority", /dermatologist|expert|doctor/i],
-  ["Brand / generic", /official site|new collection|skincare\.?$|welcome/i],
-];
+  ["Ingredient science", /vitamin|acid|ceramide|peptide|retinol|clinically|formula/i],
+]
 export const angleOf = (s: string) => ANGLES.find(([, re]) => re.test(s))?.[0] ?? "Other";
 export function competitorCreative(d: Data, today = new Date()): SkillResult {
   const ads = d.competitor_ads ?? [];
@@ -189,7 +189,8 @@ export function competitorCreative(d: Data, today = new Date()): SkillResult {
   for (const c of comps) for (const a of c.angles) angleCount.set(a, (angleCount.get(a) ?? 0) + 1);
   const yours = new Map<string, number>();
   for (const a of d.ad_copy ?? []) { const k = angleOf(`${str(a, "headline")} ${str(a, "body")}`); yours.set(k, (yours.get(k) ?? 0) + 1); }
-  const gaps = ANGLES.map(([k]) => k).filter((k) => k !== "Brand / generic" && (angleCount.get(k) ?? 0) <= 1);
+  const gaps = ANGLES.map(([k]) => k).filter((k) => k !== "Brand / generic" && (angleCount.get(k) ?? 0) <= 1)
+    .sort((a, b) => (angleCount.get(a) ?? 0) - (angleCount.get(b) ?? 0) || (yours.get(b) ?? 0) - (yours.get(a) ?? 0));
   const crowded = [...angleCount.entries()].filter(([k, n]) => n >= Math.max(3, comps.length) && k !== "Brand / generic").map(([k]) => k);
   return {
     summary: `${comps.length} competitors running ${ads.filter((a) => !/^n/i.test(str(a, "active"))).length} live ads. ${crowded.length ? `They crowd around ${crowded.join(" and ").toLowerCase()}.` : ""} ${gaps.length ? `Nobody owns ${gaps.slice(0, 2).join(" or ").toLowerCase()}: that's open ground for you.` : ""}`,
@@ -200,7 +201,7 @@ export function competitorCreative(d: Data, today = new Date()): SkillResult {
       ...comps.filter((c) => c.longestDays >= 120).map((c) => ({ severity: "low" as const, title: `${c.name}'s long-runner: "${str(c.longest, "text")}"`, detail: `Running ${c.longestDays}+ days. Ads that survive this long are usually profitable: study its angle (${angleOf(str(c.longest, "text"))}) and format (${str(c.longest, "format")}).` })),
     ],
     blocks: [
-      { kind: "heatmap", title: "Angles by competitor (number of ads)", format: "num", rows: comps.map((c) => c.name), cols: ANGLES.map(([k]) => k), values: comps.map((c) => ANGLES.map(([k]) => c.angles.filter((a) => a === k).length)), scale: "high-good" },
+      { kind: "heatmap", title: "Angles by competitor (number of ads)", format: "num", rows: comps.map((c) => c.name), cols: ANGLES.map(([k]) => k), values: comps.map((c) => ANGLES.map(([k]) => c.angles.filter((a) => a === k).length)), scale: "count" },
       { kind: "table", title: "Inventory", columns: [{ key: "name", label: "Competitor" }, { key: "n", label: "Ads", format: "num" }, { key: "formats", label: "Formats" }, { key: "ctas", label: "CTAs" }, { key: "refresh", label: "New in 90 days", format: "num" }], rows: comps.map((c) => ({ name: c.name, n: c.n, formats: c.formats, ctas: c.ctas, refresh: c.refresh })) },
       { kind: "table", title: "Launch timeline", columns: [{ key: "first", label: "First seen" }, { key: "c", label: "Competitor" }, { key: "text", label: "Ad" }, { key: "angle", label: "Angle" }, { key: "active", label: "Live?" }],
         rows: [...ads].sort((a, b) => (str(b, "first_seen") < str(a, "first_seen") ? -1 : 1)).map((a) => ({ first: str(a, "first_seen"), c: str(a, "competitor"), text: str(a, "text"), angle: angleOf(str(a, "text")), active: str(a, "active") || "Yes" })) },

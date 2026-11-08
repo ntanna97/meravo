@@ -5,7 +5,7 @@
 import type { Row } from "./types.ts";
 
 export type ColType = "text" | "num" | "date";
-export type Column = { key: string; label: string; type: ColType; aliases?: string[]; optional?: boolean };
+export type Column = { key: string; label: string; type: ColType; aliases?: string[]; optional?: boolean; /** Long text (kept up to 20,000 characters instead of 300). */ long?: boolean };
 export type Feed = {
   id: string;
   name: string;
@@ -307,6 +307,38 @@ export const FEEDS: Feed[] = [
     howToExport: "Your launch plan: one row per campaign × channel, with audience, product, geo, offer, creative and the landing URL.",
     connector: "Typed in Meravo, or your plan sheet",
     columns: [t("campaign", "Campaign"), t("channel", "Channel"), t("objective", "Objective"), t("audience", "Audience"), t("product", "Product", [], true), t("geo", "Geo", [], true), t("offer", "Offer", [], true), t("creative", "Creative", [], true), d("launch", "Launch date"), t("url", "Landing URL", ["URL"])],
+  },
+  {
+    id: "ai_answers",
+    name: "AI assistant answers (prompt panel)",
+    platform: "AI answers",
+    howToExport: "Run the prompt panel (Meravo lists it in AI visibility audit) in each assistant and record one row per prompt × assistant × run: the brands named in order, the links cited, and what it said about you.",
+    connector: "Automated panel runs (coming)",
+    columns: [d("run_date", "Run date", ["Date"]), t("assistant", "Assistant"), t("prompt", "Prompt"), t("prompt_type", "Prompt type", [], true), t("brands", "Brands mentioned", ["Brands"]), t("cited", "Cited URLs", ["Citations"], true), { key: "claim", label: "What it said about you", type: "text", aliases: ["Claim"], optional: true, long: true }, t("sentiment", "Sentiment", [], true)],
+  },
+  {
+    id: "site_pages",
+    name: "Site pages with search data",
+    platform: "Website",
+    howToExport: "Search Console → Pages (last 28 days) joined with a crawl (Screaming Frog or similar): title, meta, H1, word count, schema, internal links, Core Web Vitals.",
+    connector: "Search Console API + crawl (coming)",
+    columns: [t("url", "URL", ["Address"]), t("title", "Title", ["Title 1"]), t("meta", "Meta description", ["Meta Description 1"], true), t("h1", "H1", ["H1-1"]), n("words", "Word count"), t("keyword", "Target keyword", ["Top query"]), n("volume", "Keyword volume", ["Volume"], true), n("position", "Position", ["Average position"]), n("clicks", "Clicks"), n("impressions", "Impressions"), t("indexable", "Indexable", ["Indexability"]), t("schema", "Has schema", [], true), n("internal_links", "Internal links in", ["Inlinks"], true), n("lcp", "LCP (s)", [], true), n("cls", "CLS", [], true), t("faq", "Has FAQ", [], true), t("table", "Has comparison table", [], true), t("answer_first", "Answer in first 100 words", [], true), d("updated", "Last updated")],
+  },
+  {
+    id: "keyword_gaps",
+    name: "Keyword gaps vs competitors",
+    platform: "Website",
+    howToExport: "Ahrefs / Semrush Content Gap: keywords competitors rank for and you don't (or rank far lower).",
+    connector: "Ahrefs or Semrush API (coming)",
+    columns: [t("keyword", "Keyword"), n("volume", "Volume"), t("competitor", "Competitor"), n("their_position", "Their position"), n("your_position", "Your position", [], true), t("intent", "Intent", [], true)],
+  },
+  {
+    id: "brand_inputs",
+    name: "Brand inputs",
+    platform: "Brand inputs",
+    howToExport: "Two columns, Field and Value: brand, category, target customer, offer, objections, proof points, competitors, pillar content, ingredients, concerns, products, languages, known facts (\"Fact: …\"), discontinued products.",
+    connector: "Brand memory (already in Meravo)",
+    columns: [t("field", "Field"), { key: "value", label: "Value", type: "text", long: true }],
   },
 ];
 

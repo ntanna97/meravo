@@ -39,7 +39,7 @@ export function fmt(v: number | null | undefined, f: Fmt): string {
     case "usd2":
       return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
     case "pct":
-      return `${(v * 100).toFixed(Math.abs(v) < 0.1 ? 1 : 0)}%`;
+      return v === 0 ? "0%" : `${(v * 100).toFixed(Math.abs(v) < 0.1 ? 1 : 0)}%`;
     case "x":
       return `${v.toFixed(2)}×`;
     case "dec":

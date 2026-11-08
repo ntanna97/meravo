@@ -19,7 +19,7 @@ export async function saveFeedUpload(orgId: string, feedId: string, fileName: st
     for (const c of feed.columns) {
       const v = r?.[c.key];
       if (c.type === "num") o[c.key] = typeof v === "number" && Number.isFinite(v) ? v : 0;
-      else o[c.key] = String(v ?? "").slice(0, 300);
+      else o[c.key] = String(v ?? "").slice(0, c.long ? 20000 : 300);
     }
     return o;
   });

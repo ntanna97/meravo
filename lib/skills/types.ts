@@ -46,7 +46,7 @@ export type Block =
       cols: string[];
       values: (number | null)[][];
       /** "high-good" = bigger is greener (e.g. ROAS); "high-bad" = bigger is redder (e.g. CPA, overlap). */
-      scale: "high-good" | "high-bad";
+      scale: "high-good" | "high-bad" | "count";
       /** Fixed colour range (values outside are clamped); default = min..max of the data. */
       domain?: [number, number];
     }

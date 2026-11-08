@@ -8,6 +8,9 @@ import { abAnalyzer, abSetup, attributionComparison, conversionPaths, retargetin
 import { extensionAudit, linkedinAudit, redditAudit } from "./run/channels.ts";
 import { competitorCreative, competitorTeardown, copyVariants, landingCro, landingVsAd } from "./run/creative.ts";
 import { namingConvention, utmBuilder } from "./run/tracking.ts";
+import { aiVisibility, brandMonitoring, citationGaps } from "./run/visibility.ts";
+import { aeoOptimizer, pseoBuilder, pseoPlaybook, seoAssistant } from "./run/seo.ts";
+import { emailSequence, icpResearch, repurposer } from "./run/content.ts";
 import { accountStructure, benchmarks, bidStrategy, cpaDiagnostics, reportNarrative, weeklySummary } from "./run/account.ts";
 
 export type Data = Record<string, Row[]>;
@@ -68,16 +71,16 @@ export const SKILLS: Skill[] = [
   { slug: "utm-tracking-generator", name: "UTM builder", group: "Reporting", platforms: "All channels", batch: 3, feeds: ["campaign_plan"], run: utmBuilder, blurb: "Consistent UTMs, GA4 event names and tracking specs." },
   { slug: "campaign-naming-convention-builder", name: "Naming conventions", group: "Reporting", platforms: "Google · Meta", batch: 3, feeds: ["google_campaigns", "meta_ads"], run: namingConvention, blurb: "One filterable naming scheme across platforms, with renames for every campaign." },
   // ---- Batch 4: SEO, AI visibility, content ----
-  { slug: "ai-visibility-audit", name: "AI visibility audit", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["ai_answers"], blurb: "Where you show up in ChatGPT, Claude, Gemini and Perplexity answers vs competitors." },
-  { slug: "brand-answer-monitoring", name: "Brand answer monitoring", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["ai_answers"], blurb: "Wrong or outdated claims AI assistants make about you, week over week." },
-  { slug: "citation-source-gap-finder", name: "Citation gaps", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["ai_answers"], blurb: "The pages AI cites in your category, and which ones you can get into." },
-  { slug: "content-aeo-optimizer", name: "Answer-ready content", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["site_pages"], blurb: "Pages restructured so AI assistants can quote and cite them." },
-  { slug: "e2e-seo-assistant", name: "SEO assistant", group: "Search, SEO & AI visibility", platforms: "Google", batch: 4, feeds: ["site_pages"], blurb: "Technical issues, content gaps and on-page fixes in one plan." },
-  { slug: "programmatic-seo-builder", name: "Programmatic SEO builder", group: "Search, SEO & AI visibility", platforms: "Google", batch: 4, feeds: ["site_pages", "brand_inputs"], blurb: "Page templates, title patterns, linking and schema for pages at scale." },
-  { slug: "programmatic-seo-playbook", name: "Programmatic SEO playbook", group: "Search, SEO & AI visibility", platforms: "Google", batch: 4, feeds: ["site_pages", "brand_inputs"], blurb: "Which of the 7 proven programmatic SEO plays fits you." },
-  { slug: "content-repurposer", name: "Content repurposer", group: "Creative & copy", platforms: "All channels", batch: 4, feeds: ["brand_inputs"], blurb: "One long piece turned into posts, threads, email snippets, hooks and scripts." },
-  { slug: "email-sequence-writer", name: "Email sequences", group: "Creative & copy", platforms: "Email", batch: 4, feeds: ["brand_inputs"], blurb: "Nurture sequences with subject lines, preview text and body copy." },
-  { slug: "icp-research-assistant", name: "ICP research", group: "Creative & copy", platforms: "All channels", batch: 4, feeds: ["brand_inputs"], blurb: "Buyer personas with pains, objections, triggers and messaging angles." },
+  { slug: "ai-visibility-audit", name: "AI visibility audit", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["ai_answers", "brand_inputs"], run: aiVisibility, blurb: "Where you show up in ChatGPT, Claude, Gemini and Perplexity answers vs competitors." },
+  { slug: "brand-answer-monitoring", name: "Brand answer monitoring", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["ai_answers", "brand_inputs"], run: brandMonitoring, blurb: "Wrong or outdated claims AI assistants make about you, week over week." },
+  { slug: "citation-source-gap-finder", name: "Citation gaps", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["ai_answers", "brand_inputs"], run: citationGaps, blurb: "The pages AI cites in your category, and which ones you can get into." },
+  { slug: "content-aeo-optimizer", name: "Answer-ready content", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["site_pages", "ai_answers"], run: aeoOptimizer, blurb: "Pages restructured so AI assistants can quote and cite them." },
+  { slug: "e2e-seo-assistant", name: "SEO assistant", group: "Search, SEO & AI visibility", platforms: "Google", batch: 4, feeds: ["site_pages", "keyword_gaps", "ai_answers"], run: seoAssistant, blurb: "Technical issues, content gaps and on-page fixes in one plan." },
+  { slug: "programmatic-seo-builder", name: "Programmatic SEO builder", group: "Search, SEO & AI visibility", platforms: "Google", batch: 4, feeds: ["brand_inputs"], run: pseoBuilder, blurb: "Page templates, title patterns, linking and schema for pages at scale." },
+  { slug: "programmatic-seo-playbook", name: "Programmatic SEO playbook", group: "Search, SEO & AI visibility", platforms: "Google", batch: 4, feeds: ["brand_inputs"], run: pseoPlaybook, blurb: "Which of the 7 proven programmatic SEO plays fits you." },
+  { slug: "content-repurposer", name: "Content repurposer", group: "Creative & copy", platforms: "All channels", batch: 4, feeds: ["brand_inputs"], run: repurposer, blurb: "One long piece turned into posts, threads, email snippets, hooks and scripts." },
+  { slug: "email-sequence-writer", name: "Email sequences", group: "Creative & copy", platforms: "Email", batch: 4, feeds: ["brand_inputs"], run: emailSequence, blurb: "Nurture sequences with subject lines, preview text and body copy." },
+  { slug: "icp-research-assistant", name: "ICP research", group: "Creative & copy", platforms: "All channels", batch: 4, feeds: ["brand_inputs"], run: icpResearch, blurb: "Buyer personas with pains, objections, triggers and messaging angles." },
 ];
 
 export const skillBySlug = (s: string) => SKILLS.find((x) => x.slug === s);

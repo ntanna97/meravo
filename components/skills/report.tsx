@@ -12,7 +12,7 @@ const SEV = {
 
 function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="min-w-0 rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+    <section className="min-w-0 rounded-2xl border p-5 [overflow-wrap:anywhere]" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
       <h3 className="text-base font-semibold">{title}</h3>
       {note && <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{note}</p>}
       <div className="mt-4">{children}</div>
@@ -64,7 +64,7 @@ function Line({ b }: { b: Extract<Block, { kind: "line" }> }) {
             <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--muted)">{fmt(t, b.format)}</text>
           </g>
         ))}
-        {b.x.map((lab, i) => i % every === 0 && <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--muted)">{lab}</text>)}
+        {b.x.map((lab, i) => ((i % every === 0 && !(i + every > n - 1 && b.x.slice(i + 1).some((l) => !/^\d+\/\d+$/.test(l)))) || !/^\d+\/\d+$/.test(lab)) && <text key={i} x={x(i)} y={H - 8} textAnchor={i === n - 1 ? "end" : i === 0 ? "start" : "middle"} fontSize="11" fill="var(--muted)">{lab}</text>)}
         {b.marks?.map((m, i) => m.index >= 0 && (
           <g key={i}>
             <line x1={x(m.index)} x2={x(m.index)} y1={T} y2={H - B} stroke="var(--negative)" strokeDasharray="4 3" />
@@ -72,7 +72,7 @@ function Line({ b }: { b: Extract<Block, { kind: "line" }> }) {
           </g>
         ))}
         {b.series.map((s, k) => (
-          <polyline key={s.name} points={path(s.values)} fill="none" stroke={SERIES[k % SERIES.length]} strokeWidth={k === 0 ? 2.25 : 1.5} strokeDasharray={/usual|average|baseline/i.test(s.name) ? "5 4" : undefined} strokeLinejoin="round" />
+          <polyline key={s.name} points={path(s.values)} fill="none" stroke={SERIES[k % SERIES.length]} strokeWidth={k === 0 ? 2.25 : 1.5} strokeDasharray={/usual|average|baseline|break/i.test(s.name) ? "5 4" : undefined} strokeLinejoin="round" />
         ))}
       </svg>
       <figcaption className="mt-2 flex flex-wrap gap-4 text-xs" style={{ color: "var(--muted)" }}>
@@ -84,9 +84,10 @@ function Line({ b }: { b: Extract<Block, { kind: "line" }> }) {
   );
 }
 
-function heat(v: number | null, lo: number, hi: number, scale: "high-good" | "high-bad") {
+function heat(v: number | null, lo: number, hi: number, scale: "high-good" | "high-bad" | "count") {
   if (v === null) return "var(--rule)";
   const t = hi === lo ? 0.5 : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+  if (scale === "count") return v === 0 ? "var(--surface)" : `color-mix(in srgb, var(--accent) ${Math.round(15 + t * 55)}%, var(--surface))`;
   const good = scale === "high-good" ? t : 1 - t;
   // red (bad) → pale → green (good)
   return good >= 0.5 ? `color-mix(in srgb, var(--positive) ${Math.round((good - 0.5) * 2 * 85)}%, var(--surface))` : `color-mix(in srgb, var(--negative) ${Math.round((0.5 - good) * 2 * 75)}%, var(--surface))`;
@@ -152,7 +153,7 @@ function Table({ b }: { b: Extract<Block, { kind: "table" }> }) {
 export function SkillReport({ result }: { result: SkillResult }) {
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
-      <p className="max-w-3xl text-lg leading-relaxed">{result.summary}</p>
+      <p className="max-w-3xl text-lg leading-relaxed [overflow-wrap:anywhere]">{result.summary}</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {result.kpis.map((k) => (
           <div key={k.label} className="rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>

@@ -262,14 +262,14 @@ export function roasForecast(d: Data): SkillResult {
   const hist = days.slice(-120);
   const weeklyHist: { label: string; v: number | null }[] = [];
   for (let i = hist.length - 1; i >= 6; i -= 7) weeklyHist.unshift({ label: short(hist[i].date), v: roasOf(hist.slice(i - 6, i + 1)) });
-  const futureLabels = horizons.map((h) => `+${h.h}d`);
+  const futureLabels = horizons.map((h) => `Days ${h.h - 29}–${h.h}`);
   const n = weeklyHist.length;
   return {
     summary: `Expect ROAS of about ${fmt(horizons[0].expected, "x")} over the next 30 days (likely ${fmt(horizons[0].low, "x")}–${fmt(horizons[0].high, "x")}), against ${fmt(trail, "x")} for the last 28. ${hasYear ? `Last year the same weeks ran ${fmt(horizons[0].seasonIdx - 1, "pct")} ${horizons[0].seasonIdx >= 1 ? "above" : "below"} the weeks before, and that's built in.` : "There's less than a year of history, so seasonality isn't included."}`,
-    kpis: horizons.map((h) => ({ label: `Next ${h.h} days`, value: fmt(h.expected, "x"), hint: `Range ${fmt(h.low, "x")}–${fmt(h.high, "x")} · ${fmt(h.expected * h.spend, "usd")} revenue/mo` })),
+    kpis: horizons.map((h) => ({ label: h.h === 30 ? "Next 30 days" : `Days ${h.h - 29}–${h.h}`, value: fmt(h.expected, "x"), hint: `Range ${fmt(h.low, "x")}–${fmt(h.high, "x")} · ${fmt(h.expected * h.spend, "usd")} revenue/mo` })),
     findings: [
       ...horizons.filter((h) => Math.abs(h.seasonIdx - 1) >= 0.1).map((h) => ({ severity: (h.seasonIdx < 1 ? "medium" : "low") as "medium" | "low", title: `${h.seasonIdx > 1 ? "Seasonal lift" : "Seasonal dip"} expected in the ${h.h}-day window`, detail: `Last year ROAS moved ${fmt(h.seasonIdx - 1, "pct")} over the same weeks. ${h.seasonIdx < 1 ? "Plan lower targets now rather than explaining a miss later." : "Lock creative and budget early; CPMs rise for everyone."}` })),
-      { severity: "low", title: "Risks toward the low end", detail: "Creative fatigue (see Creative fatigue), budget increases (each +20% usually trims ROAS 8–12%), and CPM inflation in peak weeks." },
+      { severity: "medium", title: "Risks toward the low end", detail: "Creative fatigue (see Creative fatigue), budget increases (each +20% usually trims ROAS 8–12%), and CPM inflation in peak weeks." },
     ],
     blocks: [
       { kind: "line", title: "Weekly ROAS and forecast", format: "x", x: [...weeklyHist.map((w) => w.label), ...futureLabels],
@@ -282,7 +282,7 @@ export function roasForecast(d: Data): SkillResult {
       { kind: "table", title: "Forecast and its assumptions", columns: [
         { key: "h", label: "Window" }, { key: "low", label: "Conservative", format: "x" }, { key: "exp", label: "Expected", format: "x" }, { key: "high", label: "Best case", format: "x" },
         { key: "season", label: "Seasonality", format: "pct" }, { key: "trend", label: "Trend", format: "pct" }, { key: "rev", label: "Revenue/mo at today's spend", format: "usd" }],
-        rows: horizons.map((h) => ({ h: `Next ${h.h} days`, low: h.low, exp: h.expected, high: h.high, season: h.seasonIdx - 1, trend: h.trend - 1, rev: h.expected * h.spend })) },
+        rows: horizons.map((h) => ({ h: `Days ${h.h - 29}–${h.h}`, low: h.low, exp: h.expected, high: h.high, season: h.seasonIdx - 1, trend: h.trend - 1, rev: h.expected * h.spend })) },
       { kind: "text", title: "How it's built", body: ["Starts from the last 28 days' ROAS, adds the trend of the last 12 weeks (halved, because trends rarely hold), then applies how the same calendar weeks moved last year.", "The range widens with time and comes from how much your weekly ROAS normally moves around. Uses platform-reported revenue."] },
     ],
   };
