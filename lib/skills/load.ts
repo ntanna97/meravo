@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { feedById, normalize } from "./feeds";
-import { synthesize } from "./synth";
+import { sampleData } from "./sample";
 import type { Data } from "./registry";
 
 export type FeedState = {
@@ -35,7 +35,7 @@ export const stateOf = (states: Map<string, FeedState & { id: string | null }>, 
 /** The data a skill runs on: the brand's newest upload per feed, else the synthetic sample. */
 export async function loadSkillData(supabase: SupabaseClient, org: { id: string; name: string }, feeds: string[]) {
   const states = await feedStates(supabase, org.id);
-  const sample = synthesize(org.id, org.name);
+  const sample = sampleData(org.id, org.name);
   const data: Data = {};
   const used: (FeedState & { id: string | null })[] = [];
   const uploads = feeds.map((f) => stateOf(states, f)).filter((s) => s.source === "upload" && s.id);

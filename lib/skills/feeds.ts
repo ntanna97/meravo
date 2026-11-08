@@ -9,7 +9,7 @@ export type Column = { key: string; label: string; type: ColType; aliases?: stri
 export type Feed = {
   id: string;
   name: string;
-  platform: "Google Ads" | "Meta Ads" | "LinkedIn Ads" | "Reddit Ads" | "TikTok Ads" | "Cross-channel" | "GA4" | "Website" | "AI answers" | "Brand inputs";
+  platform: "Google Ads" | "Meta Ads" | "LinkedIn Ads" | "Reddit Ads" | "TikTok Ads" | "Cross-channel" | "GA4" | "Website" | "Competitors" | "AI answers" | "Brand inputs";
   /** Where a client finds this report today. */
   howToExport: string;
   /** What the future connector will be. */
@@ -195,6 +195,54 @@ export const FEEDS: Feed[] = [
       n("conversions", "Conversions", ["Purchases"]),
       n("revenue", "Conv. value", ["Purchases conversion value"]),
     ],
+  },
+  {
+    id: "channel_daily",
+    name: "Spend and results by channel, by day",
+    platform: "Cross-channel",
+    howToExport: "One row per channel per day: from each ad platform's daily report, or your reporting sheet. 90 days minimum; a full year lets forecasts use last year's seasons.",
+    connector: "Google Ads, Meta, TikTok APIs",
+    columns: [d("date", "Date", ["Day"]), t("channel", "Channel"), n("spend", "Spend", ["Cost", "Amount spent (USD)"]), n("impressions", "Impressions", ["Impr."], true), n("clicks", "Clicks", [], true), n("conversions", "Conversions", ["Purchases"]), n("revenue", "Revenue", ["Conv. value", "Purchases conversion value"])],
+  },
+  {
+    id: "store_daily",
+    name: "Store sales by day",
+    platform: "Website",
+    howToExport: "Shopify → Analytics → Reports → Sales over time → by day → Export. Add new-customer sales if you have them.",
+    connector: "Shopify (already connectable on Connections)",
+    columns: [d("date", "Date", ["Day"]), n("revenue", "Total sales", ["Revenue", "Net sales"]), n("orders", "Orders"), n("new_customer_revenue", "New customer sales", ["New customer revenue"], true)],
+  },
+  {
+    id: "conversion_paths",
+    name: "Conversion paths",
+    platform: "GA4",
+    howToExport: "GA4 → Advertising → Attribution → Conversion paths → Export. One row per path, channels separated by \">\".",
+    connector: "GA4 Data API",
+    columns: [t("path", "Path", ["Conversion path"]), n("conversions", "Conversions"), n("revenue", "Revenue", ["Purchase revenue"]), n("days", "Days to conversion", ["Avg days to conversion"]), t("segment", "Customer type", ["Segment"], true)],
+  },
+  {
+    id: "funnel",
+    name: "Funnel by source and device",
+    platform: "GA4",
+    howToExport: "GA4 → Explore → Funnel exploration (session start → view item → add to cart → begin checkout → purchase), broken down by source and device.",
+    connector: "GA4 Data API",
+    columns: [t("source", "Source"), t("device", "Device"), n("sessions", "Sessions"), n("product_views", "Product views", ["View item"]), n("add_to_cart", "Add to cart"), n("checkout", "Begin checkout", ["Checkout"]), n("purchases", "Purchases", ["Purchase"])],
+  },
+  {
+    id: "conversion_lag",
+    name: "Days from first visit to purchase",
+    platform: "GA4",
+    howToExport: "GA4 → Advertising → Attribution → time lag, by first-visit source. One row per source × days bucket. Add retargeting spend per bucket if you have it.",
+    connector: "GA4 Data API + Meta",
+    columns: [t("source", "First-visit source", ["Source"]), t("bucket", "Days to purchase", ["Days"]), n("conversions", "Conversions"), n("spend", "Retargeting spend", [], true), n("current_window", "Current window (days)", [], true)],
+  },
+  {
+    id: "experiments",
+    name: "A/B test results",
+    platform: "Cross-channel",
+    howToExport: "Your test tool or Ads Manager's A/B test report. One row per test × variant × segment (use \"All\" for the total).",
+    connector: "Meta / Google experiments, or your testing tool",
+    columns: [t("test", "Test"), t("variant", "Variant"), t("segment", "Segment"), n("users", "Users", ["Visitors", "Sessions"]), n("conversions", "Conversions"), n("revenue", "Revenue", [], true), d("start", "Start date"), d("end", "End date"), t("hypothesis", "Hypothesis", [], true), t("metric", "Primary metric", [], true)],
   },
 ];
 

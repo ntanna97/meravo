@@ -2,13 +2,17 @@ import assert from "node:assert/strict";
 import Papa from "papaparse";
 import { FEEDS, mapHeaders, normalize, toExport, toNum } from "../../lib/skills/feeds.ts";
 import { PLANTED, synthesize } from "../../lib/skills/synth.ts";
+import { PLANTED_MEASURE } from "../../lib/skills/synth-measure.ts";
+import { sampleData } from "../../lib/skills/sample.ts";
+import { fitCurves, marginalAt, daily, BREAK_EVEN_ROAS } from "../../lib/skills/run/measure.ts";
+import { attribute, readTests, compare, sampleSize } from "../../lib/skills/run/journey.ts";
 import { SKILLS, type Data } from "../../lib/skills/registry.ts";
 import { ngramWaste, mineTerms, cannibalization, qsRows } from "../../lib/skills/run/google.ts";
 import { fatigue } from "../../lib/skills/run/meta.ts";
 import { anomalies, pacing } from "../../lib/skills/run/ops.ts";
 
 const today = new Date("2026-11-07T12:00:00Z");
-const raw = synthesize("org-123", "Solenne Skin (test)", today);
+const raw = sampleData("org-123", "Solenne Skin (test)", today);
 
 // Synthetic → export CSV (the platforms' own column names) → parse → normalize gives the same data.
 // This is the same path a client's uploaded CSV takes, so every skill is tested on the upload route too.
@@ -80,6 +84,46 @@ const hours = SKILLS.find((s) => s.slug === "day-hour-performance-breakdown")!.r
 assert.ok(PLANTED.deadHours.every((h) => hours.findings[0].title.includes(`${h}:00`)), `dead hours: ${hours.findings[0].title}`);
 const overlap = SKILLS.find((s) => s.slug === "audience-overlap-analysis")!.run!(data);
 assert.ok(overlap.findings.some((f) => f.title.includes(PLANTED.overlapPair[0]) && f.title.includes(PLANTED.overlapPair[1])), "overlap missed");
+
+// ---- Batch 2 planted answers ----
+const curves = fitCurves(data);
+const blended = curves.reduce((a, c) => a + c.revenue, 0) / curves.reduce((a, c) => a + c.spend, 0);
+const mOf = (n: string) => { const c = curves.find((x) => x.channel === n)!; return marginalAt(c, daily(c)); };
+void blended;
+assert.ok(mOf(PLANTED_MEASURE.saturated) < BREAK_EVEN_ROAS, `saturation missed: ${mOf(PLANTED_MEASURE.saturated)}`);
+for (const h of PLANTED_MEASURE.headroom) assert.ok(mOf(h) >= BREAK_EVEN_ROAS * 1.25, `${h} should be scaling: ${mOf(h)}`);
+for (const h of PLANTED_MEASURE.headroom) assert.ok(mOf(h) > mOf(PLANTED_MEASURE.saturated), `headroom missed ${h}`);
+const mix = SKILLS.find((s) => s.slug === "channel-mix-optimizer")!.run!(data);
+assert.ok(mix.findings.some((f) => f.title.startsWith("Cut") && f.title.includes(PLANTED_MEASURE.saturated)), "mix should cut retargeting");
+const alloc = SKILLS.find((s) => s.slug === "ad-spend-allocator")!.run!(data);
+assert.ok(alloc.findings.some((f) => f.title.includes(PLANTED_MEASURE.testing) && f.title.includes("test")), "TikTok should be a test");
+const { table } = attribute(data.conversion_paths);
+assert.ok(table.get(PLANTED_MEASURE.firstTouchHeavy)!["First click"].conv > table.get(PLANTED_MEASURE.firstTouchHeavy)!["Last click"].conv * 2);
+assert.ok(table.get(PLANTED_MEASURE.lastTouchHeavy)!["Last click"].conv > table.get(PLANTED_MEASURE.lastTouchHeavy)!["Data-driven"].conv);
+const totalConv = data.conversion_paths.reduce((a, p) => a + Number(p.conversions), 0);
+for (const m of ["Linear", "Position based", "Data-driven"] as const) {
+  const sum = [...table.values()].reduce((a, t) => a + t[m].conv, 0);
+  assert.ok(Math.abs(sum - totalConv) < 1e-6 * totalConv + 1e-6, `${m} credit doesn't add up: ${sum} vs ${totalConv}`);
+}
+const paths = SKILLS.find((s) => s.slug === "conversion-path-analysis")!.run!(data);
+assert.ok(paths.findings[0].title.includes(PLANTED_MEASURE.checkoutLeak.source) && paths.findings[0].title.includes(PLANTED_MEASURE.checkoutLeak.device), `leak: ${paths.findings[0].title}`);
+const rt = SKILLS.find((s) => s.slug === "retargeting-window-analysis")!.run!(data);
+assert.ok(rt.findings.some((f) => f.title.includes(`${PLANTED_MEASURE.lagFast.source} visitors to ${PLANTED_MEASURE.lagFast.window} days`)), "fast window");
+assert.ok(rt.findings.some((f) => f.title.includes(`${PLANTED_MEASURE.lagSlow.source} visitors to ${PLANTED_MEASURE.lagSlow.window} days`)), `slow window: ${rt.findings.map((f) => f.title)}`);
+const tests = readTests(data);
+const tv = (n: string) => tests.find((t) => t.test === n)!;
+assert.ok(tv(PLANTED_MEASURE.winningTest).sig && tv(PLANTED_MEASURE.winningTest).lift > 0);
+assert.ok(tv(PLANTED_MEASURE.underpowered).nA < tv(PLANTED_MEASURE.underpowered).need);
+assert.ok(tv(PLANTED_MEASURE.simpson).srm, "uneven device split should be caught");
+// 10,000 / 250 vs 10,000 / 300 → z ≈ 2.16 (the skill file's worked example says 2.28, which is an arithmetic slip)
+assert.ok(Math.abs(compare(10000, 250, 10000, 300).z - 2.16) < 0.02);
+assert.ok(Math.abs(sampleSize(0.05, 0.1) - 31200) < 1500, `sample size ${sampleSize(0.05, 0.1)}`);
+const fc = SKILLS.find((s) => s.slug === "roas-forecasting")!.run!(data);
+assert.ok(/Next 30 days/.test(fc.kpis[0].label));
+const diag = SKILLS.find((s) => s.slug === "cpa-diagnostics")!.run!(data);
+assert.ok(diag.findings.some((f) => f.title.includes(PLANTED.convDrop.campaign) || f.title.includes(PLANTED.cpcSpike.campaign)), `cpa diag: ${diag.findings.map((f) => f.title)}`);
+const bids = SKILLS.find((s) => s.slug === "bid-strategy-recommendations")!.run!(data);
+assert.ok(bids.findings.some((f) => f.title.includes(PLANTED.wasteCampaign)), "Maximize clicks campaign should change");
 
 // Empty data never crashes a skill
 for (const s of SKILLS.filter((x) => x.run)) s.run!({});
