@@ -101,6 +101,8 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Invite-only:** only people Neil has said yes to can use Meravo for real.
 - **MER (marketing efficiency ratio):** all store sales divided by all ad spend. 5× means $5 of sales for every $1 on ads, counting sales ads didn't cause too.
 - **Marginal ROAS:** what the next dollar of ad spend brings back, not the average. When it drops below break-even, that channel is full.
+- **Daily pull (sync):** Meravo fetching a connected platform's reports by itself every morning, like a newspaper delivered to the door.
+- **Developer app review:** each ad platform checks Meravo's app before letting brands connect it, like a landlord checking references before handing over keys.
 - **Skill:** one specialist check Meravo runs on a brand's ad data, like "find wasted spend". Each one ends with what to do and how much money it's worth.
 - **Data feed:** one report a skill reads, like "Google Ads search terms". It can be the sample or the brand's own uploaded export.
 - **Synthetic sample:** a pretend ad account with problems hidden in it on purpose, so we can check the skills find them.
@@ -110,6 +112,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-11-08 — One Connections page for every place your data comes from
+**What we did:** The Connections page now shows every source of a brand's data. Google (Ads and Analytics together), Meta, LinkedIn and Reddit each have a Connect button. After a brand connects, Meravo fetches their reports every morning and the skills use those numbers instead of the sample. Everything without a sign-in (plans, website, competitors, AI answers, brand inputs) has its own card that says how to add it.
+**Why:** Brands shouldn't have to download and upload reports every week. One click, then the data arrives on its own.
+**It's like…:** Giving the restaurant a standing order with each supplier. Before, someone had to drive to the market for every meal. Now the vegetables arrive at the back door every morning.
+**How Neil can check it worked:** Open a brand, then click Connections. You'll see four new cards under "Ad platforms", each saying "Waiting for approval". At the bottom you'll see six cards for the data you upload.
+**Anything scary or important?** Every connection is switched off until that company approves Meravo's app. Google, Meta, LinkedIn and Reddit each review apps, and that takes days to weeks. The step-by-step guides are in `docs/integrations/` (google.md, meta.md, linkedin.md, reddit.md). Access is read only: Meravo can't change bids, budgets or ads. Login keys are locked in Vault. Neil needs to paste one database recipe and run lock test 043 before merging. Reddit's report names need one last check once Reddit gives access.
+**Next step:** Apply to Google first (one approval unlocks 11 of the reports), using docs/integrations/google.md.
 
 ### 2026-11-07 — All 49 skills now work, each with its own data and charts
 **What we did:** Every one of the 49 skills Neil added now runs inside Meravo. Each reads the reports it needs (28 kinds, from Google and Meta ads to AI answers and website pages), finds what to fix, shows charts and the money involved, and gives downloads you can upload to the ad platforms. A Data feeds page shows every report, its exact columns, a sample file, and an upload button.

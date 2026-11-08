@@ -18,6 +18,12 @@ import {
 import { JOURNEY_COOKIE, parseJourney } from "@/lib/tiktok/state";
 import { connectAll, connectOne, disconnect, checkAccess } from "./actions";
 import { ConnectionProgress } from "./progress";
+import { AdCard, type AdConnection } from "./ad-card";
+import { PROVIDER_IDS, isProviderId } from "@/lib/connect/providers";
+import { OTHER_SOURCES } from "@/lib/connect/sources";
+import { feedStates, stateOf, providerNames } from "@/lib/skills/load";
+import { feedById } from "@/lib/skills/feeds";
+import { SKILLS } from "@/lib/skills/registry";
 export const metadata = { title: "Connections · Meravo" };
 const LABELS = {
   connected: "Access verified",
@@ -33,11 +39,11 @@ async function Connections({
   const query = await searchParams;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  const [orgResult, rowsResult, memberResult, grantsResult] = await Promise.all(
+  const [orgResult, rowsResult, memberResult, grantsResult, adResult, states] = await Promise.all(
     [
       supabase
         .from("organizations")
-        .select("name")
+        .select("name, is_demo")
         .eq("id", orgId)
         .maybeSingle(),
       supabase
@@ -54,8 +60,18 @@ async function Connections({
         .from("tiktok_grants")
         .select("provider,active_attempt")
         .eq("org_id", orgId),
-    ],
+      supabase
+        .from("ad_connections")
+        .select("provider,status,account_label,accounts,selected,error,checked_at,synced_at,sync_status,sync_note,token_expires_at")
+        .eq("org_id", orgId),
+      feedStates(supabase, orgId),
+    ] as const,
   );
+  // Before the ad-connections migration is pasted the table doesn't exist yet: show every platform as not connected.
+  const adRows = (adResult.error ? [] : adResult.data ?? []) as AdConnection[];
+  const skillsByFeed = new Map<string, string[]>();
+  for (const sk of SKILLS) for (const f of sk.feeds) skillsByFeed.set(f, [...(skillsByFeed.get(f) ?? []), sk.name]);
+  const adNotice = typeof query.connect === "string" && isProviderId(query.p) ? { p: query.p, n: query.connect } : null;
   if (
     orgResult.error ||
     rowsResult.error ||
@@ -66,6 +82,7 @@ async function Connections({
   if (!orgResult.data) notFound();
   const rows = rowsResult.data as Connection[];
   const owner = memberResult.data?.role === "owner";
+  const demo = Boolean(orgResult.data.is_demo);
   const available = process.env.TRIGGER_SECRET_KEY ? availableProviders() : [];
   const journey = parseJourney((await cookies()).get(JOURNEY_COOKIE)?.value);
   const checking = rows.some((r) => r.status === "checking");
@@ -91,8 +108,8 @@ async function Connections({
         <div>
           <h1>Connections</h1>
           <p>
-            Bring commerce, paid media, organic insights and affiliate access
-            into your private brand workspace.
+            Everywhere Meravo gets your data: TikTok, your ad platforms, your
+            store, and the files you upload. Each source says what it fills.
           </p>
         </div>
         <div className="connection-counter">
@@ -297,7 +314,55 @@ async function Connections({
           );
         })}
       </div>
+      <section className="mt-12" aria-labelledby="ads-title">
+        <h2 id="ads-title" className="text-2xl font-semibold tracking-tight">Ad platforms</h2>
+        <p className="mt-1 max-w-3xl text-sm" style={{ color: "var(--muted)" }}>
+          Connect once and Meravo pulls the reports your skills need every morning: no exports, no uploads. Reports from every connected platform are
+          combined where a skill compares them (channel mix, device, location, hour, ad copy).
+        </p>
+        <div className="mt-5 grid gap-4">
+          {PROVIDER_IDS.map((id) => (
+            <AdCard key={id} orgId={orgId} id={id} conn={adRows.find((r) => r.provider === id) ?? null} isOwner={owner} demo={demo}
+              notice={adNotice?.p === id ? adNotice.n : undefined} states={states} skillsByFeed={skillsByFeed} />
+          ))}
+        </div>
+      </section>
+      <h2 className="mt-12 text-2xl font-semibold tracking-tight">Your store</h2>
       <ShopifyCard orgId={orgId} isOwner={memberResult.data?.role === "owner"} notice={typeof query.shopify === "string" ? query.shopify : undefined} />
+      <section className="mt-12" aria-labelledby="other-title">
+        <h2 id="other-title" className="text-2xl font-semibold tracking-tight">Everything else your skills read</h2>
+        <p className="mt-1 max-w-3xl text-sm" style={{ color: "var(--muted)" }}>
+          No sign-in for these: they come from your own files or from what you type into Meravo. Until you add them, the skills that need them run on
+          Meravo&apos;s sample account and say so.
+        </p>
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          {OTHER_SOURCES.map((src) => {
+            const filled = src.feeds.filter((f) => stateOf(states, f).source !== "sample").length;
+            return (
+              <section key={src.key} className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-semibold">{src.title}</h3>
+                  <span className="rounded-full px-2.5 py-0.5 text-xs" style={filled ? { background: "var(--pill-positive-bg)", color: "var(--pill-positive-ink)" } : { background: "var(--raised)", color: "var(--muted)" }}>
+                    {filled} of {src.feeds.length} added
+                  </span>
+                </div>
+                <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{src.how}</p>
+                <ul className="mt-3 grid gap-1 text-sm">
+                  {src.feeds.map((f) => {
+                    const st = stateOf(states, f);
+                    return (
+                      <li key={f}>
+                        <Link href={`/app/${orgId}/skills/data#${f}`} className="underline">{feedById(f)?.name ?? f}</Link>{" "}
+                        <span style={{ color: "var(--muted)" }}>· {st.source === "upload" ? "your upload" : st.source === "sync" ? `from ${providerNames(st.providers)}` : "sample for now"} · used by {(skillsByFeed.get(f) ?? []).length} skills</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      </section>
       <section className="connection-footnote">
         <Icon name="review" />
         <div>
