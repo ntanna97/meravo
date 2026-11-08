@@ -99,11 +99,23 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Still frame:** one picture taken from a moment in a video, like pausing it and taking a photo.
 - **Gemini:** Google's AI that can watch videos. Claude reads and writes; Gemini watches.
 - **Invite-only:** only people Neil has said yes to can use Meravo for real.
+- **Skill:** one specialist check Meravo runs on a brand's ad data, like "find wasted spend". Each one ends with what to do and how much money it's worth.
+- **Data feed:** one report a skill reads, like "Google Ads search terms". It can be the sample or the brand's own uploaded export.
+- **Synthetic sample:** a pretend ad account with problems hidden in it on purpose, so we can check the skills find them.
+- **Negative keyword:** a word you tell Google never to show your ads for, like "jobs" for a skincare brand.
 - **Service-role key:** the master key to every cupboard. Only used to build shelves, never for everyday cooking.
 
 ---
 
 ## Log
+
+### 2026-11-07 — Meravo gets 14 working "skills" for Google and Meta ads
+**What we did:** A new Skills area lists all 49 skills Neil added. The first 14 now work: each reads ad reports, finds what to fix, shows charts and the dollars involved, and gives lists you can download and upload to Google or Meta. A new Data feeds page shows each report Meravo reads, lets a brand upload its own export, and offers a sample file in the exact format.
+**Why:** Brands need answers like "you waste $3,850 a month on these searches", not raw numbers. Until the real ad accounts are connected, every skill runs on a pretend account with known problems hidden in it, so we can prove the skills find them.
+**It's like…:** A row of specialist chefs, each with one dish they cook perfectly. Today they practise on pretend ingredients; when a brand brings its own groceries (its export files), they cook with those instead.
+**How Neil can check it worked:** Open a brand, click "All skills" in the menu, then "Wasted spend finder". You'll see the summary, a "What to do" list, charts and download buttons. Then open "Data feeds" and click "Download the sample" on any feed.
+**Anything scary or important?** Costs nothing (plain maths, no AI). Neil needs to paste one database recipe (`supabase/migrations/20261107000000_skill_datasets.sql`) into the Supabase SQL Editor before uploads can be saved; until then everything runs on the sample. Uploaded files keep only the columns Meravo needs. The other 35 skills say "Batch 2/3/4" and come next.
+**Next step:** Build batch 2, the measurement skills (channel mix, budget scenarios, forecasts, attribution and tests).
 
 ### 2026-11-07 — Checked every page one by one and fixed the odd ones out
 **What we did:** We opened every page of the demo brand and looked at each one. Black buttons are now plum, file pickers are quiet pills, the creator numbers lost their little icons, the sales chart uses soft plum bars instead of green, and the demo notice keeps its button on one line.

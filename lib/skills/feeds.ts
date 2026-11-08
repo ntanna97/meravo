@@ -1,0 +1,246 @@
+// Data feeds: each one is a report a brand already exports (or that a connector will pull later).
+// Columns use the platforms' own export names, so the synthetic sample, a CSV upload and a future API
+// connector all pass through the same reader.
+
+import type { Row } from "./types.ts";
+
+export type ColType = "text" | "num" | "date";
+export type Column = { key: string; label: string; type: ColType; aliases?: string[]; optional?: boolean };
+export type Feed = {
+  id: string;
+  name: string;
+  platform: "Google Ads" | "Meta Ads" | "LinkedIn Ads" | "Reddit Ads" | "TikTok Ads" | "Cross-channel" | "GA4" | "Website" | "AI answers" | "Brand inputs";
+  /** Where a client finds this report today. */
+  howToExport: string;
+  /** What the future connector will be. */
+  connector: string;
+  columns: Column[];
+};
+
+const n = (key: string, label: string, aliases: string[] = [], optional = false): Column => ({ key, label, type: "num", aliases, optional });
+const t = (key: string, label: string, aliases: string[] = [], optional = false): Column => ({ key, label, type: "text", aliases, optional });
+const d = (key: string, label: string, aliases: string[] = []): Column => ({ key, label, type: "date", aliases });
+
+export const FEEDS: Feed[] = [
+  {
+    id: "google_campaigns",
+    name: "Google Ads campaigns by day",
+    platform: "Google Ads",
+    howToExport: "Google Ads → Campaigns → Segment by Day → Download (CSV).",
+    connector: "Google Ads API (needs a developer token)",
+    columns: [
+      d("date", "Day", ["Date"]),
+      t("campaign", "Campaign"),
+      t("campaign_type", "Campaign type", ["Advertising channel"]),
+      t("bid_strategy", "Bid strategy type", ["Bid strategy"]),
+      n("budget", "Budget", ["Daily budget"]),
+      n("target_cpa", "Target CPA", [], true),
+      n("impressions", "Impr.", ["Impressions"]),
+      n("clicks", "Clicks"),
+      n("cost", "Cost", ["Spend"]),
+      n("conversions", "Conversions", ["Conv."]),
+      n("revenue", "Conv. value", ["Conversion value"]),
+      n("is_share", "Search impr. share", [], true),
+      n("lost_budget", "Search lost IS (budget)", [], true),
+      n("lost_rank", "Search lost IS (rank)", [], true),
+    ],
+  },
+  {
+    id: "google_search_terms",
+    name: "Google Ads search terms",
+    platform: "Google Ads",
+    howToExport: "Google Ads → Insights and reports → Search terms → last 90 days → Download.",
+    connector: "Google Ads API",
+    columns: [
+      t("term", "Search term"),
+      t("match_type", "Match type"),
+      t("campaign", "Campaign"),
+      t("ad_group", "Ad group"),
+      t("keyword", "Keyword"),
+      n("impressions", "Impr.", ["Impressions"]),
+      n("clicks", "Clicks"),
+      n("cost", "Cost"),
+      n("conversions", "Conversions", ["Conv."]),
+      n("revenue", "Conv. value", ["Conversion value"]),
+      t("status", "Added/Excluded", ["Status"], true),
+    ],
+  },
+  {
+    id: "google_keywords",
+    name: "Google Ads keywords with Quality Score",
+    platform: "Google Ads",
+    howToExport: "Google Ads → Keywords → add the Quality Score columns → Download.",
+    connector: "Google Ads API",
+    columns: [
+      t("keyword", "Keyword"),
+      t("match_type", "Match type"),
+      t("campaign", "Campaign"),
+      t("ad_group", "Ad group"),
+      n("qs", "Quality Score"),
+      t("exp_ctr", "Exp. CTR", ["Expected CTR"]),
+      t("ad_relevance", "Ad relevance"),
+      t("lp_exp", "Landing page exp.", ["Landing page experience"]),
+      n("cpc", "Avg. CPC"),
+      n("impressions", "Impr.", ["Impressions"]),
+      n("clicks", "Clicks"),
+      n("cost", "Cost"),
+      n("conversions", "Conversions", ["Conv."]),
+      n("revenue", "Conv. value", ["Conversion value"]),
+    ],
+  },
+  {
+    id: "meta_ads",
+    name: "Meta ads by day",
+    platform: "Meta Ads",
+    howToExport: "Ads Manager → Ads tab → Breakdown: Time → Day → Reports → Export table data (CSV).",
+    connector: "Meta Marketing API (needs app review)",
+    columns: [
+      d("date", "Day", ["Reporting starts", "Date"]),
+      t("campaign", "Campaign name"),
+      t("ad_set", "Ad set name"),
+      t("ad", "Ad name"),
+      t("objective", "Objective", [], true),
+      n("cost", "Amount spent (USD)", ["Amount spent", "Spend"]),
+      n("impressions", "Impressions"),
+      n("reach", "Reach"),
+      n("frequency", "Frequency"),
+      n("clicks", "Link clicks", ["Clicks (all)"]),
+      n("conversions", "Purchases", ["Results"]),
+      n("revenue", "Purchases conversion value", ["Purchase conversion value"]),
+    ],
+  },
+  {
+    id: "meta_overlap",
+    name: "Meta audience overlap",
+    platform: "Meta Ads",
+    howToExport: "Ads Manager → Audiences → tick two or more → Actions → Show audience overlap. One row per pair.",
+    connector: "Meta Marketing API",
+    columns: [
+      t("a", "Ad set A"),
+      t("b", "Ad set B"),
+      n("size_a", "Audience size A"),
+      n("size_b", "Audience size B"),
+      n("overlap_pct", "Overlap %"),
+    ],
+  },
+  {
+    id: "meta_frequency",
+    name: "Meta results by frequency",
+    platform: "Meta Ads",
+    howToExport: "Ads Manager → Campaigns → Breakdown: Delivery → Frequency → Export.",
+    connector: "Meta Marketing API",
+    columns: [
+      t("campaign", "Campaign name"),
+      t("objective", "Objective"),
+      t("bucket", "Frequency"),
+      n("reach", "Reach"),
+      n("impressions", "Impressions"),
+      n("cost", "Amount spent (USD)", ["Amount spent"]),
+      n("conversions", "Purchases", ["Results"]),
+    ],
+  },
+  {
+    id: "budgets",
+    name: "Monthly budgets",
+    platform: "Cross-channel",
+    howToExport: "Your media plan: one row per campaign with its budget for the month.",
+    connector: "Typed in Meravo, or your media plan sheet",
+    columns: [t("month", "Month"), t("platform", "Platform"), t("campaign", "Campaign"), n("budget", "Monthly budget")],
+  },
+  {
+    id: "by_device",
+    name: "Results by device",
+    platform: "Cross-channel",
+    howToExport: "Google: Campaigns → Segment → Device. Meta: Breakdown → Delivery → Impression device. Last 90 days.",
+    connector: "Google Ads + Meta APIs",
+    columns: [
+      t("platform", "Platform"),
+      t("campaign", "Campaign"),
+      t("device", "Device"),
+      n("cost", "Cost", ["Amount spent (USD)"]),
+      n("impressions", "Impr.", ["Impressions"]),
+      n("clicks", "Clicks"),
+      n("conversions", "Conversions", ["Purchases"]),
+      n("revenue", "Conv. value", ["Purchases conversion value"]),
+    ],
+  },
+  {
+    id: "by_geo",
+    name: "Results by location",
+    platform: "Cross-channel",
+    howToExport: "Google: Locations report (Region). Meta: Breakdown → Delivery → Region. Last 90 days.",
+    connector: "Google Ads + Meta APIs",
+    columns: [
+      t("platform", "Platform"),
+      t("region", "Region", ["State", "Location"]),
+      n("cost", "Cost", ["Amount spent (USD)"]),
+      n("impressions", "Impr.", ["Impressions"]),
+      n("clicks", "Clicks"),
+      n("conversions", "Conversions", ["Purchases"]),
+      n("revenue", "Conv. value", ["Purchases conversion value"]),
+    ],
+  },
+  {
+    id: "by_hour",
+    name: "Results by day of week and hour",
+    platform: "Cross-channel",
+    howToExport: "Google: Reports → Day and hour. Meta: Breakdown → Time → Time of day (viewer's time zone). Last 90 days.",
+    connector: "Google Ads + Meta APIs",
+    columns: [
+      t("platform", "Platform"),
+      t("dow", "Day of week"),
+      n("hour", "Hour of day", ["Hour"]),
+      n("cost", "Cost", ["Amount spent (USD)"]),
+      n("clicks", "Clicks"),
+      n("conversions", "Conversions", ["Purchases"]),
+      n("revenue", "Conv. value", ["Purchases conversion value"]),
+    ],
+  },
+];
+
+export const feedById = (id: string) => FEEDS.find((f) => f.id === id);
+
+const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim();
+
+/** Match a file's headers to a feed's columns. Returns the map and any required columns that are missing. */
+export function mapHeaders(feed: Feed, headers: string[]) {
+  const byClean = new Map(headers.map((h) => [clean(h), h]));
+  const map: Record<string, string> = {};
+  const missing: string[] = [];
+  for (const c of feed.columns) {
+    const hit = [c.label, ...(c.aliases ?? [])].map(clean).find((x) => byClean.has(x));
+    if (hit) map[c.key] = byClean.get(hit)!;
+    else if (!c.optional) missing.push(c.label);
+  }
+  return { map, missing };
+}
+
+/** "$1,234.50" → 1234.5; "12.3%" → 12.3; "--" / "< 10%" → 0 / 10. */
+export function toNum(v: unknown): number {
+  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+  if (v === null || v === undefined) return 0;
+  const s = String(v).replace(/[$,\s]|USD/g, "").replace(/^[<>]/, "");
+  if (s === "" || s === "--" || s === "-") return 0;
+  const x = Number(s.replace(/%$/, ""));
+  return Number.isFinite(x) ? x : 0;
+}
+
+/** Turn raw rows (keyed by export headers) into rows keyed by our column keys. */
+export function normalize(feed: Feed, raw: Record<string, unknown>[]): Row[] {
+  if (raw.length === 0) return [];
+  const { map } = mapHeaders(feed, Object.keys(raw[0]));
+  return raw.map((r) => {
+    const out: Row = {};
+    for (const c of feed.columns) {
+      const src = map[c.key];
+      const v = src === undefined ? undefined : r[src];
+      out[c.key] = c.type === "num" ? toNum(v) : String(v ?? "").trim();
+    }
+    return out;
+  });
+}
+
+/** Rows keyed by our keys → rows keyed by the export's own column names (for sample CSV downloads). */
+export function toExport(feed: Feed, rows: Row[]): Record<string, string | number>[] {
+  return rows.map((r) => Object.fromEntries(feed.columns.map((c) => [c.label, r[c.key] ?? ""])));
+}

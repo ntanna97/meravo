@@ -19,6 +19,13 @@ const groups = [
     ],
   },
   {
+    label: "Skills",
+    links: [
+      ["skills", "All skills"],
+      ["skills/data", "Data feeds"],
+    ],
+  },
+  {
     label: "Find what sells",
     links: [
       ["market", "Skincare sales"],

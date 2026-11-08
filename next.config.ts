@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
     return [{ source: "/lab", destination: "/mmm-lab.html" }];
   },
   partialPrefetching: true,
+  // Skills data feeds are uploaded as parsed rows through a server action (up to 20,000 rows).
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   turbopack: {
     rules: {
       "*.css": {
