@@ -95,6 +95,17 @@ export function Icon({
     ),
     check: <path d="m5 12 4 4L19 6" />,
     chevron: <path d="m7 10 5 5 5-5" />,
+    skills: (
+      <>
+        <path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4 7.2 17.9l.9-5.4-3.9-3.8 5.4-.8L12 3Z" />
+      </>
+    ),
+    "skills/data": (
+      <>
+        <ellipse cx="12" cy="6" rx="7" ry="3" />
+        <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+      </>
+    ),
     data: (
       <>
         <path d="M12 15V4m-4 4 4-4 4 4" />

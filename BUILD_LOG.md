@@ -99,11 +99,25 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Still frame:** one picture taken from a moment in a video, like pausing it and taking a photo.
 - **Gemini:** Google's AI that can watch videos. Claude reads and writes; Gemini watches.
 - **Invite-only:** only people Neil has said yes to can use Meravo for real.
+- **MER (marketing efficiency ratio):** all store sales divided by all ad spend. 5× means $5 of sales for every $1 on ads, counting sales ads didn't cause too.
+- **Marginal ROAS:** what the next dollar of ad spend brings back, not the average. When it drops below break-even, that channel is full.
+- **Skill:** one specialist check Meravo runs on a brand's ad data, like "find wasted spend". Each one ends with what to do and how much money it's worth.
+- **Data feed:** one report a skill reads, like "Google Ads search terms". It can be the sample or the brand's own uploaded export.
+- **Synthetic sample:** a pretend ad account with problems hidden in it on purpose, so we can check the skills find them.
+- **Negative keyword:** a word you tell Google never to show your ads for, like "jobs" for a skincare brand.
 - **Service-role key:** the master key to every cupboard. Only used to build shelves, never for everyday cooking.
 
 ---
 
 ## Log
+
+### 2026-11-07 — All 49 skills now work, each with its own data and charts
+**What we did:** Every one of the 49 skills Neil added now runs inside Meravo. Each reads the reports it needs (28 kinds, from Google and Meta ads to AI answers and website pages), finds what to fix, shows charts and the money involved, and gives downloads you can upload to the ad platforms. A Data feeds page shows every report, its exact columns, a sample file, and an upload button.
+**Why:** Brands want answers like "you waste $3,850 a month on these searches", not raw numbers. Until the real accounts are connected, every skill runs on a pretend account with problems hidden in it on purpose, and a test proves each skill finds them.
+**It's like…:** A kitchen with 49 specialist chefs. Today they cook with practice ingredients; when a brand brings its own groceries (its export files), they cook with those instead, using the same recipes.
+**How Neil can check it worked:** Open a brand, click "All skills" in the menu and open any skill, for example "Channel mix optimizer" or "AI visibility audit". Then open "Data feeds" and click "Download the sample" on any feed.
+**Anything scary or important?** No running cost: it's all plain maths, no AI. Neil needs to paste one database recipe (`supabase/migrations/20261107000000_skill_datasets.sql`) into the Supabase SQL Editor before uploads can be saved; until then everything runs on the sample. Ten skills are mostly writing (emails, content, personas, SEO pages): they build drafts only from the brand's own inputs and say so; better wording waits for the AI step.
+**Next step:** Neil pastes the database recipe, runs lock test 042 and merges; then we connect the first real ad account.
 
 ### 2026-11-07 — Checked every page one by one and fixed the odd ones out
 **What we did:** We opened every page of the demo brand and looked at each one. Black buttons are now plum, file pickers are quiet pills, the creator numbers lost their little icons, the sales chart uses soft plum bars instead of green, and the demo notice keeps its button on one line.
