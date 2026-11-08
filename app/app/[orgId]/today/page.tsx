@@ -13,7 +13,7 @@ export const metadata = { title: "Today · Meravo" };
 const GROUPS: Record<FeedItem["group"], string> = {
   decide: "Needs your decision",
   fix: "Something didn't finish",
-  do: "Waiting on you (outside Meravo)",
+  do: "To do this week",
   improve: "Make results better",
 };
 const iso = (d: Date) => d.toISOString().slice(0, 10);

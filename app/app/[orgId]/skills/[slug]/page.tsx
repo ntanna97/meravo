@@ -56,6 +56,11 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
   );
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ orgId: string; slug: string }> }) {
+  const { slug } = await params;
+  return { title: `${skillBySlug(slug)?.name ?? "Skill"} · Meravo` };
+}
+
 export default function Page(props: { params: Promise<{ orgId: string; slug: string }> }) {
   return (
     <Suspense fallback={<div className="page-loading" role="status">Running the skill…</div>}>

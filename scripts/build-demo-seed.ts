@@ -158,6 +158,10 @@ const videos: Record<string, unknown>[] = [];
 const labels: Record<string, unknown>[] = [];
 type Vid = { ref: string; productId: string; creator: string; caption: string; product: string; views: number; gmv: number; arch: Arch };
 const vids: Vid[] = [];
+// Real accounts don't line hook and format up one-to-one: every third video of a style uses a second format,
+// so "What's selling" shows different rows for hook and format. No extra random draws (keeps the rest stable).
+const ALT_FORMAT: Record<string, string> = { problem_callout: "voiceover_broll", before_after: "talking_head", curiosity_gap: "tutorial", tutorial_promise: "talking_head", question: "talking_head", other: "voiceover_broll", pov: "talking_head" };
+const usedCaption = new Set<string>();
 for (let i = 0; i < 48; i++) {
   const arch = ARCH[i % ARCH.length];
   const product = i % 5 === 4 ? P.cloud : i % 7 === 6 ? P.lip : P.dew;
@@ -165,11 +169,15 @@ for (let i = 0; i < 48; i++) {
   const gmv = money((views / 1000) * arch.per1k * (0.55 + rand() * 0.9) * (product === P.lip ? 0.6 : 1));
   const ref = `73000000000${String(i * 7919 + 101).padStart(8, "0")}`;
   const creator = pick(archCreators[arch.hook_type]);
-  const caption = pick(arch.caption);
+  // One creator never posts the same caption twice (it read like a duplicate on the teardown page).
+  const drawn = pick(arch.caption);
+  const caption = [drawn, ...arch.caption, ...arch.caption.map((c) => `${c} (part 2)`)].find((c) => !usedCaption.has(`${creator}\u0001${c}`))!;
+  usedCaption.add(`${creator}\u0001${caption}`);
+  const format = i % 3 === 2 ? ALT_FORMAT[arch.hook_type] ?? arch.format : arch.format;
   vids.push({ ref, productId: product.id, creator, caption, product: product.name, views, gmv, arch });
   videos.push({ ...org, upload_id: uVideos, snapshot_date: day(-1), video_ref: ref, tiktok_id: ref, creator, posted_on: day(-Math.floor(1 + rand() * (DAYS - 1))),
     caption, product_name: product.name, product_id: product.id, views, gmv_usd: gmv, orders: Math.max(0, Math.round(gmv / (product.price / 100))) });
-  labels.push({ ...org, video_ref: ref, hook_type: arch.hook_type, hook_text: caption, format: arch.format, demo_style: arch.demo_style, cta: arch.cta,
+  labels.push({ ...org, video_ref: ref, hook_type: arch.hook_type, hook_text: caption, format, demo_style: arch.demo_style, cta: arch.cta,
     creator_type: arch.creator_type, tone: arch.tone, claim_types: arch.claim_types, confidence: 0.8, source: "ai", model: "claude-haiku-5-5", labelled_at: at(-1, 9) });
 }
 insert("commerce_uploads", [upload(uVideos, "shop_videos", "tiktok-shop-video-performance.csv", videos.length, -1)]);

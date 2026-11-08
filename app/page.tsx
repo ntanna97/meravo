@@ -277,7 +277,7 @@ export default function Home() {
               <label htmlFor="route-own">Our own data</label>
             </fieldset>
             <div className="lp-route lp-route-demo">
-              <p>Demo Beauty Co., with eight weeks of TikTok Shop sales, briefs, creators and two finished tests. Look around; nothing is sent or spent.</p>
+              <p>Demo Beauty Co., with eight weeks of TikTok Shop sales, briefs, creators and a finished A/B test. Look around; nothing is sent or spent.</p>
               <DemoButton className="lp-button lp-button-wide" label="Try the demo brand" />
             </div>
             <div className="lp-route lp-route-own">

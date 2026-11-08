@@ -107,3 +107,29 @@ assert.deepEqual(scored.map((i) => i.key), ["idea-high", "idea-none", "idea-low"
 assert.ok(scored[0].detail!.includes("predicted 1.6× average"));
 console.log("REFERENCE BRIEF FEED TEST PASSED");
 }
+
+// Review fixes (2026-11-08): stale weekly briefs roll up, repeats show once, skill findings appear.
+{
+  const b = (id: string, title: string, created: string) => ({ id, product_id: "p1", product: "Serum", title, guard: "ok" as const, created_at: created, decision: null, hasTest: false, hasShortlist: false, source: "weekly_brief" });
+  const feed = buildFeed({ ...empty, ideas: [
+    b("new", "Esthetician explainer", "2026-11-18T09:00:00Z"),
+    b("old-dup", "Esthetician explainer", "2026-11-11T09:00:00Z"),
+    b("stale1", "Haul style", "2026-10-30T09:00:00Z"),
+    b("stale2", "Diary", "2026-10-20T09:00:00Z"),
+  ], skillFindings: [
+    { slug: "wasted-spend-finder", skill: "Wasted spend finder", title: "Add \"reddit\" as a negative keyword", impact: "$480 a month", severity: "high", value: 480 },
+    { slug: "pacing-monitor", skill: "Pacing monitor", title: "Raise the daily budget", severity: "medium" },
+  ] });
+  const keys = feed.map((i) => i.key);
+  assert.ok(keys.includes("idea-new") && !keys.includes("idea-old-dup"), "same brief title shows once (the newest)");
+  assert.ok(!keys.includes("idea-stale1") && !keys.includes("idea-stale2"), "briefs over two weeks old aren't urgent");
+  const roll = feed.find((i) => i.key === "stale-briefs")!;
+  assert.equal(roll.title, "2 older briefs never got a decision");
+  assert.equal(roll.group, "improve");
+  assert.ok(feed.find((i) => i.key === "idea-new")!.detail!.includes("brief from this week"));
+  const sk = feed.find((i) => i.key === "skill-wasted-spend-finder")!;
+  assert.deepEqual([sk.group, sk.priority], ["fix", 2]);
+  assert.ok(sk.detail!.includes("$480 a month") && sk.href.endsWith("/skills/wasted-spend-finder"));
+  assert.equal(feed.find((i) => i.key === "skill-pacing-monitor")!.group, "improve");
+  console.log("REVIEW FIXES FEED TEST PASSED");
+}

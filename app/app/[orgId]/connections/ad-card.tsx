@@ -51,7 +51,7 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
           status === "connected" ? { background: "var(--pill-positive-bg)", color: "var(--pill-positive-ink)" }
             : status === "needs_attention" ? { background: "var(--pill-warning-bg)", color: "var(--pill-warning-ink)" }
               : { background: "var(--raised)", color: "var(--muted)" }}>
-          {status === "disconnected" && !available ? "Waiting for approval" : STATUS[status]}
+          {status === "disconnected" && !available ? "Coming soon" : STATUS[status]}
         </span>
       </div>
       <p className="mt-1 max-w-3xl text-sm" style={{ color: "var(--muted)" }}>{p.covers}</p>
@@ -69,7 +69,8 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
 
       {!available ? (
         <p className="mt-3 text-sm" style={{ color: "var(--muted)" }}>
-          Switched off until {p.name.split(" (")[0]} approves Meravo&apos;s app. Meravo&apos;s administrator follows the steps in <code className="text-xs">{p.doc}</code>; brands never need to enter keys.
+          Coming soon. Once {p.company} approves Meravo&apos;s app, this card switches on and you connect in one click, with no keys to enter.
+          Until then, upload the reports on <Link href={`/app/${orgId}/data`} className="underline">Your data</Link>.
         </p>
       ) : demo ? (
         <p className="mt-3 text-sm" style={{ color: "var(--muted)" }}>Switched off for the demo brand.</p>
@@ -104,13 +105,13 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
             ) : null}
             {status !== "checking" && (
               <ActionForm action={connectAd.bind(null, orgId, id)}>
-                <button className={live ? "secondary-button" : "primary-button"}>{live ? "Reconnect" : `Connect ${p.name.split(" (")[0].split(" + ")[0]}`}</button>
+                <button className={live ? "secondary-button" : "primary-button"}>{live ? "Reconnect" : `Connect ${p.company}`}</button>
               </ActionForm>
             )}
           </div>
           {!live && status !== "checking" && (
             <p className="text-xs" style={{ color: "var(--muted)" }}>
-              You&apos;ll approve read-only access on {p.name.split(" (")[0].split(" + ")[0]}&apos;s own page ({p.scopes.map((s) => s.replace("https://www.googleapis.com/auth/", "")).join(", ")}). Meravo never changes bids, budgets or ads. {p.lasts}
+              You&apos;ll approve read-only access on {p.company}&apos;s own page ({p.scopes.map((s) => s.replace("https://www.googleapis.com/auth/", "")).join(", ")}). Meravo never changes bids, budgets or ads. {p.lasts}
             </p>
           )}
           {live && (
@@ -120,7 +121,7 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
                 <label><input type="checkbox" name="confirm" value="yes" required /> Remove Meravo&apos;s saved access for this brand</label>
                 <button className="secondary-button">Disconnect</button>
               </ActionForm>
-              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>Reports already pulled stay. You can also remove Meravo in your {id === "google" ? "Google account (myaccount.google.com/permissions)" : `${p.name.split(" (")[0]} account settings`}.</p>
+              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>Reports already pulled stay. You can also remove Meravo in your {id === "google" ? "Google account (myaccount.google.com/permissions)" : `${p.company} account settings`}.</p>
             </details>
           )}
         </div>
@@ -137,7 +138,7 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
         </ul>
         {p.uploadOnly.length > 0 && (
           <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
-            {p.uploadOnly.map((f) => feedById(f)?.name ?? f).join(" and ")}: {p.name.split(" (")[0]} doesn&apos;t offer {p.uploadOnly.length > 1 ? "these" : "this"} to apps, so upload the export on Data feeds.
+            {p.uploadOnly.map((f) => feedById(f)?.name ?? f).join(" and ")}: {p.company} doesn&apos;t offer {p.uploadOnly.length > 1 ? "these" : "this"} to apps, so upload the export on Your data.
           </p>
         )}
       </details>

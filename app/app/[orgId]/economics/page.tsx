@@ -107,6 +107,7 @@ async function Economics({
         "id, kind, file_name, status, saved_rows, period_start, period_end, error, created_at",
       )
       .eq("org_id", orgId)
+      .in("kind", ["shop_orders", "ad_spend"])
       .order("created_at", { ascending: false })
       .limit(20),
   ]);
@@ -424,7 +425,7 @@ async function Economics({
             <ul className="mt-4 space-y-1 text-xs opacity-70">
               {(uploads ?? []).map((u) => (
                 <li key={u.id}>
-                  {u.kind === "shop_orders" ? "Orders" : "Ads"} · {u.file_name}{" "}
+                  {u.kind === "shop_orders" ? "TikTok Shop orders" : "TikTok Ads spend"} · {u.file_name}{" "}
                   · {u.status}
                   {u.status === "completed"
                     ? ` · ${u.saved_rows} rows · ${u.period_start} to ${u.period_end}`

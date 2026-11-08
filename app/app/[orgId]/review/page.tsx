@@ -209,7 +209,7 @@ async function Review({
         ) : (
           !amReviewer && (
             <p className="mt-3 text-sm opacity-70">
-              Ask the brand owner to add you as a reviewer.
+              Only the brand owner can add reviewers. Ask them to add you here.
             </p>
           )
         )}
