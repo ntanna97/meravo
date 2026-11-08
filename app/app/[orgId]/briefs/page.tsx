@@ -9,7 +9,7 @@ import { label } from "@/lib/content/tags";
 import { weekOf } from "@/lib/briefs/briefs";
 import type { GuardFinding } from "@/lib/content/hypotheses";
 import { AutoRefresh } from "../products/import/[importId]/auto-refresh";
-import { CommerceUpload } from "../economics/commerce-upload";
+import { DataLink } from "@/components/data-link";
 import { decideHypothesis } from "../products/[productId]/hypothesis-actions";
 import { createTestPlan } from "../tests/actions";
 import { requestShortlist } from "../creators/actions";
@@ -277,7 +277,7 @@ async function Briefs({
             Upload your TikTok Shop video performance export: each video with its views, orders and sales. Briefs work without it, but
             they&apos;re much sharper with it.
           </p>
-          <div className="mt-4"><CommerceUpload orgId={orgId} kinds={["shop_videos"]} /></div>
+          <DataLink orgId={orgId} what="Seller Center → Analytics → Videos → Export, then drop it there." />
         </section>
       ) : (
         <SalesPanel dims={dims} overall={overall} labelled={labelled} total={vids.length} />
@@ -392,10 +392,10 @@ async function Briefs({
       )}
 
       {vids.length > 0 && (
-        <details className="mt-10 rounded-xl border border-current/15 p-5">
-          <summary className="cursor-pointer font-medium">Upload a newer video performance export</summary>
-          <div className="mt-4"><CommerceUpload orgId={orgId} kinds={["shop_videos"]} /></div>
-        </details>
+        <section className="mt-10 rounded-xl border border-current/15 p-5">
+          <h2 className="font-medium">Newer video performance export?</h2>
+          <DataLink orgId={orgId} what="Drop it on Your data; briefs use the newest one." />
+        </section>
       )}
       {(uploads ?? []).length > 0 && (
         <ul className="mt-4 space-y-1 text-xs opacity-70">

@@ -289,7 +289,7 @@ export function roasForecast(d: Data): SkillResult {
 }
 
 export function empty(summary: string): SkillResult {
-  return { summary, kpis: [{ label: "Status", value: "Needs data" }], findings: [], blocks: [{ kind: "text", title: "What's missing", body: [summary, "Upload the feed on Data feeds, or switch it back to the sample."] }] };
+  return { summary, kpis: [{ label: "Status", value: "Needs data" }], findings: [], blocks: [{ kind: "text", title: "What's missing", body: [summary, "Upload the report on Your data, or switch it back to the sample."] }] };
 }
 
 export type { Finding };

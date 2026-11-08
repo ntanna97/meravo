@@ -51,3 +51,24 @@ assert.equal(missingData({}, 0).length, 5);
 assert.ok(missingData({ products: true }, 3).some((m) => m.text.includes("3 products")));
 assert.equal(missingData({ products: true, amazon_sales: true, shop_orders: true, ad_spend: true, shop_videos: true }, 0).length, 0);
 console.log("ALL DETECT TESTS PASSED");
+
+// One drop zone for everything (review fixes, 2026-11-08): every Skills ad report is recognised as itself,
+// and the TikTok / Shopify sample exports are still recognised as Meravo imports.
+{
+  const { detectAny } = await import("../../lib/data/detect.ts");
+  const { FEEDS, toExport } = await import("../../lib/skills/feeds.ts");
+  const { sampleData } = await import("../../lib/skills/sample.ts");
+  const { readFileSync } = await import("node:fs");
+  const d = sampleData("de300000-0000-4000-a000-000000000001", "Demo");
+  for (const f of FEEDS) {
+    const rows = toExport(f, d[f.id] ?? []) as Record<string, string>[];
+    const got = detectAny(Object.keys(rows[0]), rows.slice(0, 50));
+    assert.ok(got?.type === "feed" && got.feed.id === f.id, `${f.id} recognised as ${got?.type === "feed" ? got.feed.id : got?.type === "import" ? got.kind : "nothing"}`);
+  }
+  const head = (file: string) => readFileSync(new URL(`../../docs/samples/${file}`, import.meta.url), "utf8").split(/\r?\n/)[0].split(",").map((x) => x.replace(/^"|"$/g, ""));
+  for (const [file, kind] of [["sample-tiktok-ads-spend.csv", "ad_spend"], ["sample-tiktok-shop-orders.csv", "shop_orders"], ["sample-shopify-products.csv", "products"], ["sample-tiktok-shop-videos.csv", "shop_videos"]] as const) {
+    const got = detectAny(head(file));
+    assert.ok(got?.type === "import" && got.kind === kind, `${file} → ${kind}`);
+  }
+  console.log("detectAny ok");
+}

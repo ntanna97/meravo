@@ -133,7 +133,7 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
           {p.feeds.map((f) => {
             const st = states.get(f);
             const from = st?.source === "sync" ? `from ${providerNames(st.providers)}` : st?.source === "upload" ? "your upload" : "sample for now";
-            return <li key={f}><Link href={`/app/${orgId}/skills/data#${f}`} className="underline">{feedById(f)?.name ?? f}</Link> <span style={{ color: "var(--muted)" }}>· {from}</span></li>;
+            return <li key={f}><Link href={`/app/${orgId}/data#${f}`} className="underline">{feedById(f)?.name ?? f}</Link> <span style={{ color: "var(--muted)" }}>· {from}</span></li>;
           })}
         </ul>
         {p.uploadOnly.length > 0 && (

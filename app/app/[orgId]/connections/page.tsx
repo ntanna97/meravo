@@ -352,7 +352,7 @@ async function Connections({
                     const st = stateOf(states, f);
                     return (
                       <li key={f}>
-                        <Link href={`/app/${orgId}/skills/data#${f}`} className="underline">{feedById(f)?.name ?? f}</Link>{" "}
+                        <Link href={`/app/${orgId}/data#${f}`} className="underline">{feedById(f)?.name ?? f}</Link>{" "}
                         <span style={{ color: "var(--muted)" }}>· {st.source === "upload" ? "your upload" : st.source === "sync" ? `from ${providerNames(st.providers)}` : "sample for now"} · used by {(skillsByFeed.get(f) ?? []).length} skills</span>
                       </li>
                     );

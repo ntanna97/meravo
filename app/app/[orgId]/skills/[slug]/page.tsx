@@ -37,7 +37,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
         <span style={{ color: "var(--muted)" }}>Runs on:</span>
         {used.map((u) => (
-          <Link key={u.feed} href={`/app/${orgId}/skills/data#${u.feed}`} className="rounded-full border px-2.5 py-1 hover:border-current/40" style={{ borderColor: "var(--border)", background: u.source !== "sample" ? "var(--pill-positive-bg)" : "var(--surface)" }}>
+          <Link key={u.feed} href={`/app/${orgId}/data#${u.feed}`} className="rounded-full border px-2.5 py-1 hover:border-current/40" style={{ borderColor: "var(--border)", background: u.source !== "sample" ? "var(--pill-positive-bg)" : "var(--surface)" }}>
             {feedById(u.feed)?.name ?? u.feed} · {u.source === "upload" ? `your file (${u.rows.toLocaleString()} rows)` : u.source === "sync" ? `from ${providerNames(u.providers)} (${u.rows.toLocaleString()} rows)` : "sample"}
           </Link>
         ))}
@@ -46,7 +46,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
         <p className="mt-4 rounded-xl px-4 py-3 text-sm" style={{ background: "var(--pill-warning-bg)", color: "var(--pill-warning-ink)" }}>
           Some of this runs on Meravo&apos;s sample account, not your numbers. Connect your ad accounts on{" "}
           <Link href={`/app/${orgId}/connections`} className="underline">Connections</Link>, or upload your exports on{" "}
-          <Link href={`/app/${orgId}/skills/data`} className="underline">Data feeds</Link>, to see your own results.
+          <Link href={`/app/${orgId}/data#ad-reports`} className="underline">Your data</Link>, to see your own results.
         </p>
       )}
       <div className="mt-8">

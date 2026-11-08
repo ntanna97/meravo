@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/action-form";
 import { buttonClass, inputClass } from "@/lib/ui";
 import { economics, type DayTotals } from "@/lib/commerce/imports";
 import { AutoRefresh } from "../products/import/[importId]/auto-refresh";
-import { CommerceUpload } from "./commerce-upload";
+import { DataLink } from "@/components/data-link";
 import { saveCostSettings } from "./actions";
 
 export const metadata = { title: "Economics · Meravo" };
@@ -417,10 +417,8 @@ async function Economics({
 
       <section className="mt-10 grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-current/15 p-5">
-          <h2 className="text-lg font-semibold">Upload exports</h2>
-          <div className="mt-3">
-            <CommerceUpload orgId={orgId} />
-          </div>
+          <h2 className="text-lg font-semibold">Your uploads</h2>
+          <DataLink orgId={orgId} what="Drop your TikTok Shop orders and TikTok Ads spend exports there." hint="Shoppers' details never leave your browser." />
           {(uploads ?? []).length > 0 && (
             <ul className="mt-4 space-y-1 text-xs opacity-70">
               {(uploads ?? []).map((u) => (

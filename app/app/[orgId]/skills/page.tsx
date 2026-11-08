@@ -22,7 +22,7 @@ async function Skills({ params }: { params: Promise<{ orgId: string }> }) {
           <p className="mt-2 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
             Each skill reads your ad platforms&apos; reports, finds what to fix, and shows you the money involved. Until your accounts are
             connected, skills run on a realistic sample account with known problems planted in it. Upload your own exports on{" "}
-            <Link href={`/app/${orgId}/skills/data`} className="underline">Data feeds</Link> and the same skills run on your numbers.
+            <Link href={`/app/${orgId}/data#ad-reports`} className="underline">Your data</Link> and the same skills run on your numbers.
           </p>
         </div>
         <p className="text-sm" style={{ color: "var(--muted)" }}>{live} of {SKILLS.length} live</p>

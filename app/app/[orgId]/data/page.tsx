@@ -5,19 +5,22 @@ import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { DATA_KINDS, missingData, type DataKind } from "@/lib/data/detect";
 import { DataDrop } from "./data-drop";
+import { AdReports } from "./ad-reports";
+import { feedStates } from "@/lib/skills/load";
 
-export const metadata = { title: "Upload your data · Meravo" };
+export const metadata = { title: "Your data · Meravo" };
 
 async function DataPage({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const supabase = await createClient();
-  const [{ data: org }, { data: products }, { data: imports }, { data: uploads }, { data: tests }] = await Promise.all([
+  const [{ data: org }, { data: products }, { data: imports }, { data: uploads }, { data: tests }, states] = await Promise.all([
     supabase.from("organizations").select("name, is_demo").eq("id", orgId).maybeSingle(),
     supabase.from("products").select("id, unit_cost_cents").eq("org_id", orgId).limit(2000),
     supabase.from("product_imports").select("id").eq("org_id", orgId).eq("status", "completed").limit(1),
     supabase.from("commerce_uploads").select("kind, file_name, status, saved_rows, period_start, period_end, created_at")
       .eq("org_id", orgId).order("created_at", { ascending: false }).limit(30),
     supabase.from("experiments").select("id, code, status").eq("org_id", orgId).in("status", ["approved", "running", "completed"]),
+    feedStates(supabase, orgId),
   ]);
   if (!org) notFound();
 
@@ -30,11 +33,12 @@ async function DataPage({ params }: { params: Promise<{ orgId: string }> }) {
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="data" />
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight">Upload your data</h1>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight">Your data</h1>
       <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Drop every export you have, all at once. Meravo works out what each file is, fills in what it needs (like the dates of an
-        Amazon report) and imports them in the right order: products first, so sales can be matched to them. Shoppers&apos; names, emails
-        and addresses never leave your browser.
+        One place for every file. Drop all your exports at once: products, Amazon and Shopify sales, TikTok Shop and TikTok Ads exports,
+        test reports, and the Google, Meta, LinkedIn and Reddit reports the skills read. Meravo works out what each file is, fills in what it
+        needs (like the dates of an Amazon report) and imports them in the right order. Shoppers&apos; names, emails and addresses never leave
+        your browser. Accounts you sign in to on <Link href={`/app/${orgId}/connections`} className="underline">Connections</Link> fill themselves.
       </p>
 
       {org.is_demo ? (
@@ -47,7 +51,7 @@ async function DataPage({ params }: { params: Promise<{ orgId: string }> }) {
         <div className="rounded-xl border border-current/15 p-5 text-sm">
           <h2 className="text-lg font-semibold">{todo.length ? "Still missing" : "You've given Meravo everything it uses"}</h2>
           {todo.length > 0 && <ul className="mt-3 space-y-2">{todo.map((t) => <li key={t.key}>○ {t.text}</li>)}</ul>}
-          <h3 className="mt-5 font-medium">Files Meravo recognises</h3>
+          <h3 className="mt-5 font-medium">Sales, products and TikTok files</h3>
           <ul className="mt-2 space-y-1 opacity-80">
             {(Object.keys(DATA_KINDS) as DataKind[]).map((k) => (
               <li key={k}><span className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold ${have[k] ? "bg-emerald-100 text-emerald-800" : "bg-current/10"}`}>{have[k] ? "Added" : "Missing"}</span><span className="font-medium">{DATA_KINDS[k].label}</span>: {DATA_KINDS[k].where}</li>
@@ -75,6 +79,8 @@ async function DataPage({ params }: { params: Promise<{ orgId: string }> }) {
           </p>
         </div>
       </section>
+
+      <AdReports orgId={orgId} demo={Boolean(org.is_demo)} states={states} />
     </>
   );
 }

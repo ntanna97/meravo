@@ -140,7 +140,7 @@ export function buildFeed(f: Facts): FeedItem[] {
       items.push({
         key: "video-upload", priority: 3, group: "improve",
         title: f.weekly.lastVideoUpload ? "Upload fresh TikTok Shop video performance" : "Upload your TikTok Shop video performance",
-        detail: "Briefs are only as current as the sales data behind them.", href: `${base}/briefs`, cta: "Upload",
+        detail: "Briefs are only as current as the sales data behind them.", href: `${base}/data`, cta: "Upload",
       });
   }
 
