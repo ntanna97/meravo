@@ -5,6 +5,9 @@ import { audienceOverlap, creativeFatigue, frequencyCaps, metaAudit } from "./ru
 import { anomalyDetection, dayHour, deviceSplit, geoAnalysis, pacingMonitor } from "./run/ops.ts";
 import { budgetScenarios, channelMix, roasForecast, spendAllocator } from "./run/measure.ts";
 import { abAnalyzer, abSetup, attributionComparison, conversionPaths, retargetingWindow } from "./run/journey.ts";
+import { extensionAudit, linkedinAudit, redditAudit } from "./run/channels.ts";
+import { competitorCreative, competitorTeardown, copyVariants, landingCro, landingVsAd } from "./run/creative.ts";
+import { namingConvention, utmBuilder } from "./run/tracking.ts";
 import { accountStructure, benchmarks, bidStrategy, cpaDiagnostics, reportNarrative, weeklySummary } from "./run/account.ts";
 
 export type Data = Record<string, Row[]>;
@@ -54,16 +57,16 @@ export const SKILLS: Skill[] = [
   { slug: "weekly-account-summary", name: "Weekly summary", group: "Reporting", platforms: "Google · Meta", batch: 2, feeds: ["google_campaigns", "meta_ads", "budgets"], run: weeklySummary, blurb: "What improved, what declined and what needs attention this week." },
   { slug: "client-report-narratives", name: "Report narrative", group: "Reporting", platforms: "Google · Meta", batch: 2, feeds: ["google_campaigns", "meta_ads"], run: reportNarrative, blurb: "The executive summary paragraph for the top of a report." },
   // ---- Batch 3: other platforms + creative ----
-  { slug: "linkedin-ads-audit", name: "LinkedIn Ads audit", group: "Audit & fix", platforms: "LinkedIn", batch: 3, feeds: ["linkedin_campaigns"], blurb: "CTR, audience quality, lead form friction and budget issues." },
-  { slug: "reddit-ads-audit", name: "Reddit Ads audit", group: "Audit & fix", platforms: "Reddit", batch: 3, feeds: ["reddit_campaigns"], blurb: "Subreddit targeting, fatigue and bid problems." },
-  { slug: "ad-extension-audit", name: "Ad extensions", group: "Audit & fix", platforms: "Google", batch: 3, feeds: ["google_assets"], blurb: "Missing, weak and outdated sitelinks, callouts and snippets, with replacements." },
-  { slug: "landing-page-audit", name: "Landing page vs ad", group: "Creative & copy", platforms: "Google · Meta", batch: 3, feeds: ["landing_pages"], blurb: "Message match between each ad and the page it sends people to." },
-  { slug: "landing-page-audit-39", name: "Landing page CRO", group: "Creative & copy", platforms: "Google · Meta", batch: 3, feeds: ["landing_pages"], blurb: "Headline, CTA, trust and mobile friction, ranked by impact." },
-  { slug: "ad-copy-variant-generator", name: "Ad copy variants", group: "Creative & copy", platforms: "Google · Meta", batch: 3, feeds: ["meta_ads", "ad_copy"], blurb: "What your winning ads have in common, and new variants that test it." },
-  { slug: "competitor-creative-analysis", name: "Competitor creative", group: "Creative & copy", platforms: "Meta · Google", batch: 3, feeds: ["competitor_ads"], blurb: "Competitors' angles, formats and CTAs, and the gaps you can take." },
-  { slug: "competitor-teardown", name: "Competitor teardown", group: "Creative & copy", platforms: "Web", batch: 3, feeds: ["competitor_pages"], blurb: "Competitors' positioning, objection handling and CTA strategy." },
-  { slug: "utm-tracking-generator", name: "UTM builder", group: "Reporting", platforms: "All channels", batch: 3, feeds: ["campaign_plan"], blurb: "Consistent UTMs, GA4 event names and tracking specs." },
-  { slug: "campaign-naming-convention-builder", name: "Naming conventions", group: "Reporting", platforms: "Google · Meta", batch: 3, feeds: ["google_campaigns", "meta_ads"], blurb: "One filterable naming scheme across platforms, with renames for every campaign." },
+  { slug: "linkedin-ads-audit", name: "LinkedIn Ads audit", group: "Audit & fix", platforms: "LinkedIn", batch: 3, feeds: ["linkedin_campaigns"], run: linkedinAudit, blurb: "CTR, audience quality, lead form friction and budget issues." },
+  { slug: "reddit-ads-audit", name: "Reddit Ads audit", group: "Audit & fix", platforms: "Reddit", batch: 3, feeds: ["reddit_campaigns"], run: redditAudit, blurb: "Subreddit targeting, fatigue and bid problems." },
+  { slug: "ad-extension-audit", name: "Ad extensions", group: "Audit & fix", platforms: "Google", batch: 3, feeds: ["google_assets", "google_campaigns"], run: (d: Data) => extensionAudit(d), blurb: "Missing, weak and outdated sitelinks, callouts and snippets, with replacements." },
+  { slug: "landing-page-audit", name: "Landing page vs ad", group: "Creative & copy", platforms: "Google · Meta", batch: 3, feeds: ["landing_pages"], run: landingVsAd, blurb: "Message match between each ad and the page it sends people to." },
+  { slug: "landing-page-audit-39", name: "Landing page CRO", group: "Creative & copy", platforms: "Google · Meta", batch: 3, feeds: ["landing_pages"], run: landingCro, blurb: "Headline, CTA, trust and mobile friction, ranked by impact." },
+  { slug: "ad-copy-variant-generator", name: "Ad copy variants", group: "Creative & copy", platforms: "Google · Meta", batch: 3, feeds: ["ad_copy"], run: copyVariants, blurb: "What your winning ads have in common, and new variants that test it." },
+  { slug: "competitor-creative-analysis", name: "Competitor creative", group: "Creative & copy", platforms: "Meta · Google", batch: 3, feeds: ["competitor_ads", "ad_copy"], run: (d: Data) => competitorCreative(d), blurb: "Competitors' angles, formats and CTAs, and the gaps you can take." },
+  { slug: "competitor-teardown", name: "Competitor teardown", group: "Creative & copy", platforms: "Web", batch: 3, feeds: ["competitor_pages"], run: competitorTeardown, blurb: "Competitors' positioning, objection handling and CTA strategy." },
+  { slug: "utm-tracking-generator", name: "UTM builder", group: "Reporting", platforms: "All channels", batch: 3, feeds: ["campaign_plan"], run: utmBuilder, blurb: "Consistent UTMs, GA4 event names and tracking specs." },
+  { slug: "campaign-naming-convention-builder", name: "Naming conventions", group: "Reporting", platforms: "Google · Meta", batch: 3, feeds: ["google_campaigns", "meta_ads"], run: namingConvention, blurb: "One filterable naming scheme across platforms, with renames for every campaign." },
   // ---- Batch 4: SEO, AI visibility, content ----
   { slug: "ai-visibility-audit", name: "AI visibility audit", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["ai_answers"], blurb: "Where you show up in ChatGPT, Claude, Gemini and Perplexity answers vs competitors." },
   { slug: "brand-answer-monitoring", name: "Brand answer monitoring", group: "Search, SEO & AI visibility", platforms: "AI answers", batch: 4, feeds: ["ai_answers"], blurb: "Wrong or outdated claims AI assistants make about you, week over week." },

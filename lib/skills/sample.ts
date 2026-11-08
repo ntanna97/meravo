@@ -2,7 +2,8 @@
 import type { Row } from "./types.ts";
 import { synthesize } from "./synth.ts";
 import { synthesizeMeasure } from "./synth-measure.ts";
+import { synthesizeCreative } from "./synth-creative.ts";
 
 export function sampleData(orgId: string, orgName: string, today = new Date()): Record<string, Row[]> {
-  return { ...synthesize(orgId, orgName, today), ...synthesizeMeasure(orgId, today) };
+  return { ...synthesize(orgId, orgName, today), ...synthesizeMeasure(orgId, today), ...synthesizeCreative(orgId, orgName, today) };
 }

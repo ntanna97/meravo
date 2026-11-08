@@ -3,6 +3,7 @@ import Papa from "papaparse";
 import { FEEDS, mapHeaders, normalize, toExport, toNum } from "../../lib/skills/feeds.ts";
 import { PLANTED, synthesize } from "../../lib/skills/synth.ts";
 import { PLANTED_MEASURE } from "../../lib/skills/synth-measure.ts";
+import { PLANTED_CREATIVE } from "../../lib/skills/synth-creative.ts";
 import { sampleData } from "../../lib/skills/sample.ts";
 import { fitCurves, marginalAt, daily, BREAK_EVEN_ROAS } from "../../lib/skills/run/measure.ts";
 import { attribute, readTests, compare, sampleSize } from "../../lib/skills/run/journey.ts";
@@ -124,6 +125,25 @@ const diag = SKILLS.find((s) => s.slug === "cpa-diagnostics")!.run!(data);
 assert.ok(diag.findings.some((f) => f.title.includes(PLANTED.convDrop.campaign) || f.title.includes(PLANTED.cpcSpike.campaign)), `cpa diag: ${diag.findings.map((f) => f.title)}`);
 const bids = SKILLS.find((s) => s.slug === "bid-strategy-recommendations")!.run!(data);
 assert.ok(bids.findings.some((f) => f.title.includes(PLANTED.wasteCampaign)), "Maximize clicks campaign should change");
+
+// ---- Batch 3 planted answers ----
+const run = (slug: string) => SKILLS.find((s) => s.slug === slug)!.run!(data);
+const titles = (slug: string) => run(slug).findings.map((f) => f.title).join(" || ");
+assert.ok(titles("linkedin-ads-audit").includes(`${PLANTED_CREATIVE.liBroad}: audience is too broad`));
+assert.ok(titles("linkedin-ads-audit").includes(`${PLANTED_CREATIVE.liForm}: only`));
+assert.ok(titles("linkedin-ads-audit").includes(PLANTED_CREATIVE.liTextAd), titles("linkedin-ads-audit"));
+assert.ok(titles("reddit-ads-audit").includes(`${PLANTED_CREATIVE.rdBig} is too broad`));
+assert.ok(titles("reddit-ads-audit").includes(PLANTED_CREATIVE.rdPromo));
+assert.ok(titles("ad-extension-audit").includes(`${PLANTED_CREATIVE.missingSitelinks} is missing sitelink`));
+assert.ok(titles("ad-extension-audit").includes(PLANTED_CREATIVE.outdatedAsset));
+assert.ok(run("landing-page-audit").findings[0].title.startsWith(PLANTED_CREATIVE.mismatchPage));
+assert.ok(run("landing-page-audit-39").findings[0].title.startsWith(PLANTED_CREATIVE.slowPage));
+assert.ok(titles("competitor-creative-analysis").includes(PLANTED_CREATIVE.gapAngle));
+assert.ok(titles("competitor-teardown").includes(PLANTED_CREATIVE.weakCompetitorCta));
+assert.ok(/utm_source=google&utm_medium=cpc&utm_campaign=holiday_gift_sets-us-\d{6}-/.test(JSON.stringify(run("utm-tracking-generator"))));
+const names = run("campaign-naming-convention-builder").downloads![0].rows.map((r) => String(r["New name"]));
+assert.ok(names.includes("GG_SALES_BOF_BRAND_Brand_US") && names.some((n) => n.startsWith("META_SALES_BOF_RT_")), names.join(", "));
+assert.equal(new Set(names).size, names.length, "renames must be unique");
 
 // Empty data never crashes a skill
 for (const s of SKILLS.filter((x) => x.run)) s.run!({});
