@@ -236,7 +236,7 @@ async function Review({
           <p className="mt-4 text-sm opacity-60">
             {done
               ? "Nothing reviewed yet."
-              : "Nothing to review. Videos appear here once a collection has been labelled by the AI."}
+              : "Nothing to review yet. Once your Content library has a collection, the AI labels each video and the ones it was least sure about show up here first."}
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-current/10 rounded-xl border border-current/15 text-sm">

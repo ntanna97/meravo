@@ -17,7 +17,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
   if (!skill.run) {
     return (
       <>
-        <Link href={`/app/${orgId}/skills`} className="text-sm underline">← All skills</Link>
+        <Link href={`/app/${orgId}/skills`} className="text-sm underline">← Ad account checks</Link>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight">{skill.name}</h1>
         <p className="mt-3 max-w-2xl">{skill.blurb}</p>
         <p className="mt-6 rounded-xl border p-5 text-sm" style={{ borderColor: "var(--border)" }}>Coming in batch {skill.batch}.</p>
@@ -29,7 +29,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
   const sample = used.some((u) => u.source === "sample");
   return (
     <>
-      <Link href={`/app/${orgId}/skills`} className="text-sm underline">← All skills</Link>
+      <Link href={`/app/${orgId}/skills`} className="text-sm underline">← Ad account checks</Link>
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">{skill.name}</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>{skill.platforms}</p>

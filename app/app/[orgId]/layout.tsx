@@ -24,8 +24,14 @@ async function BrandWorkspace({
       : { data: null };
     demo = { owner: mine?.role === "owner", anonymous: Boolean(user?.is_anonymous) };
   }
+  // The public skincare sales tracker only appears once it has a snapshot (platform admins always see it, to switch it on).
+  const [{ data: runs }, { data: admin }] = await Promise.all([
+    supabase.from("market_runs").select("id").eq("status", "completed").limit(1),
+    supabase.rpc("is_platform_admin"),
+  ]);
+  const hide = (runs ?? []).length === 0 && admin !== true ? ["market"] : [];
   return (
-    <WorkspaceShell orgId={org.id} orgName={org.name} demo={demo}>
+    <WorkspaceShell orgId={org.id} orgName={org.name} demo={demo} hide={hide}>
       {children}
     </WorkspaceShell>
   );

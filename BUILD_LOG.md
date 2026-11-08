@@ -103,6 +103,7 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Marginal ROAS:** what the next dollar of ad spend brings back, not the average. When it drops below break-even, that channel is full.
 - **Daily pull (sync):** Meravo fetching a connected platform's reports by itself every morning, like a newspaper delivered to the door.
 - **Developer app review:** each ad platform checks Meravo's app before letting brands connect it, like a landlord checking references before handing over keys.
+- **Ad account checks:** the new name for the 49 skills in the menu (under Measure).
 - **Skill:** one specialist check Meravo runs on a brand's ad data, like "find wasted spend". Each one ends with what to do and how much money it's worth.
 - **Data feed:** one report a skill reads, like "Google Ads search terms". It can be the sample or the brand's own uploaded export.
 - **Synthetic sample:** a pretend ad account with problems hidden in it on purpose, so we can check the skills find them.
@@ -112,6 +113,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 ---
 
 ## Log
+
+### 2026-11-08 — Tidied the whole app so it's easier to follow
+**What we did:** We checked every page and fixed what got in the way. Today stops shouting about old briefs and shows the same brief only once. Every file now goes in one place, "Your data", which also knows the 28 ad reports. The ad checks now use the TikTok numbers and Brand memory Meravo already has. The menu follows a customer's path: Start here, Find what sells, Make content, Creators, Measure.
+**Why:** Brands had five places to upload, sales totals that didn't seem to match, and empty pages. That costs trust and time.
+**It's like…:** Tidying a restaurant so guests walk in, sit, order and pay in one easy line. Before, there were five front doors and a menu in three languages.
+**How Neil can check it worked:** Open a brand. The menu starts with Today, Your data, Connections. Click Your data and scroll down to "Ad reports for the skills". Click "Ad account checks" under Measure: the first row is "Start here".
+**Anything scary or important?** Neil needs to paste one new demo recipe (`supabase/migrations/20261108010000_demo_seed_formats.sql`), then click "Reset demo" in the demo brand. That makes the sample videos more varied and brings the demo's dates up to this week. No costs. No secrets.
+**Next step:** Apply to Google so the ad checks can fetch reports on their own.
 
 ### 2026-11-08 — One Connections page for every place your data comes from
 **What we did:** The Connections page now shows every source of a brand's data. Google (Ads and Analytics together), Meta, LinkedIn and Reddit each have a Connect button. After a brand connects, Meravo fetches their reports every morning and the skills use those numbers instead of the sample. Everything without a sign-in (plans, website, competitors, AI answers, brand inputs) has its own card that says how to add it.

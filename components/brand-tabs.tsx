@@ -13,7 +13,7 @@ const labels = {
   teardown: "Creative teardown",
   discover: "Top content",
   market: "Skincare sales",
-  data: "Upload your data",
+  data: "Your data",
 };
 
 // The page's place is named once, in the workspace top bar (brand / page), so pages no longer repeat it.
