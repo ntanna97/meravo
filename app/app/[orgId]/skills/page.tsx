@@ -3,16 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { GROUPS, SKILLS } from "@/lib/skills/registry";
-import { feedStates, stateOf } from "@/lib/skills/load";
+import { feedStatesWithMeravo, stateOf } from "@/lib/skills/load";
 
 export const metadata = { title: "Skills · Meravo" };
 
 async function Skills({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const supabase = await createClient();
-  const { data: org } = await supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle();
+  const { data: org } = await supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle();
   if (!org) notFound();
-  const states = await feedStates(supabase, orgId);
+  const states = await feedStatesWithMeravo(supabase, org);
   const live = SKILLS.filter((s) => s.run).length;
   return (
     <>

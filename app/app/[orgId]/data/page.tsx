@@ -6,23 +6,23 @@ import { BrandTabs } from "@/components/brand-tabs";
 import { DATA_KINDS, missingData, type DataKind } from "@/lib/data/detect";
 import { DataDrop } from "./data-drop";
 import { AdReports } from "./ad-reports";
-import { feedStates } from "@/lib/skills/load";
+import { feedStatesWithMeravo } from "@/lib/skills/load";
 
 export const metadata = { title: "Your data · Meravo" };
 
 async function DataPage({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const supabase = await createClient();
-  const [{ data: org }, { data: products }, { data: imports }, { data: uploads }, { data: tests }, states] = await Promise.all([
+  const [{ data: org }, { data: products }, { data: imports }, { data: uploads }, { data: tests }] = await Promise.all([
     supabase.from("organizations").select("name, is_demo").eq("id", orgId).maybeSingle(),
     supabase.from("products").select("id, unit_cost_cents").eq("org_id", orgId).limit(2000),
     supabase.from("product_imports").select("id").eq("org_id", orgId).eq("status", "completed").limit(1),
     supabase.from("commerce_uploads").select("kind, file_name, status, saved_rows, period_start, period_end, created_at")
       .eq("org_id", orgId).order("created_at", { ascending: false }).limit(30),
     supabase.from("experiments").select("id, code, status").eq("org_id", orgId).in("status", ["approved", "running", "completed"]),
-    feedStates(supabase, orgId),
   ]);
   if (!org) notFound();
+  const states = await feedStatesWithMeravo(supabase, { id: orgId, name: org.name, is_demo: org.is_demo });
 
   const have: Partial<Record<DataKind, boolean>> = { products: (products?.length ?? 0) > 0 || (imports?.length ?? 0) > 0 };
   for (const u of uploads ?? []) if (u.status === "completed") have[u.kind as DataKind] = true;

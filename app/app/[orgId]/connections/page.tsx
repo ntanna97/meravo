@@ -21,7 +21,7 @@ import { ConnectionProgress } from "./progress";
 import { AdCard, type AdConnection } from "./ad-card";
 import { PROVIDER_IDS, isProviderId } from "@/lib/connect/providers";
 import { OTHER_SOURCES } from "@/lib/connect/sources";
-import { feedStates, stateOf, providerNames } from "@/lib/skills/load";
+import { feedStatesWithMeravo, stateOf, providerNames } from "@/lib/skills/load";
 import { feedById } from "@/lib/skills/feeds";
 import { SKILLS } from "@/lib/skills/registry";
 export const metadata = { title: "Connections · Meravo" };
@@ -39,7 +39,7 @@ async function Connections({
   const query = await searchParams;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  const [orgResult, rowsResult, memberResult, grantsResult, adResult, states] = await Promise.all(
+  const [orgResult, rowsResult, memberResult, grantsResult, adResult] = await Promise.all(
     [
       supabase
         .from("organizations")
@@ -64,7 +64,6 @@ async function Connections({
         .from("ad_connections")
         .select("provider,status,account_label,accounts,selected,error,checked_at,synced_at,sync_status,sync_note,token_expires_at")
         .eq("org_id", orgId),
-      feedStates(supabase, orgId),
     ] as const,
   );
   // Before the ad-connections migration is pasted the table doesn't exist yet: show every platform as not connected.
@@ -83,6 +82,7 @@ async function Connections({
   const rows = rowsResult.data as Connection[];
   const owner = memberResult.data?.role === "owner";
   const demo = Boolean(orgResult.data.is_demo);
+  const states = await feedStatesWithMeravo(supabase, { id: orgId, name: orgResult.data.name, is_demo: orgResult.data.is_demo });
   const available = process.env.TRIGGER_SECRET_KEY ? availableProviders() : [];
   const journey = parseJourney((await cookies()).get(JOURNEY_COOKIE)?.value);
   const checking = rows.some((r) => r.status === "checking");
@@ -353,7 +353,7 @@ async function Connections({
                     return (
                       <li key={f}>
                         <Link href={`/app/${orgId}/data#${f}`} className="underline">{feedById(f)?.name ?? f}</Link>{" "}
-                        <span style={{ color: "var(--muted)" }}>· {st.source === "upload" ? "your upload" : st.source === "sync" ? `from ${providerNames(st.providers)}` : "sample for now"} · used by {(skillsByFeed.get(f) ?? []).length} skills</span>
+                        <span style={{ color: "var(--muted)" }}>· {st.source === "upload" ? "your upload" : st.source === "sync" ? `from ${providerNames(st.providers)}` : st.source === "meravo" ? `your ${providerNames(st.providers)} data in Meravo` : "sample for now"} · used by {(skillsByFeed.get(f) ?? []).length} skills</span>
                       </li>
                     );
                   })}

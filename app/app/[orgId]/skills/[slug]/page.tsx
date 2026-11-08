@@ -12,7 +12,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
   const skill = skillBySlug(slug);
   if (!skill) notFound();
   const supabase = await createClient();
-  const { data: org } = await supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle();
+  const { data: org } = await supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle();
   if (!org) notFound();
   if (!skill.run) {
     return (
@@ -38,7 +38,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
         <span style={{ color: "var(--muted)" }}>Runs on:</span>
         {used.map((u) => (
           <Link key={u.feed} href={`/app/${orgId}/data#${u.feed}`} className="rounded-full border px-2.5 py-1 hover:border-current/40" style={{ borderColor: "var(--border)", background: u.source !== "sample" ? "var(--pill-positive-bg)" : "var(--surface)" }}>
-            {feedById(u.feed)?.name ?? u.feed} · {u.source === "upload" ? `your file (${u.rows.toLocaleString()} rows)` : u.source === "sync" ? `from ${providerNames(u.providers)} (${u.rows.toLocaleString()} rows)` : "sample"}
+            {feedById(u.feed)?.name ?? u.feed} · {u.source === "upload" ? `your file (${u.rows.toLocaleString()} rows)` : u.source === "sync" ? `from ${providerNames(u.providers)} (${u.rows.toLocaleString()} rows)` : u.source === "meravo" ? `from your ${providerNames(u.providers)} data in Meravo` : "sample"}
           </Link>
         ))}
       </div>

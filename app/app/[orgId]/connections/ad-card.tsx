@@ -132,7 +132,7 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
         <ul className="mt-2 grid gap-1">
           {p.feeds.map((f) => {
             const st = states.get(f);
-            const from = st?.source === "sync" ? `from ${providerNames(st.providers)}` : st?.source === "upload" ? "your upload" : "sample for now";
+            const from = st?.source === "sync" ? `from ${providerNames(st.providers)}` : st?.source === "upload" ? "your upload" : st?.source === "meravo" ? `your ${providerNames(st.providers)} data in Meravo` : "sample for now";
             return <li key={f}><Link href={`/app/${orgId}/data#${f}`} className="underline">{feedById(f)?.name ?? f}</Link> <span style={{ color: "var(--muted)" }}>· {from}</span></li>;
           })}
         </ul>

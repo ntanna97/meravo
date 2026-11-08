@@ -41,6 +41,7 @@ export function AdReports({ orgId, demo, states }: { orgId: string; demo: boolea
                       : { background: "var(--raised)", color: "var(--muted)" }}>
                       {st.source === "upload" ? `Your file: ${st.fileName} (${st.rows.toLocaleString()} rows)`
                         : st.source === "sync" ? `From ${providerNames(st.providers)} · ${st.rows.toLocaleString()} rows · updated ${new Date(st.at!).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}`
+                        : st.source === "meravo" ? `Built from your ${providerNames(st.providers)} data in Meravo · ${st.rows.toLocaleString()} rows`
                         : "Using the sample"}
                     </span>
                   </div>

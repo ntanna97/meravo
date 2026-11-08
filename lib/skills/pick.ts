@@ -1,6 +1,7 @@
 // Which saved data each Skills feed uses (pure, unit-tested). See pickStates.
 
-export type FeedSource = "sample" | "upload" | "sync";
+/** "meravo" = built from data the brand already gave Meravo elsewhere (TikTok exports, Brand memory). */
+export type FeedSource = "sample" | "upload" | "sync" | "meravo";
 export type FeedState = {
   feed: string;
   source: FeedSource;
@@ -12,7 +13,7 @@ export type FeedState = {
 };
 export type Stored = FeedState & { id: string | null; ids: string[] };
 
-const PROVIDER_NAMES: Record<string, string> = { google: "Google", meta: "Meta", linkedin: "LinkedIn", reddit: "Reddit" };
+const PROVIDER_NAMES: Record<string, string> = { google: "Google", meta: "Meta", linkedin: "LinkedIn", reddit: "Reddit", tiktok: "TikTok", brand: "Brand memory" };
 export const providerNames = (p: string[]) => p.map((x) => PROVIDER_NAMES[x] ?? x).join(" + ");
 /** True when a feed runs on the brand's own data (an upload or a connected platform), not the sample. */
 export const isReal = (s: FeedState) => s.source !== "sample";
@@ -50,3 +51,22 @@ export function pickStates(rows: DbRow[]): Map<string, Stored> {
   return out;
 }
 
+/** Feeds Meravo can build from what the brand already uploaded or typed in (see derived.ts). */
+export const DERIVED_FEEDS = ["channel_daily", "store_daily", "brand_inputs"] as const;
+
+/**
+ * Adds those built feeds to the saved choices:
+ * - a feed the brand never touched uses Meravo's own data instead of the sample (an explicit "use the sample" stays);
+ * - "Spend and results by channel" from an upload or a connection also gets the TikTok Ads line.
+ */
+export function applyDerived(states: Map<string, Stored>, derived: Record<string, { rows: number; from: string }>): Map<string, Stored> {
+  const out = new Map(states);
+  for (const [feed, d] of Object.entries(derived)) {
+    if (!d.rows) continue;
+    const st = out.get(feed);
+    if (!st) out.set(feed, { id: null, ids: [], feed, source: "meravo", fileName: null, rows: d.rows, at: null, providers: [d.from] });
+    else if (feed === "channel_daily" && (st.source === "sync" || st.source === "upload") && !st.providers.includes(d.from))
+      out.set(feed, { ...st, rows: st.rows + d.rows, providers: [...st.providers, d.from] });
+  }
+  return out;
+}
