@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/action-form";
 import { buttonClass, inputClass } from "@/lib/ui";
 import { economics, type DayTotals } from "@/lib/commerce/imports";
 import { AutoRefresh } from "../products/import/[importId]/auto-refresh";
-import { CommerceUpload } from "./commerce-upload";
+import { DataLink } from "@/components/data-link";
 import { saveCostSettings } from "./actions";
 
 export const metadata = { title: "Economics · Meravo" };
@@ -107,6 +107,7 @@ async function Economics({
         "id, kind, file_name, status, saved_rows, period_start, period_end, error, created_at",
       )
       .eq("org_id", orgId)
+      .in("kind", ["shop_orders", "ad_spend"])
       .order("created_at", { ascending: false })
       .limit(20),
   ]);
@@ -416,15 +417,13 @@ async function Economics({
 
       <section className="mt-10 grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-current/15 p-5">
-          <h2 className="text-lg font-semibold">Upload exports</h2>
-          <div className="mt-3">
-            <CommerceUpload orgId={orgId} />
-          </div>
+          <h2 className="text-lg font-semibold">Your uploads</h2>
+          <DataLink orgId={orgId} what="Drop your TikTok Shop orders and TikTok Ads spend exports there." hint="Shoppers' details never leave your browser." />
           {(uploads ?? []).length > 0 && (
             <ul className="mt-4 space-y-1 text-xs opacity-70">
               {(uploads ?? []).map((u) => (
                 <li key={u.id}>
-                  {u.kind === "shop_orders" ? "Orders" : "Ads"} · {u.file_name}{" "}
+                  {u.kind === "shop_orders" ? "TikTok Shop orders" : "TikTok Ads spend"} · {u.file_name}{" "}
                   · {u.status}
                   {u.status === "completed"
                     ? ` · ${u.saved_rows} rows · ${u.period_start} to ${u.period_end}`

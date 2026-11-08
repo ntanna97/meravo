@@ -6,7 +6,9 @@ import Papa from "papaparse";
 import { createClient } from "@/lib/supabase/client";
 import { uploadWithRetry } from "@/lib/upload-retry";
 import { buttonClass, inputClass } from "@/lib/ui";
-import { DATA_KINDS, amazonPeriod, detectKind, importOrder, testCodes, type DataKind } from "@/lib/data/detect";
+import { DATA_KINDS, amazonPeriod, detectAny, detectKind, importOrder, testCodes, type DataKind } from "@/lib/data/detect";
+import { FEEDS, feedById, feedRows, mapHeaders } from "@/lib/skills/feeds";
+import { saveFeedUpload } from "../skills/actions";
 import { MAX_FILE_BYTES, MAX_IMPORT_ROWS, applyColumnMap, cleanRow, guessColumnMap } from "@/lib/import/fields";
 import { MAX_COMMERCE_FILE_BYTES, MAX_COMMERCE_ROWS, guessColumns, normalizeAds, normalizeOrders } from "@/lib/commerce/imports";
 import { guessSkuColumns, normalizeAmazon, normalizeShopify } from "@/lib/sku/imports";
@@ -21,6 +23,8 @@ type Status = "ready" | "unknown" | "error" | "waiting" | "saving" | "kitchen" |
 type Item = {
   id: string; file: File; headers: string[]; records: Record<string, string>[];
   kind: DataKind | null; map: Record<string, string | undefined>;
+  /** Set instead of `kind` when the file is one of the ad reports the Skills read. */
+  feed?: string;
   rows: unknown[]; summary: string; range: string; skipped: { row: number; reason: string }[]; notes: string[];
   period?: { start: string; end: string; source: string }; testId?: string; status: Status; message?: string;
 };
@@ -96,6 +100,17 @@ function prepare(item: Item, kind: DataKind, tests: Test[], periodOverride?: { s
   return ready(r.rows, `${r.rows.length} day-rows for test ${test.code}`, span(r.rows.map((x) => x.day)), r.skipped, { testId: test.id, notes: [`Matched to test ${test.code}`] });
 }
 
+/** An ad report for the Skills: check its columns, keep only what the skills read. */
+function prepareFeed(item: Item, feedId: string): Item {
+  const feed = feedById(feedId)!;
+  const base = { ...item, kind: null, feed: feedId, notes: [] as string[], skipped: [] as { row: number; reason: string }[], period: undefined, testId: undefined, message: undefined, summary: "", range: "" };
+  const { missing } = mapHeaders(feed, item.headers);
+  if (missing.length) return { ...base, status: "error", message: `Missing: ${missing.join(", ")}. Check it's the "${feed.name}" export.` };
+  if (item.records.length > 20_000) return { ...base, status: "error", message: `${item.records.length.toLocaleString("en-US")} rows; the limit is 20,000. Export a shorter date range.` };
+  const rows = feedRows(feed, item.headers, item.records);
+  return { ...base, rows, status: "ready", summary: `${rows.length.toLocaleString("en-US")} rows · ${feed.name} (${feed.platform})`, notes: ["Read by the Skills; nothing personal is in this report"] };
+}
+
 async function waitFor(table: "product_imports" | "commerce_uploads" | "experiment_uploads", id: string) {
   const supabase = createClient();
   for (let i = 0; i < 120; i++) {
@@ -124,8 +139,8 @@ export function DataDrop({ orgId, tests }: { orgId: string; tests: Test[] }) {
           const headers = (res.meta.fields ?? []).filter((h) => h.trim() !== "");
           const blank: Item = { id, file, headers, records: res.data, kind: null, map: {}, rows: [], summary: "", range: "", skipped: [], notes: [], status: "unknown" };
           if (!headers.length || !res.data.length) return setItems((xs) => [...xs, { ...blank, status: "error", message: "No rows found. Is the first line a header row?" }]);
-          const d = detectKind(headers, res.data.slice(0, 50));
-          setItems((xs) => [...xs, d ? prepare(blank, d.kind, tests) : blank]);
+          const d = detectAny(headers, res.data.slice(0, 50));
+          setItems((xs) => [...xs, !d ? blank : d.type === "feed" ? prepareFeed(blank, d.feed.id) : prepare(blank, d.kind, tests)]);
         },
         error: () => setItems((xs) => [...xs, { id, file, headers: [], records: [], kind: null, map: {}, rows: [], summary: "", range: "", skipped: [], notes: [], status: "error", message: "Couldn't read this file. Is it a CSV?" }]),
       });
@@ -136,7 +151,8 @@ export function DataDrop({ orgId, tests }: { orgId: string; tests: Test[] }) {
     setBusy(true);
     const supabase = createClient();
     const queue = importOrder(items.filter((x) => x.status === "ready" && x.kind).map((x) => ({ ...x, kind: x.kind as DataKind, periodEnd: x.period?.end ?? null })));
-    queue.forEach((x) => set(x.id, { status: "waiting" }));
+    const reports = items.filter((x) => x.status === "ready" && x.feed);
+    [...queue, ...reports].forEach((x) => set(x.id, { status: "waiting" }));
     for (const x of queue) {
       set(x.id, { status: "saving", message: undefined });
       try {
@@ -183,6 +199,12 @@ export function DataDrop({ orgId, tests }: { orgId: string; tests: Test[] }) {
         set(x.id, { status: "failed", message: e instanceof Error ? e.message : "Something went wrong." });
       }
     }
+    // Ad reports for the Skills: saved straight away (no kitchen step).
+    for (const x of reports) {
+      set(x.id, { status: "saving", message: undefined });
+      const out = await saveFeedUpload(orgId, x.feed!, x.file.name.slice(0, 200), x.rows as Record<string, unknown>[]);
+      set(x.id, out.error ? { status: "failed", message: out.error } : { status: "done" });
+    }
     setBusy(false);
     router.refresh();
   }
@@ -207,7 +229,7 @@ export function DataDrop({ orgId, tests }: { orgId: string; tests: Test[] }) {
 
       {items.length > 0 && (
         <ul className="space-y-3">
-          {importOrder(items.map((x) => ({ ...x, kind: (x.kind ?? "test_results") as DataKind, periodEnd: x.period?.end ?? null }))).map((x0) => {
+          {[...importOrder(items.filter((x) => !x.feed).map((x) => ({ ...x, kind: (x.kind ?? "test_results") as DataKind, periodEnd: x.period?.end ?? null }))), ...items.filter((x) => x.feed)].map((x0) => {
             const x = items.find((i) => i.id === x0.id)!;
             const locked = busy || ["saving", "kitchen", "done", "waiting"].includes(x.status);
             return (
@@ -218,13 +240,18 @@ export function DataDrop({ orgId, tests }: { orgId: string; tests: Test[] }) {
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="opacity-70">This is:</span>
-                  <select aria-label={`What ${x.file.name} is`} disabled={locked || !x.headers.length} value={x.kind ?? ""}
-                    onChange={(e) => setItems((xs) => xs.map((i) => (i.id === x.id ? (e.target.value ? prepare(i, e.target.value as DataKind, tests) : { ...i, kind: null, status: "unknown" }) : i)))}
-                    className={`${inputClass} w-auto py-1`}>
+                  <select aria-label={`What ${x.file.name} is`} disabled={locked || !x.headers.length} value={x.feed ? `feed:${x.feed}` : x.kind ?? ""}
+                    onChange={(e) => { const v = e.target.value; setItems((xs) => xs.map((i) => (i.id !== x.id ? i : !v ? { ...i, kind: null, feed: undefined, status: "unknown" } : v.startsWith("feed:") ? prepareFeed(i, v.slice(5)) : prepare({ ...i, feed: undefined }, v as DataKind, tests)))); }}
+                    className={`${inputClass} w-auto max-w-full py-1`}>
                     <option value="">Not sure</option>
-                    {(Object.keys(DATA_KINDS) as DataKind[]).map((k) => <option key={k} value={k}>{DATA_KINDS[k].label}</option>)}
+                    <optgroup label="Sales, products and TikTok">
+                      {(Object.keys(DATA_KINDS) as DataKind[]).map((k) => <option key={k} value={k}>{DATA_KINDS[k].label}</option>)}
+                    </optgroup>
+                    <optgroup label="Ad reports for the skills">
+                      {FEEDS.map((f) => <option key={f.id} value={`feed:${f.id}`}>{f.name} ({f.platform})</option>)}
+                    </optgroup>
                   </select>
-                  {x.kind && x.status !== "unknown" && <span className="text-xs opacity-60">(recognised automatically; change it only if it&apos;s wrong)</span>}
+                  {(x.kind || x.feed) && x.status !== "unknown" && <span className="text-xs opacity-60">(recognised automatically; change it only if it&apos;s wrong)</span>}
                 </div>
                 {x.summary && <p className="mt-2">{x.summary}{x.range ? ` · ${x.range}` : ""}</p>}
                 {x.notes.map((n) => <p key={n} className="text-xs opacity-70">{n}</p>)}

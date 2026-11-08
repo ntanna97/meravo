@@ -89,7 +89,7 @@ async function Library({
   ] = await Promise.all([
     supabase
       .from("organizations")
-      .select("id, name")
+      .select("id, name, is_demo")
       .eq("id", orgId)
       .maybeSingle(),
     supabase
@@ -179,15 +179,26 @@ async function Library({
         brand.
       </p>
 
-      <details
-        className="mt-6 rounded-xl border border-current/15 p-5"
-        open={(collections ?? []).length === 0}
-      >
-        <summary className="cursor-pointer font-medium">
-          + New collection
-        </summary>
-        <CollectionForm orgId={orgId} budgetLeft={budgetLeft} />
-      </details>
+      {org.is_demo ? (
+        <div className="mt-6 rounded-xl border border-current/15 p-5 text-sm">
+          <p className="font-medium">The demo brand doesn&apos;t collect public videos.</p>
+          <p className="mt-1 opacity-75">
+            In your own brand, type a hashtag or keyword here (e.g. #barriercream) and Meravo collects the public TikTok videos for it:
+            views, captions, creators and what&apos;s said in each video. The AI labels each one (hook, format, demo), and those labels feed
+            your weekly briefs, Creative teardown and the &ldquo;Will this sell?&rdquo; score. The cost shows before you collect.
+          </p>
+        </div>
+      ) : (
+        <details
+          className="mt-6 rounded-xl border border-current/15 p-5"
+          open={(collections ?? []).length === 0}
+        >
+          <summary className="cursor-pointer font-medium">
+            + New collection
+          </summary>
+          <CollectionForm orgId={orgId} budgetLeft={budgetLeft} />
+        </details>
+      )}
 
       {(collections ?? []).length > 0 && (
         <section className="mt-8">

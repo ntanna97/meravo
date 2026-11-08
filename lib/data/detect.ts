@@ -6,6 +6,7 @@ import { guessSkuColumns } from "../sku/imports.ts";
 import { guessColumns } from "../commerce/imports.ts";
 import { guessVideoColumns } from "../briefs/videos.ts";
 import { guessResultColumns } from "../experiments/results.ts";
+import { detectFeed, type Feed } from "../skills/feeds.ts";
 
 export type DataKind = "products" | "amazon_sales" | "dtc_sales" | "shop_orders" | "ad_spend" | "shop_videos" | "test_results";
 
@@ -141,4 +142,21 @@ export function missingData(have: Partial<Record<DataKind, boolean>>, productsWi
   if (!have.ad_spend) out.push({ key: "ad_spend", text: "TikTok Ads spend, for Economics" });
   if (!have.shop_videos) out.push({ key: "shop_videos", text: "TikTok Shop video performance, for weekly briefs" });
   return out;
+}
+
+/**
+ * One answer for any file dropped on "Your data": a Meravo import (products, sales, TikTok exports, test reports)
+ * or one of the ad reports the Skills read. The specific TikTok / Amazon / Shopify fingerprints win; a skill
+ * report beats the two loose guesses ("ad spend", "products"), because a Google campaign report or a competitor
+ * page sheet would otherwise be taken for them.
+ */
+export function detectAny(headers: string[], sample: Record<string, string>[] = []):
+  | { type: "import"; kind: DataKind; map: Record<string, string | undefined> }
+  | { type: "feed"; feed: Feed }
+  | null {
+  const k = detectKind(headers, sample);
+  const f = detectFeed(headers);
+  if (k && !(f && (k.kind === "ad_spend" || k.kind === "products"))) return { type: "import", ...k };
+  if (f) return { type: "feed", feed: f };
+  return null;
 }

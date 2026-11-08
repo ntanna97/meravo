@@ -24,6 +24,8 @@ export type Facts = {
   weekly?: { hasProducts: boolean; briefsThisWeek: boolean; lastVideoUpload: string | null };
   /** Latest listing draft per product (launch kit). */
   listings?: { draft_id: string; product_id: string; product: string; status: string; guard: string | null; approved: boolean; created_at: string }[];
+  /** The biggest finding of each headline skill that runs on the brand's own data (never the sample). */
+  skillFindings?: { slug: string; skill: string; title: string; impact?: string; severity: "high" | "medium" | "low"; value?: number }[];
   /** Briefs written from breakdowns that nobody has decided on yet (completed, not blocked). */
   referenceBriefs?: { id: string; title: string | null; created_at: string }[];
 };
@@ -49,12 +51,24 @@ export function buildFeed(f: Facts): FeedItem[] {
   for (const x of f.failures)
     items.push({ key: `fail-${x.href}-${x.at}`, priority: 1, group: "fix", title: `${x.what} didn't finish`, detail: x.error ?? undefined, href: x.href, cta: "Look", at: x.at });
 
-  for (const i of f.ideas) {
+  // Undecided weekly briefs older than two weeks stop being urgent: they're rolled into one tidy-up item.
+  // The same brief title for the same product (written in different weeks) shows once: the newest.
+  const staleCut = addDays(f.today, -14);
+  const seenBrief = new Set<string>();
+  let staleBriefs = 0;
+  const ideas = [...f.ideas].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  for (const i of ideas) {
     const brief = i.source === "weekly_brief";
+    if (brief && i.decision === null && i.guard !== "blocked") {
+      const k = `${i.product_id}\u0001${i.title.trim().toLowerCase()}`;
+      if (seenBrief.has(k)) continue;
+      seenBrief.add(k);
+      if (i.created_at.slice(0, 10) < staleCut) { staleBriefs++; continue; }
+    }
     if (i.decision === null && i.guard !== "blocked")
       items.push({
         key: `idea-${i.id}`, priority: 1, group: "decide", title: brief ? `Approve or reject the brief “${i.title}”` : `Approve or reject the idea “${i.title}”`,
-        detail: `${i.product}${brief ? " · this week's brief" : ""}${i.sell ? ` · predicted ${i.sell}× average` : ""}${i.guard === "flagged" ? " · has a safety warning to check" : ""}`,
+        detail: `${i.product}${brief ? ` · brief from ${i.created_at.slice(0, 10) >= addDays(f.today, -7) ? "this week" : "last week"}` : ""}${i.sell ? ` · predicted ${i.sell}× average` : ""}${i.guard === "flagged" ? " · has a safety warning to check" : ""}`,
         href: brief ? `${base}/briefs?product=${i.product_id}#brief-${i.id}` : `${base}/products/${i.product_id}#idea-${i.id}`, cta: "Decide", at: i.created_at,
         boost: i.sell && i.sell > 1 ? i.sell - 1 : 0,
       });
@@ -64,6 +78,12 @@ export function buildFeed(f: Facts): FeedItem[] {
         detail: i.product, href: `${base}/products/${i.product_id}#idea-${i.id}`, cta: "Open", at: i.created_at,
       });
   }
+
+  if (staleBriefs > 0)
+    items.push({ key: "stale-briefs", priority: 3, group: "improve", title: `${staleBriefs} older brief${staleBriefs === 1 ? "" : "s"} never got a decision`, detail: "Over two weeks old. Approve the ones still worth filming; the rest can stay undecided.", href: `${base}/briefs#earlier`, cta: "Tidy up" });
+
+  for (const s of f.skillFindings ?? [])
+    items.push({ key: `skill-${s.slug}`, priority: s.severity === "high" ? 2 : 3, group: s.severity === "high" ? "fix" : "improve", title: s.title, detail: `${s.skill}${s.impact ? ` · ${s.impact}` : ""} · from your own ad data`, href: `${base}/skills/${s.slug}`, cta: "See the fix", boost: s.value ?? 0 });
 
   for (const t of f.tests) {
     const href = `${base}/tests/${t.id}`;
@@ -120,7 +140,7 @@ export function buildFeed(f: Facts): FeedItem[] {
       items.push({
         key: "video-upload", priority: 3, group: "improve",
         title: f.weekly.lastVideoUpload ? "Upload fresh TikTok Shop video performance" : "Upload your TikTok Shop video performance",
-        detail: "Briefs are only as current as the sales data behind them.", href: `${base}/briefs`, cta: "Upload",
+        detail: "Briefs are only as current as the sales data behind them.", href: `${base}/data`, cta: "Upload",
       });
   }
 

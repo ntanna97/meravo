@@ -7,30 +7,24 @@ import { Wordmark, Icon } from "./identity";
 import { signOut } from "@/app/app/actions";
 import { resetDemo } from "@/app/demo/actions";
 
-// Three areas, matching how we explain Meravo: Find what sells, Make content that sells, Sell through creators.
+// The customer's path: start here → find what sells → make content → sell through creators → measure.
 const groups = [
   {
-    label: "Workspace",
+    label: "Start here",
     links: [
       ["today", "Today"],
-      ["data", "Upload your data"],
-      ["brand", "Brand memory"],
+      ["data", "Your data"],
       ["connections", "Connections"],
-    ],
-  },
-  {
-    label: "Skills",
-    links: [
-      ["skills", "All skills"],
-      ["skills/data", "Data feeds"],
+      ["brand", "Brand memory"],
     ],
   },
   {
     label: "Find what sells",
     links: [
-      ["market", "Skincare sales"],
-      ["discover", "Top content"],
       ["teardown", "Creative teardown"],
+      ["discover", "Top content"],
+      ["market", "Skincare sales"],
+      ["library", "Content library"],
     ],
   },
   {
@@ -40,16 +34,19 @@ const groups = [
       ["products", "Products"],
       ["launch", "Launch kit"],
       ["briefs", "Weekly briefs"],
-      ["library", "Content library"],
       ["review", "Expert review"],
     ],
   },
   {
     label: "Sell through creators",
+    links: [["creators", "Creators"]],
+  },
+  {
+    label: "Measure",
     links: [
-      ["creators", "Creators"],
       ["tests", "Experiments"],
       ["economics", "Economics"],
+      ["skills", "Ad account checks"],
     ],
   },
 ];
@@ -58,12 +55,15 @@ export function WorkspaceShell({
   orgId,
   orgName,
   demo,
+  hide = [],
   children,
 }: {
   orgId: string;
   orgName: string;
   /** Set when this is the shared demo brand. */
   demo?: { owner: boolean; anonymous: boolean } | null;
+  /** Menu items to leave out (pages that are switched off for this account, e.g. the sales tracker before it runs). */
+  hide?: string[];
   children: ReactNode;
 }) {
   const drawer = useRef<HTMLDialogElement>(null);
@@ -96,7 +96,7 @@ export function WorkspaceShell({
         </button>
       </div>
       <nav aria-label="Main navigation">
-        {groups.map((group) => (
+        {groups.map((g) => ({ ...g, links: g.links.filter(([key]) => !hide.includes(key)) })).filter((g) => g.links.length).map((group) => (
           <div className="nav-group" key={group.label}>
             <p>{group.label}</p>
             {group.links.map(([key, label]) => (
@@ -161,7 +161,7 @@ export function WorkspaceShell({
           <div className="topbar-right">
             {active !== "data" && (
               <Link className="topbar-action secondary-button" href={`/app/${orgId}/data`}>
-                Upload your data
+                Upload data
               </Link>
             )}
             <Link href="/app" className="brand-switch" aria-label={`${orgName}: switch brand`}>

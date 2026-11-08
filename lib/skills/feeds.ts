@@ -388,3 +388,30 @@ export function normalize(feed: Feed, raw: Record<string, unknown>[]): Row[] {
 export function toExport(feed: Feed, rows: Row[]): Record<string, string | number>[] {
   return rows.map((r) => Object.fromEntries(feed.columns.map((c) => [c.label, r[c.key] ?? ""])));
 }
+
+/** Which ad report a CSV is, from its header row: every required column must be there; the feed whose columns
+ *  match most completely wins (ties: the feed with more matched columns). Null when nothing fits. */
+export function detectFeed(headers: string[]): Feed | null {
+  let best: { feed: Feed; score: number; hits: number } | null = null;
+  for (const feed of FEEDS) {
+    const { map, missing } = mapHeaders(feed, headers);
+    if (missing.length) continue;
+    const hits = Object.keys(map).length;
+    const score = hits / feed.columns.length;
+    if (!best || score > best.score || (score === best.score && hits > best.hits)) best = { feed, score, hits };
+  }
+  return best?.feed ?? null;
+}
+
+/** Rows keyed by the feed's column keys, read straight from the export's own headers. */
+export function feedRows(feed: Feed, headers: string[], records: Record<string, string>[]): Record<string, string | number>[] {
+  const { map } = mapHeaders(feed, headers);
+  return records.map((r) => {
+    const o: Record<string, string | number> = {};
+    for (const c of feed.columns) {
+      const v = map[c.key] === undefined ? "" : r[map[c.key]];
+      o[c.key] = c.type === "num" ? toNum(v) : String(v ?? "").trim();
+    }
+    return o;
+  });
+}

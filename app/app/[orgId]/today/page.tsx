@@ -7,13 +7,14 @@ import { BrandTabs } from "@/components/brand-tabs";
 import { availableProviders } from "@/lib/tiktok/config";
 import { buildFeed, type Facts, type FeedItem } from "@/lib/today";
 import { weekOf } from "@/lib/briefs/briefs";
+import { skillHeadlines } from "@/lib/skills/headline";
 
 export const metadata = { title: "Today · Meravo" };
 
 const GROUPS: Record<FeedItem["group"], string> = {
   decide: "Needs your decision",
   fix: "Something didn't finish",
-  do: "Waiting on you (outside Meravo)",
+  do: "To do this week",
   improve: "Make results better",
 };
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -431,7 +432,11 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
     supabase.from("commerce_uploads").select("created_at").eq("org_id", orgId).eq("kind", "shop_videos").eq("status", "completed").order("created_at", { ascending: false }).limit(1),
   ]);
 
+  const { data: orgRow } = await supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle();
+  const skillFindings = orgRow && !orgRow.is_demo ? await skillHeadlines(supabase, orgRow) : [];
+
   const feed = buildFeed({
+    skillFindings,
     tiktok: {
       canManage: connectionOwner?.role === "owner",
       available:

@@ -16,6 +16,8 @@ export const ACCOUNT_ID = /^(ads|ga4|meta|li|rd):[A-Za-z0-9_:.-]{1,80}$/;
 export type Provider = {
   id: ProviderId;
   name: string;
+  /** The company, for "Connect Google" and "Google is reviewing…". */
+  company: string;
   /** What the card says this connection covers. */
   covers: string;
   /** Env keys the website AND the kitchen need (names only; values live in Vercel / Trigger.dev). */
@@ -39,6 +41,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
   google: {
     id: "google",
     name: "Google Ads + Google Analytics",
+    company: "Google",
     covers: "Campaigns, search terms, keywords and Quality Score, assets, device, location and hour reports from Google Ads; the shopping funnel and daily store sales from Google Analytics 4.",
     env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADS_DEVELOPER_TOKEN"],
     enableFlag: "GOOGLE_CONNECTIONS_ENABLED",
@@ -54,6 +57,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
   meta: {
     id: "meta",
     name: "Meta (Facebook and Instagram ads)",
+    company: "Meta",
     covers: "Ads by day, results by frequency, device, region and hour, ad copy with results, and daily spend for the channel mix.",
     env: ["META_APP_ID", "META_APP_SECRET"],
     enableFlag: "META_CONNECTIONS_ENABLED",
@@ -69,6 +73,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
   linkedin: {
     id: "linkedin",
     name: "LinkedIn Ads",
+    company: "LinkedIn",
     covers: "Campaign spend, impressions, clicks, lead form opens and leads by week, and daily spend for the channel mix.",
     env: ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"],
     enableFlag: "LINKEDIN_CONNECTIONS_ENABLED",
@@ -84,6 +89,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
   reddit: {
     id: "reddit",
     name: "Reddit Ads",
+    company: "Reddit",
     covers: "Ad group spend, impressions, clicks and conversions by week and community, and daily spend for the channel mix.",
     env: ["REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"],
     enableFlag: "REDDIT_CONNECTIONS_ENABLED",

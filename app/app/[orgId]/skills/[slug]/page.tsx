@@ -12,12 +12,12 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
   const skill = skillBySlug(slug);
   if (!skill) notFound();
   const supabase = await createClient();
-  const { data: org } = await supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle();
+  const { data: org } = await supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle();
   if (!org) notFound();
   if (!skill.run) {
     return (
       <>
-        <Link href={`/app/${orgId}/skills`} className="text-sm underline">← All skills</Link>
+        <Link href={`/app/${orgId}/skills`} className="text-sm underline">← Ad account checks</Link>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight">{skill.name}</h1>
         <p className="mt-3 max-w-2xl">{skill.blurb}</p>
         <p className="mt-6 rounded-xl border p-5 text-sm" style={{ borderColor: "var(--border)" }}>Coming in batch {skill.batch}.</p>
@@ -29,7 +29,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
   const sample = used.some((u) => u.source === "sample");
   return (
     <>
-      <Link href={`/app/${orgId}/skills`} className="text-sm underline">← All skills</Link>
+      <Link href={`/app/${orgId}/skills`} className="text-sm underline">← Ad account checks</Link>
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">{skill.name}</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>{skill.platforms}</p>
@@ -37,8 +37,8 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
         <span style={{ color: "var(--muted)" }}>Runs on:</span>
         {used.map((u) => (
-          <Link key={u.feed} href={`/app/${orgId}/skills/data#${u.feed}`} className="rounded-full border px-2.5 py-1 hover:border-current/40" style={{ borderColor: "var(--border)", background: u.source !== "sample" ? "var(--pill-positive-bg)" : "var(--surface)" }}>
-            {feedById(u.feed)?.name ?? u.feed} · {u.source === "upload" ? `your file (${u.rows.toLocaleString()} rows)` : u.source === "sync" ? `from ${providerNames(u.providers)} (${u.rows.toLocaleString()} rows)` : "sample"}
+          <Link key={u.feed} href={`/app/${orgId}/data#${u.feed}`} className="rounded-full border px-2.5 py-1 hover:border-current/40" style={{ borderColor: "var(--border)", background: u.source !== "sample" ? "var(--pill-positive-bg)" : "var(--surface)" }}>
+            {feedById(u.feed)?.name ?? u.feed} · {u.source === "upload" ? `your file (${u.rows.toLocaleString()} rows)` : u.source === "sync" ? `from ${providerNames(u.providers)} (${u.rows.toLocaleString()} rows)` : u.source === "meravo" ? `from your ${providerNames(u.providers)} data in Meravo` : "sample"}
           </Link>
         ))}
       </div>
@@ -46,7 +46,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
         <p className="mt-4 rounded-xl px-4 py-3 text-sm" style={{ background: "var(--pill-warning-bg)", color: "var(--pill-warning-ink)" }}>
           Some of this runs on Meravo&apos;s sample account, not your numbers. Connect your ad accounts on{" "}
           <Link href={`/app/${orgId}/connections`} className="underline">Connections</Link>, or upload your exports on{" "}
-          <Link href={`/app/${orgId}/skills/data`} className="underline">Data feeds</Link>, to see your own results.
+          <Link href={`/app/${orgId}/data#ad-reports`} className="underline">Your data</Link>, to see your own results.
         </p>
       )}
       <div className="mt-8">
@@ -54,6 +54,11 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
       </div>
     </>
   );
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ orgId: string; slug: string }> }) {
+  const { slug } = await params;
+  return { title: `${skillBySlug(slug)?.name ?? "Skill"} · Meravo` };
 }
 
 export default function Page(props: { params: Promise<{ orgId: string; slug: string }> }) {

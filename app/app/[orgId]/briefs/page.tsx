@@ -9,7 +9,7 @@ import { label } from "@/lib/content/tags";
 import { weekOf } from "@/lib/briefs/briefs";
 import type { GuardFinding } from "@/lib/content/hypotheses";
 import { AutoRefresh } from "../products/import/[importId]/auto-refresh";
-import { CommerceUpload } from "../economics/commerce-upload";
+import { DataLink } from "@/components/data-link";
 import { decideHypothesis } from "../products/[productId]/hypothesis-actions";
 import { createTestPlan } from "../tests/actions";
 import { requestShortlist } from "../creators/actions";
@@ -47,9 +47,20 @@ function SalesPanel({ dims, overall, labelled, total }: { dims: { dim: "hook_typ
         <p className="text-sm opacity-70">Typical: <span className="font-semibold">{usd(overall)}</span> sales per 1,000 views · {labelled} of {total} videos labelled</p>
       </div>
       <p className="mt-1 text-sm opacity-70">Sales per 1,000 views for each kind of video, compared with your typical video. Groups under 5 videos are a weak signal.</p>
+      <p className="mt-1 text-xs opacity-60">Sales here are what TikTok credits to each video in your video performance export, over the whole period that export covers. Economics counts orders in the dates you pick, so the two totals won&apos;t match.</p>
       <div className="mt-4 grid gap-6 md:grid-cols-3">
-        {dims.map((d) => {
+        {dims.map((d, di) => {
           const max = Math.max(1, ...d.rows.map((r) => r.gmv_per_1k ?? 0));
+          // When two groupings split the videos exactly the same way (every "Calls out a problem" video is also a
+          // "Talking head"), showing both repeats the same numbers: say so once instead.
+          const sig = (x: typeof d) => x.rows.map((r) => `${r.videos}:${r.views}:${r.gmv_per_1k}`).sort().join("|");
+          const same = d.rows.length > 1 ? dims.slice(0, di).find((o) => sig(o) === sig(d)) : undefined;
+          if (same) return (
+            <div key={d.dim}>
+              <h3 className="text-sm font-semibold">{d.name}</h3>
+              <p className="mt-2 text-sm opacity-70">Lines up exactly with {same.name.toLowerCase()} in your videos, so the numbers are the same. Mix it up in your next briefs to learn which one matters.</p>
+            </div>
+          );
           return (
             <div key={d.dim}>
               <h3 className="text-sm font-semibold">{d.name}</h3>
@@ -266,7 +277,7 @@ async function Briefs({
             Upload your TikTok Shop video performance export: each video with its views, orders and sales. Briefs work without it, but
             they&apos;re much sharper with it.
           </p>
-          <div className="mt-4"><CommerceUpload orgId={orgId} kinds={["shop_videos"]} /></div>
+          <DataLink orgId={orgId} what="Seller Center → Analytics → Videos → Export, then drop it there." />
         </section>
       ) : (
         <SalesPanel dims={dims} overall={overall} labelled={labelled} total={vids.length} />
@@ -278,7 +289,7 @@ async function Briefs({
           {ranked.length > 0 ? (
             <ActionForm action={requestWeeklyBriefs.bind(null, orgId)} className="flex flex-wrap items-center gap-2">
               <select name="product_id" defaultValue={productId ?? undefined} className={`${inputClass} max-w-xs`} aria-label="Hero product">
-                {ranked.map((p) => <option key={p.id} value={p.id}>{p.name}{salesBy.get(p.id) ? ` · ${usd(salesBy.get(p.id) ?? 0)} sales` : ""}</option>)}
+                {ranked.map((p) => <option key={p.id} value={p.id}>{p.name}{salesBy.get(p.id) ? ` · ${usd(salesBy.get(p.id) ?? 0)} from videos` : ""}</option>)}
               </select>
               <button disabled={working} className={buttonClass}>{working ? "Writing briefs…" : thisWeek ? "Write fresh briefs" : "Write this week's briefs"}</button>
             </ActionForm>
@@ -363,7 +374,7 @@ async function Briefs({
 
       {pastRuns.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-lg font-semibold">Earlier weeks</h2>
+          <h2 id="earlier" className="scroll-mt-24 text-lg font-semibold">Earlier weeks</h2>
           <ul className="mt-3 space-y-3 text-sm">
             {pastRuns.map((r) => (
               <li key={r.id} className="rounded-xl border border-current/15 p-4">
@@ -381,10 +392,10 @@ async function Briefs({
       )}
 
       {vids.length > 0 && (
-        <details className="mt-10 rounded-xl border border-current/15 p-5">
-          <summary className="cursor-pointer font-medium">Upload a newer video performance export</summary>
-          <div className="mt-4"><CommerceUpload orgId={orgId} kinds={["shop_videos"]} /></div>
-        </details>
+        <section className="mt-10 rounded-xl border border-current/15 p-5">
+          <h2 className="font-medium">Newer video performance export?</h2>
+          <DataLink orgId={orgId} what="Drop it on Your data; briefs use the newest one." />
+        </section>
       )}
       {(uploads ?? []).length > 0 && (
         <ul className="mt-4 space-y-1 text-xs opacity-70">

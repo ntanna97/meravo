@@ -10,7 +10,7 @@ import { loadListingState, loadRanking } from "@/lib/sku/load";
 import { pilotListings, toWrite } from "@/lib/sku/pilot-listings";
 import { writePilotListings } from "./actions";
 import { AutoRefresh } from "../../products/import/[importId]/auto-refresh";
-import { CommerceUpload } from "../../economics/commerce-upload";
+import { DataLink } from "@/components/data-link";
 
 export const metadata = { title: "SKU priority · Meravo" };
 
@@ -94,7 +94,7 @@ async function Priority({ params, searchParams }: { params: Promise<{ orgId: str
       <section className="mt-8 rounded-xl border border-current/15 p-5">
         <h2 className="text-lg font-semibold">Upload your sales</h2>
         <p className="mt-1 text-sm opacity-70">Amazon, your own website, or both. Your newest upload for each channel is used; the one before it shows the trend.</p>
-        <div className="mt-4"><CommerceUpload orgId={orgId} kinds={["amazon_sales", "dtc_sales"]} /></div>
+        <DataLink orgId={orgId} what="Drop the Amazon Business Report and your Shopify orders export there;" hint="Amazon's dates are read from the file name." />
         {ups.length > 0 && (
           <ul className="mt-4 space-y-1 text-xs opacity-75">
             {ups.slice(0, 6).map((u) => (

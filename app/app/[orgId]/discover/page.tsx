@@ -210,7 +210,9 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
 
       {sources.length === 0 ? (
         <p className="mt-8 text-sm opacity-80">
-          Nothing here yet. {org.is_demo ? "" : isOwner ? "Save the settings above and click Refresh now (or wait for Monday)." : "Ask a brand owner to switch the weekly refresh on."}
+          {org.is_demo
+            ? "The demo brand doesn't collect public data. In your own brand, an owner switches on the weekly refresh above, and every Monday this fills with the most-viewed recent videos in your category, across TikTok, and TikTok's own top ads, each with a “Will this sell?” score and a “Break this down” button."
+            : `Nothing here yet. ${isOwner ? "Save the settings above and click Refresh now (or wait for Monday)." : "Ask a brand owner to switch the weekly refresh on."}`}
         </p>
       ) : tab !== "ads" ? (
         <>
