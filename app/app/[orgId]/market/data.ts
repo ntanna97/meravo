@@ -24,7 +24,7 @@ export async function videosFor(supabase: Client, ids: string[]): Promise<Map<st
   const out = new Map<string, MarketVideo>();
   const uniq = [...new Set(ids)];
   for (let i = 0; i < uniq.length; i += 100) {
-    const { data } = await supabase.from("content_videos").select("id, url, caption, author_handle, views, posted_at").in("id", uniq.slice(i, i + 100));
+    const { data } = await supabase.from("content_videos").select("id, url, caption, author_handle, views, posted_at, cover_url").in("id", uniq.slice(i, i + 100));
     for (const v of (data ?? []) as MarketVideo[]) out.set(v.id, v);
   }
   return out;

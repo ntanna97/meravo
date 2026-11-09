@@ -22,6 +22,8 @@ import { scoreEvidence } from "@/lib/market/client-data";
 import { PredictionCheckLine } from "@/components/prediction-check";
 import { predictionCheck, reportCard, type PredictionCheck } from "@/lib/market/prediction";
 import { predictionInputs } from "@/lib/market/prediction-data";
+import { PerK } from "@/components/per-k";
+import { VideoThumb } from "@/components/video-thumb";
 
 export const metadata = { title: "Weekly briefs · Meravo" };
 
@@ -45,7 +47,7 @@ function SalesPanel({ dims, overall, labelled, total }: { dims: { dim: "hook_typ
     <section className="mt-8 rounded-xl border border-current/15 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-lg font-semibold">What&apos;s selling</h2>
-        <p className="text-sm opacity-70">Typical: <span className="font-semibold">{usd(overall)}</span> sales per 1,000 views · {labelled} of {total} videos labelled</p>
+        <p className="text-sm opacity-70">Typical: <PerK value={overall} size="sm" /> · {labelled} of {total} videos labelled</p>
       </div>
       <p className="mt-1 text-sm opacity-70">Sales per 1,000 views for each kind of video, compared with your typical video. Groups under 5 videos are a weak signal.</p>
       <p className="mt-1 text-xs opacity-60">Sales here are what TikTok credits to each video in your video performance export, over the whole period that export covers. Economics counts orders in the dates you pick, so the two totals won&apos;t match.</p>
@@ -71,7 +73,7 @@ function SalesPanel({ dims, overall, labelled, total }: { dims: { dim: "hook_typ
                     <li key={r.value} title={`${r.videos} videos · ${num(r.views)} views`}>
                       <div className="flex justify-between gap-2">
                         <span className="truncate">{label(d.dim, r.value)}{r.videos < 5 ? " ·  weak" : ""}</span>
-                        <span className="shrink-0 tabular-nums">{usd(r.gmv_per_1k)}{r.lift !== null && <span className={r.lift >= 0 ? "text-emerald-700" : "text-amber-700"}> {r.lift >= 0 ? "+" : ""}{Math.round(r.lift * 100)}%</span>}</span>
+                        <span className="shrink-0 tabular-nums"><PerK value={r.gmv_per_1k} size="sm" />{r.lift !== null && <span className={r.lift >= 0 ? "text-emerald-700" : "text-amber-700"}> {r.lift >= 0 ? "+" : ""}{Math.round(r.lift * 100)}%</span>}</span>
                       </div>
                       <div className="mt-1 h-1.5 rounded bg-current/10"><div className="h-1.5 rounded bg-[var(--accent)]" style={{ width: `${Math.max(3, ((r.gmv_per_1k ?? 0) / max) * 100)}%` }} /></div>
                     </li>
@@ -117,7 +119,7 @@ function BriefCard({ orgId, idea, decision, tests, shortlists, evidence, positio
             <p className="text-xs opacity-60">Who should film it</p>
             <p className="mt-1">{b.creator_profile}</p>
             <p className="mt-4 text-xs opacity-60">The number to beat</p>
-            <p className="mt-1"><span className="font-semibold">{usd(b.target_gmv_per_1k)}</span> sales per 1,000 views</p>
+            <p className="mt-1"><PerK value={b.target_gmv_per_1k} size="md" /></p>
             <p className="mt-4 text-xs opacity-60">Format</p>
             <p className="mt-1">{label("hook_type", idea.hook_type)} hook · {label("format", idea.format)} · {label("demo_style", idea.demo_style)} · {label("cta", idea.cta)}</p>
           </div>
@@ -130,7 +132,7 @@ function BriefCard({ orgId, idea, decision, tests, shortlists, evidence, positio
         {b?.sales_evidence?.top?.length ? (
           <ul className="mt-2 space-y-1">
             {b.sales_evidence.top.map((t, i) => (
-              <li key={i} className="opacity-80">@{t.creator ?? "creator"}: {usd(t.gmv)} from {num(t.views)} views ({usd(t.gmv_per_1k)} per 1,000) — “{(t.caption ?? "").slice(0, 90)}”</li>
+              <li key={i} className="flex items-center gap-3"><VideoThumb handle={t.creator} size="xs" /><span className="opacity-80">@{t.creator ?? "creator"}: {usd(t.gmv)} from {num(t.views)} views · <PerK value={t.gmv_per_1k} size="sm" /> — “{(t.caption ?? "").slice(0, 90)}”</span></li>
             ))}
           </ul>
         ) : null}

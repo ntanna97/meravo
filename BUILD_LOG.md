@@ -112,7 +112,18 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ---
 
+- **Sales per 1,000 views**: how much a video sold for every 1,000 people who watched it. Meravo's main score for a video, shown with a yellow stripe.
+- **Weekly loop**: the four steps Meravo runs every week: brief, creators, sales, test.
+
 ## Log
+
+### 2026-11-09 — Today shows the weekly loop, and Meravo's own number looks the same everywhere
+**What we did:** Today now opens with the same four-step week as the homepage (Monday the brief, Tuesday creators, Thursday sales, Monday again a test) and shows where each product is in it. "Sales per 1,000 views" is now always drawn the same way: the number on a yellow highlighter stripe, then "per 1,000 views". Videos now show as small tall phone shapes in the content library, the skincare tracker and weekly briefs.
+**Why:** These are things only Meravo shows. Using them everywhere makes the app recognisably Meravo, not any analytics tool.
+**It's like…:** A restaurant's signature dish, served on the same plate every time, so you know whose kitchen it came from.
+**How Neil can check it worked:** Open the demo brand's Today page: the four coloured days sit at the top with products underneath. Open Weekly briefs: every "per 1,000 views" number has the yellow stripe. Open Content library: each video has a phone-shaped picture.
+**Anything scary or important?** Nothing scary. No new tables, no costs, no secrets.
+**Next step:** Replace the homepage's logo strip, giant footer word and decorative switches with Meravo's own material.
 
 ### 2026-11-09 — Numbers are big type, statuses are coloured words
 **What we did:** Rows of little number boxes became one line of big numbers. Pill-shaped tags ("Urgent", "Sample data") became a coloured word with a dot. Numbers in tables line up on the right. The long grey paragraph at the top of each page became one line saying what that page found today, with "How this works" tucked under it when it matters.

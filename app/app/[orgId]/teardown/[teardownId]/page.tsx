@@ -8,6 +8,7 @@ import { WriteBriefForm } from "../../briefs/write-brief-form";
 import { fmtSec, formatValue, THEMES, type ThemeKey, type ThemeResult } from "@/lib/teardown/schema";
 import { tiktokUrl } from "@/lib/teardown/compare";
 import { kindLabel } from "@/lib/teardown/side-by-side";
+import { PerK } from "@/components/per-k";
 
 export const metadata = { title: "Teardown · Meravo" };
 
@@ -60,7 +61,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
               ? `TikTok ad${ad?.likes ? ` · ${compact(Number(ad.likes))} likes` : ""} (TikTok Creative Center)`
               : publicMode
               ? `${compact(views)} views · ${(Number(row.engagement_rate) * 100).toFixed(1)}% engagement (public data, no sales)`
-              : `${usd(gmv)} sales · ${compact(views)} views · ${views ? usd((gmv / views) * 1000) : "–"} per 1,000 views`}
+              : <>{usd(gmv)} sales · {compact(views)} views · <PerK value={views ? (gmv / views) * 1000 : null} size="sm" /></>}
             {row.duration_s ? ` · ${fmtSec(Number(row.duration_s))} long` : ""}
           </p>
         </div>
