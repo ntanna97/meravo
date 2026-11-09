@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
+import { Status } from "@/components/status";
 import { CHECKS, stateOf, summary, type Group, type Row } from "@/lib/testkit/checklist";
 import { KIT_FILES } from "@/lib/testkit/kit";
 
@@ -10,10 +11,10 @@ export const metadata = { title: "Test checklist · Meravo" };
 
 const GROUPS: Group[] = ["Set up", "Public data", "Sales (test kit)", "Creators", "Skincare market"];
 const BADGE = {
-  pass: { text: "Works", cls: "bg-emerald-600 text-white" },
-  fail: { text: "Failed", cls: "bg-red-600 text-white" },
-  running: { text: "Running", cls: "bg-amber-400 text-amber-950" },
-  todo: { text: "Not tried", cls: "bg-current/10" },
+  pass: { text: "Works", tone: "good" },
+  fail: { text: "Failed", tone: "urgent" },
+  running: { text: "Running", tone: "warn" },
+  todo: { text: "Not tried", tone: "neutral" },
 } as const;
 const when = (s: string | null) => (s ? new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) : "");
 
@@ -40,11 +41,16 @@ async function Checklist({ params }: { params: Promise<{ orgId: string }> }) {
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="today" />
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Test checklist</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Admin only. Every Meravo step, in order, with what the database says happened in <strong>{org.name}</strong>. Green = it worked at least once.
-        Red = the latest try failed (the reason is shown). Costs are rough and come out of this brand&apos;s monthly caps.
+      <p className="page-summary">
+        <strong>{sum.pass} of {sum.total} steps work</strong>{sum.fail ? ` · ${sum.fail} failing` : ""} in {org.name} · admin only
       </p>
-      <p className="mt-3 text-lg font-semibold">{sum.pass} of {sum.total} steps work{sum.fail ? ` · ${sum.fail} failing` : ""}</p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-3xl opacity-80">
+          Every Meravo step, in order, with what the database says happened. &ldquo;Works&rdquo; = it worked at least once. &ldquo;Failed&rdquo; =
+          the latest try failed (the reason is shown). Costs are rough and come out of this brand&apos;s monthly caps.
+        </p>
+      </details>
 
       {!org.is_demo && (
         <section className="mt-6 rounded-xl border border-current/15 p-4">
@@ -74,7 +80,7 @@ async function Checklist({ params }: { params: Promise<{ orgId: string }> }) {
                 </div>
                 <div className="flex items-center gap-3">
                   {s.at && <span className="text-xs opacity-60">{when(s.at)}</span>}
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${BADGE[s.state].cls}`}>{BADGE[s.state].text}</span>
+                  <Status tone={BADGE[s.state].tone}>{BADGE[s.state].text}</Status>
                   <Link href={`/app/${orgId}/${c.path}`} className="text-xs underline">Open</Link>
                 </div>
               </li>

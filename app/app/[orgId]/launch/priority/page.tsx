@@ -11,6 +11,7 @@ import { pilotListings, toWrite } from "@/lib/sku/pilot-listings";
 import { writePilotListings } from "./actions";
 import { AutoRefresh } from "../../products/import/[importId]/auto-refresh";
 import { DataLink } from "@/components/data-link";
+import { Status } from "@/components/status";
 
 export const metadata = { title: "SKU priority · Meravo" };
 
@@ -43,9 +44,15 @@ async function Priority({ params, searchParams }: { params: Promise<{ orgId: str
       <AutoRefresh active={working} />
       <BrandTabs orgId={orgId} orgName={org.name} active="launch" />
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Which products to bring to TikTok Shop first</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Upload your Amazon and website sales. Meravo ranks every product by how well it already sells, its margin after TikTok Shop fees,
-        whether it&apos;s growing, and whether its claims and facts are ready for listings and creator briefs. Plain maths, no AI: every reason is shown.
+      <p className="page-summary">
+        {ranked.length === 0 ? (
+          "Ranks your products by sales, margin, growth and ready claims, so you know what to list first"
+        ) : (
+          <>
+            <strong>{top[0]?.name ?? ranked[0].name}</strong> comes first of {ranked.length} products
+            {hasSales ? ` · score ${(top[0] ?? ranked[0]).score}/100` : " · upload sales to rank by what already sells"}
+          </>
+        )}
       </p>
 
       {top.length > 0 && (
@@ -54,7 +61,7 @@ async function Priority({ params, searchParams }: { params: Promise<{ orgId: str
           <ol className="mt-3 grid gap-3 md:grid-cols-3">
             {top.map((r, i) => {
               const l = listingOf.get(r.product_id);
-              const tone = l?.state === "approved" ? "text-emerald-700" : l?.state === "ready" ? "text-sky-800" : l?.state === "blocked_by_check" || l?.state === "failed" ? "text-red-700" : "opacity-70";
+              const tone = l?.state === "approved" ? "good" : l?.state === "ready" ? "info" : l?.state === "blocked_by_check" || l?.state === "failed" ? "urgent" : "neutral";
               return (
                 <li key={r.product_id} className="flex flex-col rounded-lg border border-current/15 p-4 text-sm">
                   <p className="text-xs opacity-60">#{i + 1} · score {r.score}/100</p>
@@ -64,7 +71,7 @@ async function Priority({ params, searchParams }: { params: Promise<{ orgId: str
                   {l && (
                     <p className="mt-auto border-t border-current/10 pt-3">
                       <span className="text-xs opacity-60">TikTok Shop listing</span>
-                      <span className={`block font-medium ${tone}`}>{l.label}</span>
+                      <span className="block"><Status tone={tone}>{l.label}</Status></span>
                       {l.draft_id && <Link href={`/app/${orgId}/launch/${r.product_id}`} className="text-xs underline">{l.state === "ready" ? "Review and approve" : "Open"}</Link>}
                     </p>
                   )}

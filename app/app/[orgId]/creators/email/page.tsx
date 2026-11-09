@@ -29,10 +29,16 @@ async function EmailSettings({ params, searchParams }: { params: Promise<{ orgId
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
       <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Email settings</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Meravo can email your approved creator messages from your own domain, and bring their replies into the inbox. Every email carries your
-        postal address and an unsubscribe link (the law requires both); unsubscribes and spam complaints go straight to do-not-contact.
+      <p className="page-summary">
+        {!s ? "Email your approved creator messages from your own domain" : <>Sending is <strong>{s.enabled ? "on" : "off"}</strong> · {sent} sent in the last 30 days</>}
       </p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-3xl opacity-80">
+          Replies come back into the inbox. Every email carries your postal address and an unsubscribe link (the law requires both);
+          unsubscribes and spam complaints go straight to do-not-contact.
+        </p>
+      </details>
       {sp.saved === "1" && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Saved.</p>}
       {s && (
         <p className="mt-4 text-sm">Last 30 days: <span className="font-semibold">{sent}</span> sent · {count("delivered")} delivered · {count("bounced")} bounced · {count("complained")} spam complaints · {count("failed") + count("blocked")} not sent.</p>

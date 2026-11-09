@@ -18,6 +18,7 @@ async function ImportShell({ params }: { params: Promise<{ orgId: string }> }) {
         <Link href={`/app/${orgId}/products`} className="underline">{org.name}</Link>
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Import products from a spreadsheet</h1>
+      <p className="page-summary">Pick a CSV, check the columns we matched, then import · nothing is saved until you confirm</p>
       <ImportWizard orgId={orgId} />
     </>
   );

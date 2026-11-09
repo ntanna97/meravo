@@ -1,3 +1,4 @@
+import { Status } from "@/components/status";
 import type { PredictionCheck } from "@/lib/market/prediction";
 import { MIN_VIEWS } from "@/lib/market/prediction";
 
@@ -18,8 +19,8 @@ export function PredictionCheckLine({ check }: { check: PredictionCheck }) {
       <>
         {check.predicted !== null ? <>predicted <strong>{check.predicted}×</strong> → actually <strong>{check.actual}×</strong> your average</> : <>actually <strong>{check.actual}×</strong> your average (not scored when written)</>}
         <span className="opacity-70"> · {check.videos} video{check.videos === 1 ? "" : "s"}, {k(check.views)} views</span>
-        {check.verdict === "right" && <span> · called it</span>}
-        {check.verdict === "wrong" && <span> · missed</span>}
+        {check.verdict === "right" && <> · <Status tone="good">called it</Status></>}
+        {check.verdict === "wrong" && <> · <Status tone="warn">missed</Status></>}
       </>
     );
   }

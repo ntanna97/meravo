@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
+import { Status } from "@/components/status";
 import { inputClass } from "@/lib/ui";
 import { shopifyConfig } from "@/lib/shopify/shopify";
 import { connectShopify, disconnectShopify, refreshShopify } from "./shopify-actions";
@@ -25,7 +26,7 @@ export async function ShopifyCard({ orgId, isOwner, notice }: { orgId: string; i
     <section className="mt-8 rounded-xl border border-current/15 p-5" aria-labelledby="shopify-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="shopify-title" className="text-lg font-semibold">Shopify</h2>
-        <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${status === "connected" ? "bg-emerald-700 text-white" : status === "needs_attention" ? "bg-amber-200 text-amber-950" : "bg-current/10"}`}>{STATUS[status]}</span>
+        <Status tone={status === "connected" ? "good" : status === "needs_attention" ? "warn" : status === "checking" ? "info" : "neutral"}>{STATUS[status]}</Status>
       </div>
       <p className="mt-1 max-w-3xl text-sm opacity-80">
         Reads your products and stock, so Meravo can warn you before approving a sample that&apos;s out of stock. Next, it will create gifted

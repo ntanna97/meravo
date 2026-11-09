@@ -6,6 +6,7 @@ import { skillBySlug } from "@/lib/skills/registry";
 import { feedById } from "@/lib/skills/feeds";
 import { loadSkillData, providerNames } from "@/lib/skills/load";
 import { SkillReport } from "@/components/skills/report";
+import { Status } from "@/components/status";
 
 async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: string }> }) {
   const { orgId, slug } = await params;
@@ -19,14 +20,14 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
       <>
         <Link href={`/app/${orgId}/skills`} className="text-sm underline">← Ad account checks</Link>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight">{skill.name}</h1>
-        <p className="mt-3 max-w-2xl">{skill.blurb}</p>
-        <p className="mt-6 rounded-xl border border-current/15 p-5 text-sm">Coming in batch {skill.batch}.</p>
+        <p className="page-summary"><Status>Coming in batch {skill.batch}</Status> · {skill.blurb}</p>
       </>
     );
   }
   const { data, used } = await loadSkillData(supabase, org, skill.feeds);
   const result = skill.run(data);
   const sample = used.some((u) => u.source === "sample");
+  const fixFirst = result.findings.filter((f) => f.severity === "high").length;
   return (
     <>
       <Link href={`/app/${orgId}/skills`} className="text-sm underline">← Ad account checks</Link>
@@ -34,6 +35,10 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
         <h1 className="text-3xl font-semibold tracking-tight">{skill.name}</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>{skill.platforms}</p>
       </div>
+      <p className="page-summary">
+        <strong>{result.findings.length} {result.findings.length === 1 ? "thing" : "things"} to do</strong>
+        {fixFirst ? ` · ${fixFirst} to fix first` : ""} · {sample ? "partly on a sample account" : "on your own data"}
+      </p>
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
         <span style={{ color: "var(--muted)" }}>Runs on:</span>
         {used.map((u) => (

@@ -34,12 +34,17 @@ async function FollowUps({ params }: { params: Promise<{ orgId: string }> }) {
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
       <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Follow-ups</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Suggested by real events: no reply after 5 days (one nudge, never more), a sample approved, delayed or delivered, a quiet spell after
-        delivery (always optional for the creator), a new post, or strong sales. A creator&apos;s reply or an opt-out cancels what&apos;s pending.
-        Meravo drafts; you approve and send. Writing one costs under a cent.
+      <p className="page-summary">
+        {visible.length === 0 ? "No follow-ups due right now" : <><strong>{visible.length} follow-up{visible.length === 1 ? "" : "s"}</strong> to write, approve or send</>}
       </p>
-      <p className="mt-2 text-xs opacity-75">Mode: Assist (you send every message). Automatic sending waits for TikTok&apos;s affiliate messaging connection.</p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-3xl opacity-80">
+          Suggested by real events: no reply after 5 days (one nudge, never more), a sample approved, delayed or delivered, a quiet spell after
+          delivery (always optional for the creator), a new post, or strong sales. A creator&apos;s reply or an opt-out cancels what&apos;s pending.
+          Meravo drafts; you approve and send every message. Writing one costs under a cent.
+        </p>
+      </details>
       {visible.length === 0 ? <p className="mt-6 text-sm opacity-80">Nothing to follow up right now.</p> : (
         <div className="mt-6 grid gap-3 lg:grid-cols-2">
           {visible.map((r) => (

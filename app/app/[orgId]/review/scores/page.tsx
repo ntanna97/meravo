@@ -28,6 +28,9 @@ async function Scores({ params }: { params: Promise<{ orgId: string }> }) {
       <BrandTabs orgId={orgId} orgName={org.name} active="review" />
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">Expert review</h1>
       <ReviewTabs orgId={orgId} active="scores" />
+      <p className="page-summary">
+        <strong>{videos.length} video{videos.length === 1 ? "" : "s"}</strong> scored by {raters.length} expert{raters.length === 1 ? "" : "s"} · {data.ratings.length} ratings in all
+      </p>
 
       {data.ratings.length === 0 ? (
         <p className="mt-6 rounded-xl border border-current/15 p-5 text-sm">

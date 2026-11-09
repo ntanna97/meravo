@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
+import { Status } from "@/components/status";
 import { INTENTS, type Intent } from "@/lib/creators/inbox";
 
 export const metadata = { title: "Creator inbox · Meravo" };
@@ -29,14 +30,15 @@ async function Inbox({ params }: { params: Promise<{ orgId: string }> }) {
     return { ...m, s, answered, rank: answered ? 3 : s?.needs_human ? 0 : s?.intent === "opt_out" ? 2 : 1 };
   }).sort((a, b) => a.rank - b.rank || b.sent_at.localeCompare(a.sent_at));
 
+  const toAnswer = rows.filter((r) => !r.answered).length;
+  const needPerson = rows.filter((r) => !r.answered && r.s?.needs_human).length;
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
       <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Creator inbox</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Every reply you&apos;ve pasted in, newest first, with the ones that need a person at the top. Open a creator to answer.
-        When TikTok&apos;s affiliate messaging is connected, replies will arrive here on their own.
+      <p className="page-summary">
+        {rows.length === 0 ? "Creator replies you paste in land here" : <><strong>{needPerson} repl{needPerson === 1 ? "y needs" : "ies need"} a person</strong> · {toAnswer} to answer</>}
       </p>
       {rows.length === 0 ? <p className="mt-6 text-sm opacity-80">No replies yet. On a creator&apos;s page, open Conversation and paste their reply.</p> : (
         <ul className="mt-6 divide-y divide-current/10 rounded-xl border border-current/15 text-sm">
@@ -46,8 +48,8 @@ async function Inbox({ params }: { params: Promise<{ orgId: string }> }) {
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">@{one(r.brand_creators as unknown as { handle: string } | null)?.handle} <span className="font-normal opacity-75">· {one(r.products as unknown as { name: string } | null)?.name}</span></span>
                   <span className="flex items-center gap-2 text-xs">
-                    {r.s?.needs_human && <span className="rounded-full bg-amber-200 px-2 py-0.5 font-semibold text-amber-950">Needs a person</span>}
-                    {r.s?.intent && <span className="rounded-full bg-current/10 px-2 py-0.5">{INTENTS[r.s.intent]}</span>}
+                    {r.s?.needs_human && <Status tone="warn">Needs a person</Status>}
+                    {r.s?.intent && <Status>{INTENTS[r.s.intent]}</Status>}
                     {r.answered ? <span className="opacity-75">Answered</span> : <span className="font-semibold">To answer</span>}
                     <span className="opacity-75">{when(r.sent_at)}</span>
                   </span>

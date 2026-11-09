@@ -173,10 +173,10 @@ async function Library({
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">
         Content library
       </h1>
-      <p className="mt-2 text-sm opacity-70">
-        Explore public TikTok signals: performance, captions, creators and
-        spoken scripts. Collections and search activity stay private to your
-        brand.
+      <p className="page-summary">
+        {videos.length > 0 ? (
+          <><strong>{videos.length}{videos.length >= 150 ? "+" : ""} public videos</strong> {selected ? "in this collection" : `from ${(collections ?? []).length} collection${(collections ?? []).length === 1 ? "" : "s"}`} · searches stay private to your brand</>
+        ) : "Public TikTok videos you collect, with their captions, creators and scripts. Searches stay private."}
       </p>
 
       {org.is_demo ? (

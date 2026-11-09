@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { ActionForm } from "@/components/action-form";
-import { THEMES } from "@/lib/teardown/schema";
-import { SELECT, type Finding } from "@/lib/teardown/compare";
+import { SELECT, headlineFindings, type Finding } from "@/lib/teardown/compare";
+import { Status } from "@/components/status";
 import { AutoRefresh } from "../products/import/[importId]/auto-refresh";
 import { requestTeardowns } from "./actions";
 import { Findings } from "./findings";
@@ -36,6 +36,7 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
   const working = latest?.status === "pending" || latest?.status === "running";
   const withFindings = ((runs ?? []) as Run[]).find((r) => r.status === "completed" && r.findings.length > 0) ?? null;
 
+  const topFinding = withFindings ? headlineFindings(withFindings.findings)[0] ?? null : null;
   // Newest teardown per video.
   const seen = new Set<string>();
   const list = ((cards ?? []) as Card[]).filter((c) => (seen.has(c.video_ref) ? false : (seen.add(c.video_ref), true)));
@@ -60,9 +61,9 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
       <BrandTabs orgId={orgId} orgName={org.name} active="teardown" />
       <div className="mt-6">
         <h1 className="text-3xl font-semibold tracking-tight">Creative teardown</h1>
-        <p className="mt-2 max-w-3xl text-sm opacity-70">
-          Your best-selling TikTok Shop videos, broken down second by second, and compared with your weaker ones. Six themes, each
-          with specific points tied to the exact second they happen: {THEMES.map((t) => t.label.toLowerCase()).join(", ")}.
+        <p className="page-summary">
+          {done.length > 0 ? <><strong>{done.length} breakdown{done.length === 1 ? "" : "s"}</strong>{topFinding ? <> · biggest difference: {topFinding.label.toLowerCase()} ({topFinding.top} vs {topFinding.weak})</> : null}</>
+            : "Your best-selling videos broken down second by second, against your weaker ones."}
         </p>
       </div>
 
@@ -128,7 +129,7 @@ async function Teardowns({ params }: { params: Promise<{ orgId: string }> }) {
                     )}
                   </div>
                   <div className="min-w-0 text-sm">
-                    <p className={`text-xs font-semibold ${c.cohort === "top" ? "text-emerald-800" : c.cohort === "picked" ? "text-[var(--accent)]" : "opacity-60"}`}>{kindLabel({ ...c, competitor_id: null })}</p>
+                    <p className="text-xs font-semibold"><Status tone={c.cohort === "top" ? "good" : c.cohort === "picked" ? "accent" : "neutral"}>{kindLabel({ ...c, competitor_id: null })}</Status></p>
                     <p className="mt-1 truncate font-medium">{c.creator ? `@${c.creator}` : "Unknown creator"}</p>
                     <p className="truncate opacity-70">{c.caption ?? ""}</p>
                     <p className="mt-1 tabular-nums">

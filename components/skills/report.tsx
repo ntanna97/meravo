@@ -2,12 +2,14 @@
 import type { Block, Fmt, SkillResult } from "@/lib/skills/types";
 import { fmt } from "@/lib/skills/util";
 import { DownloadCsv } from "./download-csv";
+import { Figures } from "@/components/figures";
+import { Status } from "@/components/status";
 
 const SERIES = ["var(--accent)", "#c27a93", "#8b7d83", "#b7791f"];
 const SEV = {
-  high: { label: "Fix first", bg: "var(--pill-negative-bg)", ink: "var(--pill-negative-ink)" },
-  medium: { label: "Worth doing", bg: "var(--pill-warning-bg)", ink: "var(--pill-warning-ink)" },
-  low: { label: "Opportunity", bg: "var(--pill-positive-bg)", ink: "var(--pill-positive-ink)" },
+  high: { label: "Fix first", tone: "urgent" },
+  medium: { label: "Worth doing", tone: "warn" },
+  low: { label: "Opportunity", tone: "good" },
 } as const;
 
 function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
@@ -154,21 +156,13 @@ export function SkillReport({ result }: { result: SkillResult }) {
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
       <p className="max-w-3xl text-lg leading-relaxed [overflow-wrap:anywhere]">{result.summary}</p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {result.kpis.map((k) => (
-          <div key={k.label} className="rounded-xl border border-current/15 p-4">
-            <p className="text-xs" style={{ color: "var(--muted)" }}>{k.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums" style={{ color: k.tone === "good" ? "var(--positive)" : k.tone === "bad" ? "var(--negative)" : undefined }}>{k.value}</p>
-            {k.hint && <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{k.hint}</p>}
-          </div>
-        ))}
-      </div>
+      {result.kpis.length > 0 && <Figures items={result.kpis} />}
       {result.findings.length > 0 && (
         <Card title="What to do">
           <ol className="grid gap-4">
             {result.findings.map((f, i) => (
               <li key={i} className="grid grid-cols-[auto_1fr] gap-3">
-                <span className="mt-0.5 h-fit rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap" style={{ background: SEV[f.severity].bg, color: SEV[f.severity].ink }}>{SEV[f.severity].label}</span>
+                <Status tone={SEV[f.severity].tone} className="mt-0.5 h-fit whitespace-nowrap">{SEV[f.severity].label}</Status>
                 <div>
                   <p className="font-medium">{f.title}{f.impact && <span className="ml-2 text-sm font-normal" style={{ color: "var(--muted)" }}>· {f.impact}</span>}</p>
                   <p className="mt-0.5 text-sm" style={{ color: "var(--muted)" }}>{f.detail}</p>

@@ -33,6 +33,9 @@ async function ProductList({ params }: { params: Promise<{ orgId: string }> }) {
     .order("created_at", { ascending: false });
 
   if (productsError) throw new Error("Could not load your catalog");
+  const allClaims = (products ?? []).flatMap((p) => p.product_claims ?? []);
+  const claimTotal = allClaims.length;
+  const verifiedTotal = allClaims.filter((c) => c.status === "verified").length;
 
   return (
     <>
@@ -47,9 +50,17 @@ async function ProductList({ params }: { params: Promise<{ orgId: string }> }) {
         </Link>
       </div>
 
-      <p className="mt-3 text-sm opacity-70">
-        Your catalog, ingredients and verified claims. The product truth behind
-        every creative direction.
+      <p className="page-summary">
+        {products && products.length > 0 ? (
+          <>
+            <strong>
+              {products.length} {products.length === 1 ? "product" : "products"}
+            </strong>{" "}
+            · {verifiedTotal} of {claimTotal} claims verified
+          </>
+        ) : (
+          "Your catalog, ingredients and verified claims: the facts behind every idea"
+        )}
       </p>
       {products && products.length > 0 ? (
         <ul className="mt-8 divide-y divide-current/10 rounded-xl border border-current/15">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
+import { Status } from "@/components/status";
 import { DATA_KINDS, missingData, type DataKind } from "@/lib/data/detect";
 import { DataDrop } from "./data-drop";
 import { AdReports } from "./ad-reports";
@@ -29,17 +30,24 @@ async function DataPage({ params }: { params: Promise<{ orgId: string }> }) {
   const noCost = (products ?? []).filter((p) => p.unit_cost_cents === null).length;
   const todo = missingData(have, noCost);
   const recent = (uploads ?? []).slice(0, 8);
+  const kinds = Object.keys(DATA_KINDS) as DataKind[];
+  const added = kinds.filter((k) => have[k]).length;
 
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="data" />
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Your data</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        One place for every file. Drop all your exports at once: products, Amazon and Shopify sales, TikTok Shop and TikTok Ads exports,
-        test reports, and the Google, Meta, LinkedIn and Reddit reports the skills read. Meravo works out what each file is, fills in what it
-        needs (like the dates of an Amazon report) and imports them in the right order. Shoppers&apos; names, emails and addresses never leave
-        your browser. Accounts you sign in to on <Link href={`/app/${orgId}/connections`} className="underline">Connections</Link> fill themselves.
+      <p className="page-summary">
+        <strong>{added} of {kinds.length}</strong> kinds of file added · drop every export at once and Meravo sorts them ·{" "}
+        <Link href={`/app/${orgId}/connections`} className="underline">Connections</Link> fill themselves
       </p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-3xl opacity-80">
+          Meravo works out what each file is, fills in what it needs (like the dates of an Amazon report) and imports them in the right
+          order. Shoppers&apos; names, emails and addresses never leave your browser.
+        </p>
+      </details>
 
       {org.is_demo ? (
         <p className="mt-6 rounded-xl border border-current/15 p-5 text-sm opacity-80">The demo brand already has sample data, and uploads are switched off. Create your own brand to upload.</p>
@@ -54,7 +62,7 @@ async function DataPage({ params }: { params: Promise<{ orgId: string }> }) {
           <h3 className="mt-5 font-medium">Sales, products and TikTok files</h3>
           <ul className="mt-2 space-y-1 opacity-80">
             {(Object.keys(DATA_KINDS) as DataKind[]).map((k) => (
-              <li key={k}><span className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold ${have[k] ? "bg-emerald-100 text-emerald-800" : "bg-current/10"}`}>{have[k] ? "Added" : "Missing"}</span><span className="font-medium">{DATA_KINDS[k].label}</span>: {DATA_KINDS[k].where}</li>
+              <li key={k}><Status tone={have[k] ? "good" : "neutral"} className="mr-2">{have[k] ? "Added" : "Missing"}</Status><span className="font-medium">{DATA_KINDS[k].label}</span>: {DATA_KINDS[k].where}</li>
             ))}
           </ul>
         </div>

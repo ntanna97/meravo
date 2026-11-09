@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
+import { Status } from "@/components/status";
 import { buttonClass, inputClass } from "@/lib/ui";
 import { DIMENSIONS, draftBrief, draftOutreach, STAGES, TIERS, WEIGHTS, type Breakdown, type Dimension, type Stage, type Tier } from "@/lib/creators/match";
 import { addToCampaign } from "../crm-actions";
@@ -110,11 +111,18 @@ async function Shortlist({
         <h1 className="text-2xl font-semibold tracking-tight">Creators for &ldquo;{ideaFull?.title}&rdquo;</h1>
         <ExportButton rows={exportRows} fileName={`meravo-creators-${shortlistId.slice(0, 8)}.csv`} />
       </div>
-      <p className="mt-2 max-w-3xl text-sm opacity-70">
-        Ranked from creators whose videos are in your content library, by how well their videos fit this idea, how they perform,
-        whether they cover your category, and credibility signals. Meravo never contacts anyone: approve a message, send it yourself
-        (for example in TikTok Creator Marketplace), then record the stage here.
+      <p className="page-summary">
+        {sl.status === "completed"
+          ? <><strong>{matches.length} creator{matches.length === 1 ? "" : "s"}</strong> ranked for this idea · {approvalOf.size} message{approvalOf.size === 1 ? "" : "s"} approved</>
+          : "Ranking creators from your content library for this idea"}
       </p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-3xl opacity-80">
+          Ranked by how well their videos fit this idea, how they perform, whether they cover your category, and credibility signals.
+          Meravo never contacts anyone: approve a message, send it yourself (for example in TikTok Creator Marketplace), then record the stage here.
+        </p>
+      </details>
       {sp.approved === "1" && <p className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm">Message approved. Send it yourself, then mark the creator &ldquo;Invited&rdquo;.</p>}
       {working && <p className="mt-6 rounded-xl border border-current/15 p-5 opacity-70">The kitchen is scoring creators… a few seconds.</p>}
       {sl.status === "failed" && <p className="mt-6 text-red-600">That didn&apos;t finish: {sl.error}</p>}
@@ -138,14 +146,14 @@ async function Shortlist({
                 <p className="text-base font-semibold">
                   #{m.rank}{" "}
                   <Link href={`/app/${orgId}/creators/people/${c.id}`} className="underline">@{c.handle}</Link>
-                  {dncIds.has(c.id) && <span className="ml-2 text-sm font-semibold text-red-800">Do not contact</span>}
+                  {dncIds.has(c.id) && <Status tone="urgent" className="ml-2 text-sm">Do not contact</Status>}
                   {c.display_name && <span className="font-normal opacity-70"> · {c.display_name}</span>}
                   {c.verified && " (verified)"}
                 </p>
-                <span className="flex flex-wrap gap-2 text-xs font-medium">
-                  <span className="rounded-full bg-current/10 px-2 py-0.5">Match {m.score}/100</span>
-                  <span className="rounded-full bg-current/10 px-2 py-0.5">{TIERS[m.tier] ?? m.tier} · {fmt(c.followers)} followers</span>
-                  <span className={`rounded-full px-2 py-0.5 ${stage === "declined" ? "bg-current/10 line-through" : stage === "found" ? "bg-current/10" : "bg-emerald-600 text-white"}`}>{STAGES[stage]}</span>
+                <span className="flex flex-wrap items-baseline gap-3 text-xs">
+                  <span><strong className="tabular-nums">{m.score}</strong><span className="opacity-75">/100 match</span></span>
+                  <span className="opacity-80">{TIERS[m.tier] ?? m.tier} · {fmt(c.followers)} followers</span>
+                  <Status tone={stage === "found" || stage === "declined" ? "neutral" : "good"} className={stage === "declined" ? "line-through" : ""}>{STAGES[stage]}</Status>
                 </span>
               </div>
               {m.breakdown && (
@@ -159,7 +167,7 @@ async function Shortlist({
                 const joined = (camps ?? []).filter((k) => inCampaign.has(`${k.id}|${c.id}`));
                 return (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    {joined.map((k) => <span key={k.id} className="rounded-full bg-current/10 px-2 py-0.5">In {k.name}</span>)}
+                    {joined.map((k) => <Status key={k.id} tone="accent">In {k.name}</Status>)}
                     {open.length > 0 && (
                       <ActionForm action={addToCampaign.bind(null, orgId, `/app/${orgId}/creators/${shortlistId}`)} className="flex items-center gap-2">
                         <input type="hidden" name="creator_id" value={c.id} />

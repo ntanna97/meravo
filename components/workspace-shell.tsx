@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Wordmark, Icon } from "./identity";
 import { signOut } from "@/app/app/actions";
 import { resetDemo } from "@/app/demo/actions";
+import { NumberColumns } from "./number-columns";
 
 // The customer's path: start here → find what sells → make content → sell through creators → measure.
 const groups = [
@@ -197,6 +198,7 @@ export function WorkspaceShell({
           </div>
         )}
         {children}
+        <NumberColumns />
       </div>
     </div>
   );

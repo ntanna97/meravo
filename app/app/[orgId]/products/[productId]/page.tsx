@@ -9,13 +9,14 @@ import { ScoreBadge } from "@/components/brand-tabs";
 import { productScore } from "@/lib/completeness";
 import { FactCheckPanel } from "./fact-check-panel";
 import { HypothesisPanel } from "./hypothesis-panel";
+import { Status, type Tone } from "@/components/status";
 
 export const metadata = { title: "Product · Meravo" };
 
-const STATUS_STYLE: Record<string, string> = {
-  verified: "text-emerald-600",
-  unverified: "text-amber-600",
-  rejected: "text-red-600 line-through",
+const STATUS_TONE: Record<string, Tone> = {
+  verified: "good",
+  unverified: "warn",
+  rejected: "urgent",
 };
 
 function Fact({ label, value }: { label: string; value: string | null }) {
@@ -68,8 +69,9 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
         <Link href={`/app/${orgId}/products`} className="underline">{product.organizations?.name}</Link>
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">{product.name}</h1>
-      <p className="mt-2 text-sm">
+      <p className="page-summary">
         <ScoreBadge percent={score.percent} />
+        {" · "}<strong>{(claims ?? []).filter((c) => c.status === "verified").length} of {(claims ?? []).length}</strong> claims verified
         {score.missing.length > 0 && <span className="text-amber-600"> · Missing: {score.missing.join(", ")}</span>}
       </p>
 
@@ -96,7 +98,7 @@ async function ProductDetail({ params }: { params: Promise<{ orgId: string; prod
               <li key={c.id} className="rounded-xl border border-current/15 p-4">
                 <p className="font-medium">&ldquo;{c.claim_text}&rdquo;</p>
                 <p className="mt-1 text-sm opacity-70">
-                  <span className={STATUS_STYLE[c.status]}>{c.status}</span> · {SOURCE_LABELS[c.source_type]}
+                  <Status tone={STATUS_TONE[c.status] ?? "neutral"}>{c.status}</Status> · {SOURCE_LABELS[c.source_type]}
                   {c.source_url && (
                     <> · <a href={c.source_url} target="_blank" rel="noopener noreferrer nofollow" className="underline">source link</a></>
                   )}

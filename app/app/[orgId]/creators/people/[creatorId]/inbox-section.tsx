@@ -1,5 +1,6 @@
 import { ActionForm } from "@/components/action-form";
 import { inputClass } from "@/lib/ui";
+import { Status, type Tone } from "@/components/status";
 import { INTENTS, type Intent } from "@/lib/creators/inbox";
 import { addReply, approveReply, markStage, savePreference, suggestAgain } from "../../crm-actions";
 
@@ -11,9 +12,9 @@ export type SuggestionRow = {
 };
 
 const CHANNELS: [string, string][] = [["tiktok_im", "TikTok message"], ["creator_marketplace", "TikTok Creator Marketplace"], ["email", "Email"], ["instagram", "Instagram"], ["other", "Other"]];
-const TONE: Partial<Record<Intent, string>> = {
-  interested: "bg-emerald-700 text-white", wants_sample: "bg-emerald-700 text-white", opt_out: "bg-red-700 text-white",
-  needs_human: "bg-amber-200 text-amber-950", different_terms: "bg-amber-100 text-amber-950", declined: "bg-current/10",
+const TONE: Partial<Record<Intent, Tone>> = {
+  interested: "good", wants_sample: "good", opt_out: "urgent",
+  needs_human: "warn", different_terms: "warn", declined: "neutral",
 };
 const when = (s: string) => new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
 
@@ -61,7 +62,7 @@ export function InboxSection({
             {s?.status === "completed" && s.intent && (
               <div className="mt-4 space-y-3">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${TONE[s.intent] ?? "bg-current/10"}`}>{INTENTS[s.intent]}</span>
+                  <Status tone={TONE[s.intent] ?? "neutral"}>{INTENTS[s.intent]}</Status>
                   {s.summary && <span>{s.summary}</span>}
                 </p>
                 {s.intent === "opt_out" && <p className="font-medium text-red-800">Added to your do-not-contact list. Meravo won&apos;t write to @{handle} again. An owner can undo this on the Overview tab if it was a mistake.</p>}

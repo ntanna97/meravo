@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Status } from "@/components/status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -144,16 +145,21 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
       <button className="primary-button">Break down the ticked videos</button>
     </div>
   );
+  const likely = videos.filter((v) => (scoreOf(v).multiplier ?? 0) > 1).length;
   const chip = (active: boolean) => `rounded-full border px-3 py-1 text-sm ${active ? "border-current bg-current/10 font-semibold" : "border-current/20 opacity-80"}`;
 
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="discover" />
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Top content</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        What&apos;s winning on TikTok right now: the most-viewed recent videos in your category, across TikTok this week, and
-        TikTok&apos;s own top ads. Public data, so &ldquo;top&rdquo; means most viewed or liked, not best selling.
+      <p className="page-summary">
+        {sources.length === 0 ? "The most-viewed recent TikTok videos and top ads in your category."
+          : tab === "ads" ? <><strong>{ads.length} top ad{ads.length === 1 ? "" : "s"}</strong> from TikTok Creative Center this week</>
+          : <><strong>{videos.length} video{videos.length === 1 ? "" : "s"}</strong> shown · <strong>{likely}</strong> predicted to sell above average</>}
       </p>
+      <details className="mt-2 text-sm"><summary className="text-sm underline">How this works</summary>
+        <p className="mt-1 max-w-3xl opacity-80">Public data, so &ldquo;top&rdquo; means most viewed or liked, not best selling.</p>
+      </details>
       {sp.saved && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Settings saved.</p>}
       {(sp.refreshing || running) && <p className="mt-4 rounded-lg border border-current/20 bg-current/5 px-4 py-2 text-sm">Refreshing: new content appears here in about 10–20 minutes. Reload to check.</p>}
       {problems.map((p) => <p key={p.id} className="mt-2 rounded-lg border border-amber-600/40 bg-amber-500/10 px-4 py-2 text-sm">Last refresh of {p.purpose.startsWith("feed_ads") ? "top ads" : "videos"} didn&apos;t finish: {p.error ?? "unknown reason"}</p>)}
@@ -234,11 +240,11 @@ async function TopContent({ params, searchParams }: { params: Promise<{ orgId: s
                   </div>
                   <p className="mt-2 font-medium">@{v.author_handle ?? "creator"} <span className="font-normal opacity-70">· {compact(v.author_followers)} followers</span></p>
                   <p className="opacity-80">{compact(v.views)} views · {pct(v.engagement_rate)} engagement · {compact(v.saves)} saves</p>
-                  <p className="mt-1 flex flex-wrap gap-1 text-xs">
-                    {t?.hook_type && <span className="rounded-full bg-current/10 px-2 py-0.5">{HOOKS[t.hook_type] ?? t.hook_type}</span>}
-                    {t?.format && <span className="rounded-full bg-current/10 px-2 py-0.5">{FORMATS[t.format] ?? t.format}</span>}
-                    {v.has_shop_product && <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-white">Sells a product</span>}
-                    {v.is_ad && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-amber-950">Ad</span>}
+                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                    {t?.hook_type && <Status tone="neutral">{HOOKS[t.hook_type] ?? t.hook_type}</Status>}
+                    {t?.format && <Status tone="neutral">{FORMATS[t.format] ?? t.format}</Status>}
+                    {v.has_shop_product && <Status tone="good">Sells a product</Status>}
+                    {v.is_ad && <Status tone="warn">Ad</Status>}
                   </p>
                   <SellScoreChip score={scoreOf(v)} />
                   {v.caption && <p className="mt-1 line-clamp-2 text-xs opacity-75">{v.caption}</p>}

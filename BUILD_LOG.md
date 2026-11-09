@@ -114,6 +114,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-09 — Numbers are big type, statuses are coloured words
+**What we did:** Rows of little number boxes became one line of big numbers. Pill-shaped tags ("Urgent", "Sample data") became a coloured word with a dot. Numbers in tables line up on the right. The long grey paragraph at the top of each page became one line saying what that page found today, with "How this works" tucked under it when it matters.
+**Why:** Boxes, pills and long intros are what make an app look machine-made. Plain big numbers and short sentences read faster.
+**It's like…:** A menu that lists "Soup — $6" instead of putting every dish in its own little frame with a paragraph about the chef.
+**How Neil can check it worked:** Open the demo brand's Economics page: the top shows big numbers on one line, no boxes. Open Creators: the line under the title says how many things need you.
+**Anything scary or important?** Nothing scary. Only words and looks changed; no data, costs or secrets.
+**Next step:** Show sales per 1,000 views the same way everywhere, show videos as phone shapes, and put the weekly loop on Today.
+
 ### 2026-11-09 — Every screen now sits in one calm frame
 **What we did:** The menu and the top bar are now one soft tinted frame, and the work sits on a plain white sheet inside it. The thin grey outlines around every block are gone: blocks are now a slightly darker shade of the page instead. Titles use the homepage's bold, tight lettering, and the homepage's butter yellow marks where you are.
 **Why:** The workspace looked like any analytics tool. Now it looks like the same product as the homepage.
