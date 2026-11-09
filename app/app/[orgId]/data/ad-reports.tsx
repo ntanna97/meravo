@@ -21,7 +21,7 @@ export function AdReports({ orgId, demo, states }: { orgId: string; demo: boolea
         skills use Meravo&apos;s sample account until you do. Open a platform to see its reports, the exact columns, and a sample file.
       </p>
       {platforms.map((p) => (
-        <details key={p} className="mt-4 rounded-2xl border p-4" style={{ borderColor: "var(--border)" }}>
+        <details key={p} className="mt-4 rounded-xl border border-current/15 p-4">
           <summary className="cursor-pointer text-base font-semibold">
             {p} <span className="text-sm font-normal" style={{ color: "var(--muted)" }}>· {FEEDS.filter((f) => f.platform === p).filter((f) => isReal(stateOf(states, f.id))).length} of {FEEDS.filter((f) => f.platform === p).length} use your data</span>
           </summary>
@@ -30,7 +30,7 @@ export function AdReports({ orgId, demo, states }: { orgId: string; demo: boolea
               const st = stateOf(states, f.id);
               const users = SKILLS.filter((s) => s.run && s.feeds.includes(f.id));
               return (
-                <li key={f.id} id={f.id} className="scroll-mt-24 rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+                <li key={f.id} id={f.id} className="scroll-mt-24 rounded-xl border border-current/15 p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold">{f.name}</p>

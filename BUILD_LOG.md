@@ -114,6 +114,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-09 — Every screen now sits in one calm frame
+**What we did:** The menu and the top bar are now one soft tinted frame, and the work sits on a plain white sheet inside it. The thin grey outlines around every block are gone: blocks are now a slightly darker shade of the page instead. Titles use the homepage's bold, tight lettering, and the homepage's butter yellow marks where you are.
+**Why:** The workspace looked like any analytics tool. Now it looks like the same product as the homepage.
+**It's like…:** Swapping a dining room full of wire baskets for one tablecloth with plates on it. Same food, but it looks like one restaurant.
+**How Neil can check it worked:** Open the demo brand. The menu on the left and the bar on top share one colour, the page is a white sheet, the page you're on has a small yellow dot, and the blocks have no outlines.
+**Anything scary or important?** Nothing scary. Only looks changed; no data, costs or secrets.
+**Next step:** Show numbers as big type and statuses as coloured words instead of tiles and pill tags.
+
 ### 2026-11-08 — Tidied the whole app so it's easier to follow
 **What we did:** We checked every page and fixed what got in the way. Today stops shouting about old briefs and shows the same brief only once. Every file now goes in one place, "Your data", which also knows the 28 ad reports. The ad checks now use the TikTok numbers and Brand memory Meravo already has. The menu follows a customer's path: Start here, Find what sells, Make content, Creators, Measure.
 **Why:** Brands had five places to upload, sales totals that didn't seem to match, and empty pages. That costs trust and time.

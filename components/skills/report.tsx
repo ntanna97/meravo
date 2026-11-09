@@ -12,7 +12,7 @@ const SEV = {
 
 function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="min-w-0 rounded-2xl border p-5 [overflow-wrap:anywhere]" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+    <section className="min-w-0 rounded-xl border border-current/15 p-5 [overflow-wrap:anywhere]">
       <h3 className="text-base font-semibold">{title}</h3>
       {note && <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{note}</p>}
       <div className="mt-4">{children}</div>
@@ -156,7 +156,7 @@ export function SkillReport({ result }: { result: SkillResult }) {
       <p className="max-w-3xl text-lg leading-relaxed [overflow-wrap:anywhere]">{result.summary}</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {result.kpis.map((k) => (
-          <div key={k.label} className="rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+          <div key={k.label} className="rounded-xl border border-current/15 p-4">
             <p className="text-xs" style={{ color: "var(--muted)" }}>{k.label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums" style={{ color: k.tone === "good" ? "var(--positive)" : k.tone === "bad" ? "var(--negative)" : undefined }}>{k.value}</p>
             {k.hint && <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{k.hint}</p>}

@@ -1521,3 +1521,227 @@ details > summary::-webkit-details-marker {
 .demo-banner p { flex: 1 1 auto; min-width: 0; }
 .demo-banner-actions { flex: 0 0 auto; }
 @media (max-width: 700px) { .demo-banner { flex-wrap: wrap; } }
+
+/* =====================================================================
+   One frame for every screen (redesign step 1, 2026-11-09).
+   The menu and top bar are one quiet tinted frame (the homepage paper, one step deeper);
+   the work sits on a plain white sheet inside it. Blocks are separated by space and a small
+   change of shade, never by outlines. Type follows the homepage: the same Bricolage face,
+   set tight and heavy for titles. Butter yellow, from the homepage, marks "you are here"
+   and "look at this" moments; plum stays the one action colour.
+   ===================================================================== */
+:root {
+  --frame: #efe9e6; /* menu + top bar */
+  --frame-hover: #e7dfdb;
+  --well: #f7f4f2; /* a block on the white sheet */
+  --well-2: #ffffff; /* a block inside a block */
+  --well-rule: #e9e2de; /* row rules inside a block */
+  --butter: #f3e6a3;
+  --butter-soft: #faf3d2;
+  --butter-ink: #4a3d06;
+  --sheet-radius: 18px;
+}
+::selection {
+  background: var(--butter);
+  color: var(--text);
+}
+body {
+  background: var(--frame);
+}
+
+/* Frame: sidebar + top bar on one tint, no dividing rules. */
+.sidebar,
+.mobile-drawer {
+  background: var(--frame);
+  border-right: 0;
+}
+.sidebar-logo,
+.sidebar-bottom {
+  border: 0;
+}
+.workspace-topbar {
+  background: var(--frame);
+  border-bottom: 0;
+  padding-left: var(--gutter);
+}
+.brand-switch {
+  border-left: 0;
+  border-radius: 999px;
+  margin: 10px 12px 10px 0;
+  padding: 0 14px 0 6px;
+}
+.brand-switch:hover,
+.nav-group a:hover,
+.mobile-close:hover,
+.mobile-menu:hover {
+  background: var(--frame-hover);
+}
+.brand-avatar {
+  background: var(--butter);
+  color: var(--butter-ink);
+}
+.nav-group > p {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.nav-group a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--text);
+}
+.nav-group a[aria-current="page"] svg {
+  color: var(--accent);
+}
+.nav-group a[aria-current="page"]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--butter);
+  box-shadow: 0 0 0 1px #e2d27a; /* taste-skill-ignore: keeps the butter dot visible on white */
+}
+.demo-banner {
+  background: var(--butter-soft);
+  border-bottom: 0;
+  color: var(--butter-ink);
+  margin: 0 12px 10px 0;
+  border-radius: 12px;
+}
+
+/* The sheet: white, rounded, inset in the frame. Content stays left-aligned and capped at 1240. */
+.workspace-body > .workspace-page,
+.workspace-body > main {
+  background: var(--surface);
+  border-radius: var(--sheet-radius);
+  margin: 0 12px 12px 0;
+  max-width: none;
+  width: auto;
+  min-height: calc(100vh - var(--topbar) - 12px);
+  padding: 36px max(var(--gutter), calc(100% - 1240px - var(--gutter))) 72px var(--gutter);
+}
+
+/* Homepage type, workspace sizes: titles tight and heavy, sections quieter. */
+h1 {
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+.workspace-page h1:first-of-type,
+.workspace-page > h1:first-child,
+.workspace-page h1.text-3xl,
+.today-heading h1,
+.connection-heading h1 {
+  font-size: 34px;
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+.workspace-page h2 {
+  letter-spacing: -0.02em;
+  font-weight: 620;
+}
+
+/* Boxes go: every outlined block becomes a shade on the sheet. */
+.rounded-xl.border-current\/10,
+.rounded-xl.border-current\/15,
+.rounded-2xl.border-current\/10,
+.rounded-2xl.border-current\/15,
+.rounded-lg.border-current\/15,
+.setup-panel,
+.guide-card,
+.connection-intro,
+.connection-card,
+.metric-grid {
+  border-color: transparent !important;
+  background-color: var(--well);
+}
+/* A block inside a block goes back to white, so the step still reads. */
+:is(.rounded-xl, .rounded-2xl, .rounded-lg, .connection-card, .setup-panel, .guide-card) :is(.rounded-xl, .rounded-2xl, .rounded-lg).border {
+  background-color: var(--well-2);
+}
+/* Row rules inside a block stay, a shade darker than the block. */
+.rounded-xl.divide-y > :not(:last-child),
+.rounded-2xl.divide-y > :not(:last-child),
+.divide-current\/10 > :not(:last-child) {
+  border-color: var(--well-rule);
+}
+/* Status blocks keep their colour as a fill, not an outline. */
+.border-emerald-500\/40,
+.border-emerald-600\/40,
+.border-red-500\/40,
+.border-red-600\/40,
+.border-amber-500\/40,
+.border-amber-600\/40,
+.border-red-700\/40,
+.border-sky-500\/40,
+.rounded-xl.border-current\/20,
+.border-amber-300 {
+  border-color: transparent !important;
+}
+/* The one emphasised block (border-2 accent) becomes a butter field. */
+.rounded-xl.border-2.border-\[var\(--accent\)\] {
+  border-color: transparent !important;
+  background-color: var(--butter-soft);
+}
+/* Drop zones keep a dashed edge: that's the affordance. */
+.queue-empty,
+.empty-state {
+  background: var(--well);
+  border-color: transparent;
+}
+/* Hovered link-blocks lift by shade, not by outline. */
+a.rounded-xl.border:hover,
+a.rounded-2xl.border:hover {
+  background-color: var(--frame);
+  border-color: transparent !important;
+}
+
+/* Secondary buttons: a tinted pill, no outline, so they sit on both white and shaded blocks. */
+.secondary-button {
+  background: var(--frame);
+  border-color: transparent;
+}
+.secondary-button:hover {
+  background: var(--frame-hover);
+  border-color: transparent;
+  color: var(--text);
+}
+:is(.rounded-xl, .rounded-2xl, .setup-panel, .guide-card, .connection-card, .connection-intro) .secondary-button {
+  background: var(--surface);
+}
+
+@media (max-width: 700px) {
+  .workspace-body > .workspace-page,
+  .workspace-body > main {
+    margin: 0 6px 6px;
+    border-radius: 14px;
+    min-height: calc(100vh - var(--topbar) - 6px);
+    padding: 24px var(--gutter) 56px;
+  }
+  .demo-banner {
+    margin: 0 6px 6px;
+  }
+  .brand-switch {
+    margin-right: 6px;
+    padding: 0 6px;
+  }
+  .workspace-page h1:first-of-type,
+  .today-heading h1,
+  .connection-heading h1 {
+    font-size: 28px;
+  }
+}
+@media print {
+  .workspace-body > .workspace-page,
+  .workspace-body > main {
+    margin: 0 !important;
+    border-radius: 0;
+    background: white;
+  }
+}
+.workspace-topbar .secondary-button {
+  background: var(--surface);
+}

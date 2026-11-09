@@ -44,7 +44,7 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
   const skills = new Set(p.feeds.flatMap((f) => skillsByFeed.get(f) ?? []));
   const fromHere = p.feeds.filter((f) => states.get(f)?.source === "sync" && states.get(f)?.providers.includes(id)).length;
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }} aria-labelledby={`title-${id}`}>
+    <section id={id} className="scroll-mt-24 rounded-xl border border-current/15 p-5" aria-labelledby={`title-${id}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={`title-${id}`} className="text-lg font-semibold">{p.name}</h3>
         <span className="rounded-full px-3 py-0.5 text-xs font-semibold" style={
@@ -55,7 +55,7 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
         </span>
       </div>
       <p className="mt-1 max-w-3xl text-sm" style={{ color: "var(--muted)" }}>{p.covers}</p>
-      {notice && NOTICE[notice] && <p className="mt-3 rounded-lg border px-4 py-2 text-sm" style={{ borderColor: "var(--border)" }}>{NOTICE[notice]}</p>}
+      {notice && NOTICE[notice] && <p className="mt-3 rounded-lg border border-current/15 px-4 py-2 text-sm">{NOTICE[notice]}</p>}
 
       {conn?.account_label && live && <p className="mt-3 text-sm"><span className="font-medium">{conn.account_label}</span></p>}
       {conn?.synced_at && live && (

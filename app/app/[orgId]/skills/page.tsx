@@ -56,9 +56,9 @@ async function Skills({ params }: { params: Promise<{ orgId: string }> }) {
                 return (
                   <li key={s.slug}>
                     {s.run ? (
-                      <Link href={`/app/${orgId}/skills/${s.slug}`} className="block h-full rounded-2xl border p-4 transition-colors hover:border-current/40" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>{body}</Link>
+                      <Link href={`/app/${orgId}/skills/${s.slug}`} className="block h-full rounded-xl border border-current/15 p-4 transition-colors">{body}</Link>
                     ) : (
-                      <div className="h-full rounded-2xl border p-4 opacity-70" style={{ borderColor: "var(--border)" }}>{body}</div>
+                      <div className="h-full rounded-xl border border-current/15 p-4 opacity-70">{body}</div>
                     )}
                   </li>
                 );
@@ -73,8 +73,10 @@ async function Skills({ params }: { params: Promise<{ orgId: string }> }) {
 
 export default function Page(props: { params: Promise<{ orgId: string }> }) {
   return (
-    <Suspense fallback={<div className="page-loading" role="status">Loading skills…</div>}>
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
+    <Suspense fallback={<p className="opacity-70" role="status">Loading skills…</p>}>
       <Skills {...props} />
     </Suspense>
+    </main>
   );
 }
