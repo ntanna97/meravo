@@ -1,3 +1,4 @@
+import { Status } from "@/components/status";
 import { label } from "@/lib/content/tags";
 import type { SellScore, ScorePart } from "@/lib/market/score";
 
@@ -105,10 +106,10 @@ export function SellScoreChip({ score }: { score: SellScore }) {
   return (
     <details className="mt-1 text-xs">
       <summary
-        className={`inline-flex cursor-pointer rounded-full px-2 py-0.5 font-medium ${up ? "bg-emerald-500/15 text-emerald-800" : "bg-amber-500/15 text-amber-800"}`}
+        className="inline-flex cursor-pointer font-medium"
         title={`Expected ${scoreSentence(score.multiplier)} ${score.versus} per 1,000 views`}
       >
-        Likely to sell: {score.multiplier}× · {score.confidence}
+        <Status tone={up ? "good" : "warn"}>Likely to sell: {score.multiplier}× · {score.confidence}</Status>
       </summary>
       <p className="mt-1 opacity-80">
         Expected {scoreSentence(score.multiplier)} {score.versus} per 1,000 views, based on its style.

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Status } from "@/components/status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -80,7 +81,7 @@ async function Brief({ params, searchParams }: { params: Promise<{ orgId: string
           <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xs font-semibold opacity-70">
-                Brief for {product?.name ?? "your product"} · {latest ? (latest.decision === "approve" ? "Approved" : "Rejected") : "Waiting for approval"}
+                Brief for {product?.name ?? "your product"} · {latest ? (latest.decision === "approve" ? <Status tone="good">Approved</Status> : <Status tone="neutral">Rejected</Status>) : <Status tone="warn">Waiting for approval</Status>}
               </p>
               <h1 className="mt-1 text-3xl font-semibold tracking-tight">{b.title}</h1>
               <p className="mt-2 max-w-3xl text-[15px]">{b.big_idea}</p>

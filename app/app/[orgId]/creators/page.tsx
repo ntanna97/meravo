@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { ActionForm } from "@/components/action-form";
 import { EmptyState } from "@/components/empty-state";
+import { Figures } from "@/components/figures";
+import { Status } from "@/components/status";
 import { inputClass } from "@/lib/ui";
 import { STAGES, type Stage } from "@/lib/creators/match";
 import { attention, FUNNEL, funnel, headline, latest, type AttentionItem, type PairEvent } from "@/lib/creators/crm";
@@ -75,10 +77,14 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
     <>
       <BrandTabs orgId={orgId} orgName={org.data.name} active="creators" />
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">Affiliate operations</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        One record per creator, from first discovery to their tenth video. Meravo drafts and tracks; you approve and send. Nothing goes to a
-        creator without you.
+      <p className="page-summary">
+        {items.length + followUps === 0 ? "Nothing waiting on you" : <><strong>{items.length + followUps} thing{items.length + followUps === 1 ? "" : "s"}</strong> need you</>}
+        {" "}· {h.contacted} creators contacted · {h.posted} posted
       </p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-3xl opacity-80">Meravo drafts and tracks; you approve and send. Nothing goes to a creator without you.</p>
+      </details>
       <p className="mt-3 flex flex-wrap gap-2 text-sm">
         <Link href={`/app/${orgId}/creators/inbox`} className="secondary-button">Creator inbox</Link>
         <Link href={`/app/${orgId}/creators/samples`} className="secondary-button">Samples</Link>
@@ -87,20 +93,16 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
         <Link href={`/app/${orgId}/creators/email`} className="secondary-button">Email settings</Link>
       </p>
 
-      <div className="metric-grid mt-6" aria-label="Creator partnerships at a glance">
-        {[
+      <Figures
+        className="mt-6"
+        label="Creator partnerships at a glance"
+        items={[
           { label: "Creators contacted", value: h.contacted, hint: "Invited about at least one product" },
           { label: "Samples delivered", value: h.delivered, hint: "Creators who have your product" },
           { label: "Creators posted", value: h.posted, hint: "Published content for you" },
           { label: "Active campaigns", value: (campaigns.data ?? []).filter((c) => c.status === "active").length, hint: "Product + offer + budget" },
-        ].map((m) => (
-          <div className="metric" key={m.label}>
-            <span className="metric-top">{m.label}</span>
-            <strong>{m.value}</strong>
-            <small>{m.hint}</small>
-          </div>
-        ))}
-      </div>
+        ]}
+      />
 
       <div className="mt-10 grid gap-10 lg:grid-cols-2">
         <section aria-labelledby="pipeline-h">
@@ -233,7 +235,7 @@ async function Dashboard({ params }: { params: Promise<{ orgId: string }> }) {
                     return (
                       <tr key={c.id}>
                         <td className="px-4 py-2"><Link className="font-medium underline" href={`/app/${orgId}/creators/people/${c.id}`}>@{c.handle}</Link>{c.display_name && <span className="opacity-75"> · {c.display_name}</span>}</td>
-                        <td className={`px-4 py-2 ${rel === "do_not_contact" ? "font-semibold text-red-800" : ""}`}>{REL[rel]}</td>
+                        <td className="px-4 py-2">{rel === "do_not_contact" ? <Status tone="urgent">{REL[rel]}</Status> : REL[rel]}</td>
                         <td className="px-4 py-2">{e ? `${STAGES[e.stage as Stage]} · ${short(e.created_at)}` : "Not contacted"}</td>
                         <td className="px-4 py-2 tabular-nums">{c.followers === null ? "–" : new Intl.NumberFormat("en-US", { notation: "compact" }).format(c.followers)}</td>
                       </tr>

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ShopifyCard } from "./shopify-card";
 import { BrandTabs } from "@/components/brand-tabs";
 import { Icon } from "@/components/identity";
+import { Status } from "@/components/status";
 import { ActionForm } from "@/components/action-form";
 import { availableProviders } from "@/lib/tiktok/config";
 import {
@@ -31,6 +32,12 @@ const LABELS = {
   needs_attention: "Needs attention",
   disconnected: "Not connected",
 };
+const TONES = {
+  connected: "good",
+  checking: "info",
+  needs_attention: "warn",
+  disconnected: "neutral",
+} as const;
 async function Connections({
   params,
   searchParams,
@@ -87,6 +94,7 @@ async function Connections({
   const journey = parseJourney((await cookies()).get(JOURNEY_COOKIE)?.value);
   const checking = rows.some((r) => r.status === "checking");
   const verified = rows.filter((r) => r.status === "connected").length;
+  const adConnected = adRows.filter((r) => r.status === "connected").length;
   const advance =
     owner &&
     journey?.orgId === orgId &&
@@ -107,9 +115,9 @@ async function Connections({
       <div className="connection-heading">
         <div>
           <h1>Connections</h1>
-          <p>
-            Everywhere Meravo gets your data: TikTok, your ad platforms, your
-            store, and the files you upload. Each source says what it fills.
+          <p className="page-summary">
+            <strong>{verified} of 4</strong> TikTok areas verified ·{" "}
+            <strong>{adConnected} of {PROVIDER_IDS.length}</strong> ad platforms connected
           </p>
         </div>
         <div className="connection-counter">
@@ -205,11 +213,11 @@ async function Connections({
             >
               <div className="connection-card-top">
                 <Icon name={cap.icon} />
-                <span className={`connection-status status-${status}`}>
+                <Status tone={TONES[status]}>
                   {status === "disconnected" && !ready
                     ? "Awaiting activation"
                     : LABELS[status]}
-                </span>
+                </Status>
               </div>
               <h2 id={`title-${cap.key}`}>{cap.title}</h2>
               <p>{cap.description}</p>
@@ -342,9 +350,9 @@ async function Connections({
               <section key={src.key} className="rounded-xl border border-current/15 p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{src.title}</h3>
-                  <span className="rounded-full px-2.5 py-0.5 text-xs" style={filled ? { background: "var(--pill-positive-bg)", color: "var(--pill-positive-ink)" } : { background: "var(--raised)", color: "var(--muted)" }}>
+                  <Status tone={filled ? "good" : "neutral"}>
                     {filled} of {src.feeds.length} added
-                  </span>
+                  </Status>
                 </div>
                 <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{src.how}</p>
                 <ul className="mt-3 grid gap-1 text-sm">

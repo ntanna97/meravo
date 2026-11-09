@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { Status } from "@/components/status";
 import { inputClass } from "@/lib/ui";
 import { feedById } from "@/lib/skills/feeds";
 import { providerNames, type FeedState } from "@/lib/skills/load";
@@ -47,12 +48,9 @@ export function AdCard({ orgId, id, conn, isOwner, demo, notice, states, skillsB
     <section id={id} className="scroll-mt-24 rounded-xl border border-current/15 p-5" aria-labelledby={`title-${id}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={`title-${id}`} className="text-lg font-semibold">{p.name}</h3>
-        <span className="rounded-full px-3 py-0.5 text-xs font-semibold" style={
-          status === "connected" ? { background: "var(--pill-positive-bg)", color: "var(--pill-positive-ink)" }
-            : status === "needs_attention" ? { background: "var(--pill-warning-bg)", color: "var(--pill-warning-ink)" }
-              : { background: "var(--raised)", color: "var(--muted)" }}>
+        <Status tone={status === "connected" ? "good" : status === "needs_attention" ? "warn" : status === "checking" ? "info" : "neutral"}>
           {status === "disconnected" && !available ? "Coming soon" : STATUS[status]}
-        </span>
+        </Status>
       </div>
       <p className="mt-1 max-w-3xl text-sm" style={{ color: "var(--muted)" }}>{p.covers}</p>
       {notice && NOTICE[notice] && <p className="mt-3 rounded-lg border border-current/15 px-4 py-2 text-sm">{NOTICE[notice]}</p>}

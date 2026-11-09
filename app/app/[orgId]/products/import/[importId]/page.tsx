@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "./auto-refresh";
+import { Status } from "@/components/status";
 
 export const metadata = { title: "Import status · Meravo" };
 
@@ -49,10 +50,23 @@ async function ImportStatus({
         <Link href={`/app/${orgId}/products`} className="underline">{(imp.organizations as unknown as { name: string } | null)?.name}</Link>
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Import: {imp.file_name}</h1>
+      <p className="page-summary">
+        {imp.status === "completed" ? (
+          <>
+            <strong>{imp.added_count} added</strong> · {imp.skipped_count} skipped · out of {imp.total_rows} rows
+          </>
+        ) : imp.status === "failed" ? (
+          "Nothing was imported"
+        ) : (
+          <>
+            <strong>{imp.total_rows} rows</strong> importing · this page updates by itself
+          </>
+        )}
+      </p>
 
       <div className="mt-8 rounded-xl border border-current/15 p-5">
-        <p className={imp.status === "completed" ? "text-emerald-600 font-medium" : imp.status === "failed" ? "text-red-600 font-medium" : "font-medium"}>
-          {LABEL[imp.status]}
+        <p className="font-medium">
+          <Status tone={imp.status === "completed" ? "good" : imp.status === "failed" ? "urgent" : "info"}>{LABEL[imp.status]}</Status>
         </p>
         {startError && <p className="mt-2 text-sm text-red-600">{startError}</p>}
         {imp.status === "completed" && (

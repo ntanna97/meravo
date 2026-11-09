@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { ActionForm } from "@/components/action-form";
+import { Figures } from "@/components/figures";
+import { Status } from "@/components/status";
 import { summarise, todayNY } from "@/lib/market/sales";
 import { labelledVideosSince, snapshotsFor, videosFor } from "./data";
 import { backtest } from "@/lib/market/score";
@@ -67,21 +69,23 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="market" />
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Skincare sales on TikTok Shop</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Every day Meravo reads the public &ldquo;sold&rdquo; count on the top skincare products and works out how many units each sold, and
-        when sales suddenly jumped. Each jump is then matched to the videos posted just before it, so you can see which videos
-        actually moved units. Estimates from public data, not shop reports.
+      <p className="page-summary">
+        <strong>{n0(list.length)} skincare products</strong> tracked · <strong>{jumpsThisWeek.length}</strong> sales jump{jumpsThisWeek.length === 1 ? "" : "s"} this week
+        {movers.length > 0 && <> · {movers.length} videos linked to them</>}
       </p>
+      <details className="mt-2 text-sm"><summary className="text-sm underline">How this works</summary>
+        <p className="mt-1 max-w-3xl opacity-80">
+          Every day Meravo reads the public &ldquo;sold&rdquo; count on the top skincare products, works out how many units each sold and
+          spots sudden jumps. Each jump is matched to the videos posted just before it. Estimates from public data, not shop reports.
+        </p>
+      </details>
       {sp.started && <p className="mt-4 rounded-lg border border-current/20 bg-current/5 px-4 py-2 text-sm">Today&apos;s snapshot is on its way: about 5–10 minutes.</p>}
 
-      <section className="mt-6 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Products tracked</p><p className="mt-1 text-2xl font-semibold">{n0(list.length)}</p></div>
-        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Days of history</p><p className="mt-1 text-2xl font-semibold">{historyDays}</p>
-          <p className="text-xs opacity-60">{historyDays < 14 ? "Patterns get useful after about 2–4 weeks." : "Enough to spot jumps."}</p></div>
-        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Last snapshot</p>
-          <p className="mt-1 text-2xl font-semibold">{lastRun ? day(lastRun.snapshot_date as string) : "Not yet"}</p>
-          <p className="text-xs opacity-60">{lastRun ? `${n0(lastRun.products_found as number)} products` : "Waiting for the tracker to be switched on."}</p></div>
-      </section>
+      <Figures className="mt-6" items={[
+        { label: "Products tracked", value: n0(list.length) },
+        { label: "Days of history", value: historyDays, hint: historyDays < 14 ? "Patterns get useful after about 2–4 weeks." : "Enough to spot jumps." },
+        { label: "Last snapshot", value: lastRun ? day(lastRun.snapshot_date as string) : "Not yet", hint: lastRun ? `${n0(lastRun.products_found as number)} products` : "Waiting for the tracker to be switched on." },
+      ]} />
       {(runs ?? [])[0]?.status === "failed" && <p className="mt-3 text-sm text-amber-800">The last snapshot didn&apos;t finish: {(runs ?? [])[0].error}</p>}
       {admin && (
         <ActionForm action={snapshotNow.bind(null, orgId)} className="mt-3">
@@ -124,7 +128,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
                     {rows.map((r) => (
                       <li key={r.value} className="text-xs">
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-medium">{marketLabel(dim, r.value)}{!r.solid && <span className="ml-1 rounded bg-current/10 px-1 py-0.5 text-[10px] opacity-70">early signal</span>}</span>
+                          <span className="font-medium">{marketLabel(dim, r.value)}{!r.solid && <Status tone="warn" className="ml-2 text-[10px]">early signal</Status>}</span>
                           <span className="tabular-nums">{r.per1k} <span className="opacity-60">· {r.videos} videos</span></span>
                         </div>
                         <div className="mt-1 h-1.5 rounded bg-current/10" aria-hidden="true">
@@ -182,7 +186,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
                       <td className="max-w-[220px] px-3 py-2 text-xs">{pid ? <Link href={`/app/${orgId}/market/${pid}`} className="underline">{(titleOf.get(pid) ?? "Product").slice(0, 50)}</Link> : ""}</td>
                       <td className="px-3 py-2 text-right tabular-nums">~{n0(m.est_units)}{m.jumps > 1 ? <span className="block text-xs opacity-60">{m.jumps} jumps</span> : null}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{unitsPer1k(m.est_units, v?.views ?? null) ?? "–"}</td>
-                      <td className="px-3 py-2 text-xs">{m.best === "high" ? "Strong" : m.best === "medium" ? "Likely" : "Possible"}</td>
+                      <td className="px-3 py-2 text-xs">{m.best === "high" ? <Status tone="good">Strong</Status> : m.best === "medium" ? <Status tone="info">Likely</Status> : <Status tone="neutral">Possible</Status>}</td>
                     </tr>
                   );
                 })}

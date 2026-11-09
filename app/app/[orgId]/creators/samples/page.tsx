@@ -46,10 +46,16 @@ async function Samples({ params, searchParams }: { params: Promise<{ orgId: stri
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
       <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Samples</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Every sample, on either path. TikTok Shop samples are ordered and shipped by TikTok; gifted samples by your own store or warehouse.
-        Meravo keeps the order ID and status, never the address. Committed sample spend so far: <span className="font-semibold">${cost.toFixed(2)}</span>.
+      <p className="page-summary">
+        <strong>{groups[0].list.length} waiting for approval</strong> · {groups[2].list.length} on the way · {groups[1].list.length} with problems · ${cost.toFixed(2)} committed
       </p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-3xl opacity-80">
+          TikTok Shop samples are ordered and shipped by TikTok; gifted samples by your own store or warehouse.
+          Meravo keeps the order ID and status, never the address.
+        </p>
+      </details>
       {sp.applied !== undefined && (
         <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">
           Updated {n("applied")} sample(s). {n("unchanged")} already up to date. {n("unknown")} order ID(s) not found. {n("refused")} move(s) not allowed. {n("bad")} line(s) couldn&apos;t be read.

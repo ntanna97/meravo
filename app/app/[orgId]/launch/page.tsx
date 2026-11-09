@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs, ScoreBadge } from "@/components/brand-tabs";
 import { EmptyState } from "@/components/empty-state";
+import { Status, type Tone } from "@/components/status";
 import { productScore } from "@/lib/completeness";
 
 export const metadata = { title: "Launch kit · Meravo" };
@@ -15,6 +16,13 @@ const STATUS: Record<string, string> = {
   completed: "Draft ready",
   failed: "Didn't finish",
   blocked: "Paused (AI budget)",
+};
+
+const TONE: Record<string, Tone> = {
+  Approved: "good",
+  "Draft ready": "info",
+  "Didn't finish": "urgent",
+  "Paused (AI budget)": "warn",
 };
 
 async function LaunchList({ params }: { params: Promise<{ orgId: string }> }) {
@@ -30,14 +38,23 @@ async function LaunchList({ params }: { params: Promise<{ orgId: string }> }) {
   const latest = new Map<string, { id: string; status: string; guard_status: string | null }>();
   for (const d of drafts ?? []) if (!latest.has(d.product_id)) latest.set(d.product_id, d);
   const approved = new Set((approvals ?? []).map((a) => a.draft_id as string));
+  const latestDrafts = [...latest.values()];
+  const approvedCount = latestDrafts.filter((d) => approved.has(d.id)).length;
+  const readyCount = latestDrafts.filter((d) => !approved.has(d.id) && d.status === "completed" && d.guard_status !== "blocked").length;
 
   return (
     <>
       <BrandTabs orgId={orgId} orgName={org.name} active="launch" />
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">Launch kit</h1>
-      <p className="mt-3 text-sm opacity-70">
-        Get each product TikTok Shop-ready: a listing draft written from your verified claims, the facts Seller Center will ask
-        for, a shot list for listing images and a two-week launch plan. You approve the wording, then paste it into Seller Center.
+      <p className="page-summary">
+        {(products ?? []).length === 0 ? (
+          "TikTok Shop listings written from your verified claims, ready to paste into Seller Center"
+        ) : (
+          <>
+            <strong>{approvedCount} of {(products ?? []).length}</strong> products have an approved listing
+            {readyCount ? ` · ${readyCount} ${readyCount === 1 ? "draft" : "drafts"} waiting for you` : ""}
+          </>
+        )}
       </p>
       {(products ?? []).length === 0 ? (
         <EmptyState
@@ -63,7 +80,7 @@ async function LaunchList({ params }: { params: Promise<{ orgId: string }> }) {
                     <span className="mt-1 block"><ScoreBadge percent={productScore({ ...p, verified_claims: verified }).percent} /></span>
                   </span>
                   <span className="text-right text-sm">
-                    <span className={state === "Approved" ? "font-semibold text-emerald-700" : "opacity-70"}>{state}</span>
+                    <Status tone={TONE[state] ?? "neutral"}>{state}</Status>
                     {d?.guard_status === "blocked" && <span className="block text-xs text-red-700">Safety check blocked this draft</span>}
                   </span>
                 </Link>

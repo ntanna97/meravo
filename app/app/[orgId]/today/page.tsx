@@ -1,3 +1,5 @@
+import { Figures } from "@/components/figures";
+import { Status } from "@/components/status";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -547,10 +549,14 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
       <div className="today-heading">
         <div>
           <h1>Today</h1>
-          <p>
-            {feed.length === 0
-              ? "Nothing is waiting on you right now."
-              : `${feed.filter((i) => i.group === "decide").length} waiting for your decision, ${feed.length} things to do in total.`}
+          <p className="page-summary">
+            {feed.length === 0 ? (
+              "Nothing is waiting on you right now."
+            ) : (
+              <>
+                <strong>{feed.filter((i) => i.group === "decide").length} waiting for your decision</strong>, {feed.length} things to do in total.
+              </>
+            )}
           </p>
         </div>
         {feed[0] && (
@@ -559,36 +565,16 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
           </Link>
         )}
       </div>
-      <div className="metric-grid" aria-label="Workspace overview">
-        {[
-          {
-            label: "Awaiting a decision",
-            value: feed.filter((i) => i.group === "decide").length,
-            hint: "In the queue below",
-          },
-          {
-            label: "Active experiments",
-            value: (tests ?? []).filter((t) => t.status === "running").length,
-            hint: "Running now",
-          },
-          {
-            label: "Creative ideas",
-            value: ideas?.length ?? 0,
-            hint: "Most recent 200",
-          },
-          {
-            label: "Products",
-            value: productCount ?? 0,
-            hint: "In your catalogue",
-          },
-        ].map((metric) => (
-          <div className="metric" key={metric.label}>
-            <span className="metric-top">{metric.label}</span>
-            <strong>{metric.value}</strong>
-            <small>{metric.hint}</small>
-          </div>
-        ))}
-      </div>
+      <Figures
+        className="mb-8"
+        label="Workspace overview"
+        items={[
+          { label: "Awaiting a decision", value: feed.filter((i) => i.group === "decide").length },
+          { label: "Tests running", value: (tests ?? []).filter((t) => t.status === "running").length },
+          { label: "Creative ideas", value: ideas?.length ?? 0, hint: "Most recent 200" },
+          { label: "Products", value: productCount ?? 0 },
+        ]}
+      />
       <div className={completedSteps < steps.length ? "today-columns" : ""}>
         <div>
           <div className="section-heading">
@@ -625,7 +611,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
                       <span className="min-w-0 flex-1">
                         <span className="font-medium">
                           {i.title}
-                          {i.priority === 1 && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Urgent</span>}
+                          {i.priority === 1 && <Status tone="urgent" className="ml-2">Urgent</Status>}
                         </span>
                         {i.detail && (
                           <span className="block text-xs opacity-60">

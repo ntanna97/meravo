@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Figures } from "@/components/figures";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -28,30 +29,6 @@ const usd2 = (n: number) =>
     n,
   );
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-
-function Tile({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: "good" | "bad";
-}) {
-  return (
-    <div className="rounded-xl border border-current/15 p-4">
-      <p className="text-xs opacity-60">{label}</p>
-      <p
-        className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-red-700" : ""}`}
-      >
-        {value}
-      </p>
-      {hint && <p className="mt-1 text-xs opacity-60">{hint}</p>}
-    </div>
-  );
-}
 
 async function Economics({
   params,
@@ -195,11 +172,23 @@ async function Economics({
           ))}
         </div>
       </div>
-      <p className="mt-2 max-w-2xl text-sm opacity-70">
-        Direct money from your TikTok Shop orders and TikTok Ads spend: what
-        came in, what it cost, and what&apos;s left. These are direct results,
-        not proof of what caused them. That&apos;s what Tests are for.
+      <p className="page-summary">
+        {!hasOrders && e.ad_spend === 0 ? (
+          "What your TikTok Shop orders and TikTok Ads spend leave you with"
+        ) : (
+          <>
+            <strong>{usd(e.contribution)} profit</strong> after all costs on{" "}
+            {usd(e.net_sales - e.refunds)} of sales · {RANGES[range].toLowerCase()}
+          </>
+        )}
       </p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-2xl opacity-80">
+          These are direct results, not proof of what caused them. That&apos;s
+          what Tests are for.
+        </p>
+      </details>
       {sp.saved === "1" && (
         <p className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm">
           Saved.
@@ -212,37 +201,38 @@ async function Economics({
         </p>
       ) : (
         <>
-          <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Tile
-              label="Sales after refunds"
-              value={usd(e.net_sales - e.refunds)}
-              hint={`${e.orders} orders · ${e.units} units · ${usd(e.refunds)} refunded`}
-            />
-            <Tile
-              label="Ad spend"
-              value={usd(e.ad_spend)}
-              hint={
-                e.roas === null
-                  ? "No ad spend"
-                  : `Return on ad spend ${e.roas.toFixed(2)}× (all sales)`
-              }
-            />
-            <Tile
-              label="Fees + product costs"
-              value={usd(e.fees + e.cogs)}
-              hint={`${usd(e.fees)} fees${fee === null ? " (fee % not set)" : ` at ${fee}%`} · ${usd(e.cogs)} product costs`}
-            />
-            <Tile
-              label="Profit after all costs"
-              value={usd(e.contribution)}
-              hint={
-                e.margin === null
-                  ? undefined
-                  : `${Math.round(e.margin * 100)}% of sales`
-              }
-              tone={e.contribution >= 0 ? "good" : "bad"}
-            />
-          </section>
+          <Figures
+            className="mt-6"
+            items={[
+              {
+                label: "Sales after refunds",
+                value: usd(e.net_sales - e.refunds),
+                hint: `${e.orders} orders · ${e.units} units · ${usd(e.refunds)} refunded`,
+              },
+              {
+                label: "Ad spend",
+                value: usd(e.ad_spend),
+                hint:
+                  e.roas === null
+                    ? "No ad spend"
+                    : `Return on ad spend ${e.roas.toFixed(2)}× (all sales)`,
+              },
+              {
+                label: "Fees + product costs",
+                value: usd(e.fees + e.cogs),
+                hint: `${usd(e.fees)} fees${fee === null ? " (fee % not set)" : ` at ${fee}%`} · ${usd(e.cogs)} product costs`,
+              },
+              {
+                label: "Profit after all costs",
+                value: usd(e.contribution),
+                hint:
+                  e.margin === null
+                    ? undefined
+                    : `${Math.round(e.margin * 100)}% of sales`,
+                tone: e.contribution >= 0 ? "good" : "bad",
+              },
+            ]}
+          />
           {e.ad_roas !== null && (
             <p className="mt-2 text-xs opacity-60">
               TikTok Ads says its ads drove {usd(e.ad_spend * e.ad_roas)} in

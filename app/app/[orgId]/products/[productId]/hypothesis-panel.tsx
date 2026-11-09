@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
+import { Status } from "@/components/status";
 import { buttonClass, inputClass } from "@/lib/ui";
 import { label, TAXONOMY } from "@/lib/content/tags";
 import { PRIMARY_METRICS, type GuardFinding, type PatternIn } from "@/lib/content/hypotheses";
@@ -32,9 +33,9 @@ type Decision = {
 };
 
 const GUARD = {
-  ok: { text: "Passed safety check", cls: "bg-emerald-500/15 text-emerald-700" },
-  flagged: { text: "Check before using", cls: "bg-amber-500/15 text-amber-700" },
-  blocked: { text: "Blocked by safety check", cls: "bg-red-500/15 text-red-700" },
+  ok: { text: "Passed safety check", tone: "good" },
+  flagged: { text: "Check before using", tone: "warn" },
+  blocked: { text: "Blocked by safety check", tone: "urgent" },
 } as const;
 
 const when = (s: string) => new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
@@ -57,11 +58,11 @@ function IdeaCard({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-base font-semibold">#{position ?? idea.rank} {title}</h3>
         <span className="flex flex-wrap gap-2 text-xs font-medium">
-          <span className={`rounded-full px-2 py-0.5 ${g.cls}`}>{g.text}</span>
+          <Status tone={g.tone}>{g.text}</Status>
           {latest && (
-            <span className={`rounded-full px-2 py-0.5 ${latest.decision === "approve" ? "bg-emerald-600 text-white" : "bg-current/10"}`}>
+            <Status tone={latest.decision === "approve" ? "good" : "neutral"}>
               {latest.decision === "approve" ? "Approved" : "Rejected"}
-            </span>
+            </Status>
           )}
         </span>
       </div>

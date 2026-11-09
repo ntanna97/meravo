@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Status } from "@/components/status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -51,7 +52,7 @@ async function Detail({ params }: { params: Promise<{ orgId: string; teardownId:
       <p className="mt-4 text-sm"><Link href={`/app/${orgId}/teardown`} className="underline">All teardowns</Link></p>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className={`text-xs font-semibold ${row.cohort === "top" ? "text-emerald-800" : "opacity-60"}`}>{row.competitor_id ? "Competitor video" : kindLabel(row)}</p>
+          <p className="text-xs font-semibold"><Status tone={row.competitor_id ? "info" : row.cohort === "top" ? "good" : row.cohort === "picked" ? "accent" : "neutral"}>{row.competitor_id ? "Competitor video" : kindLabel(row)}</Status></p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">{row.creator ? `@${row.creator}` : "Unknown creator"}</h1>
           {row.caption && <p className="mt-1 max-w-3xl text-sm opacity-70">{row.caption}</p>}
           <p className="mt-2 text-sm tabular-nums">

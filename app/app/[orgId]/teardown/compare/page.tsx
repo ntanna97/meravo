@@ -58,7 +58,11 @@ async function Compare({ params, searchParams }: { params: Promise<{ orgId: stri
       <BrandTabs orgId={orgId} orgName={org.name} active="teardown" />
       <p className="mt-4 text-sm"><Link href={`/app/${orgId}/teardown`} className="underline">All teardowns</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Compare breakdowns</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">Up to {MAX_COMPARE} side by side, lined up by moment: the first 3 seconds, the middle and the ending. Then every point, with the ones that differ highlighted.</p>
+      <p className="page-summary">
+        {picked.length >= 2
+          ? <><strong>{picked.length} breakdowns</strong> side by side · <strong>{rows.filter((r) => r.differs).length}</strong> of {rows.length} points differ</>
+          : `Pick 2 to ${MAX_COMPARE} breakdowns to line them up by moment and point by point.`}
+      </p>
 
       <details className="mt-5 rounded-xl border border-current/15 p-4" open={picked.length < 2}>
         <summary className="cursor-pointer font-medium">{picked.length < 2 ? "Pick 2 to 4 breakdowns" : "Change the picks"}</summary>

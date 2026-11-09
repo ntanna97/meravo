@@ -56,7 +56,11 @@ async function ProductLaunch({
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">{product.name}</h1>
-          <p className="mt-2 text-sm opacity-70">TikTok Shop listing draft and two-week launch plan.</p>
+          <p className="page-summary">
+            <strong>{latestApproval ? "Listing approved" : working ? "Writing your listing" : l ? "Draft ready for you" : "No draft yet"}</strong>
+            {" · "}
+            {missing.length === 0 ? "fact sheet complete" : `${missing.length} ${missing.length === 1 ? "fact" : "facts"} missing`}
+          </p>
         </div>
         <ActionForm action={requestListing.bind(null, orgId, productId)}>
           <button disabled={working} className={buttonClass}>{working ? "Writing your listing…" : draft ? "Write a fresh draft" : "Write my TikTok Shop listing"}</button>

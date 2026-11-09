@@ -1,5 +1,6 @@
 import { ActionForm } from "@/components/action-form";
 import { CopyButton } from "@/components/copy-button";
+import { Status, type Tone } from "@/components/status";
 import { inputClass } from "@/lib/ui";
 import { clock, fixMessage, VERDICTS, type PostFinding, type Verdict } from "@/lib/creators/compliance";
 import { addPost, recheckPost } from "../actions";
@@ -11,11 +12,7 @@ export type CheckRow = {
 };
 
 const WHERE: Record<string, string> = { caption: "Caption", spoken: "Said", screen: "On screen", platform: "TikTok" };
-const TONE: Record<string, string> = {
-  good: "bg-emerald-600 text-white",
-  warn: "bg-amber-100 text-amber-900 border border-amber-300",
-  bad: "bg-red-700 text-white",
-};
+const TONE: Record<string, Tone> = { good: "good", warn: "warn", bad: "urgent" };
 const LEVEL: Record<string, string> = { take_down: "Take down", fix: "Fix", check: "Look" };
 
 /** "Posted video check" for one creator × product: paste the link, see the verdict, copy a fix request. */
@@ -48,7 +45,7 @@ export function PostSection({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="break-all underline">{p.url}</a>
               <span className="flex flex-wrap items-center gap-2">
-                {v && <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${TONE[v.tone]}`}>{v.label}</span>}
+                {v && <Status tone={TONE[v.tone] ?? "neutral"}>{v.label}</Status>}
                 {!running && (
                   <ActionForm action={recheckPost.bind(null, orgId, shortlistId, creatorId, p.id)}>
                     <button className="secondary-button">{latest ? "Check again" : "Check"}</button>
@@ -66,7 +63,7 @@ export function PostSection({
                   <ul className="mt-2 space-y-1">
                     {latest.findings.map((f, i) => (
                       <li key={i} className="flex gap-2">
-                        <span className={`shrink-0 rounded px-1.5 text-xs font-semibold ${f.level === "take_down" ? TONE.bad : f.level === "fix" ? TONE.warn : "bg-current/10"}`}>{LEVEL[f.level]}</span>
+                        <Status className="shrink-0" tone={f.level === "take_down" ? "urgent" : f.level === "fix" ? "warn" : "neutral"}>{LEVEL[f.level]}</Status>
                         <span>
                           <span className="opacity-70">{WHERE[f.source]}{f.at_s !== null ? ` at ${clock(f.at_s)}` : ""}: </span>
                           {f.message}

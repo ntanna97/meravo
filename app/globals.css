@@ -1745,3 +1745,184 @@ a.rounded-2xl.border:hover {
 .workspace-topbar .secondary-button {
   background: var(--surface);
 }
+
+/* =====================================================================
+   Numbers set as type, statuses as words (redesign step 2).
+   ===================================================================== */
+/* One line of large figures, label underneath. Also restyles the older .metric-grid rows. */
+.figures,
+.metric-grid {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px clamp(28px, 4vw, 56px);
+  margin: 0;
+  padding: 4px 0 0;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0;
+}
+.metric-grid {
+  margin-bottom: 32px;
+}
+.figure,
+.metric-grid .metric {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0 !important;
+}
+.figure dd,
+.figure dt {
+  margin: 0;
+}
+.figure-value,
+.metric-grid .metric strong {
+  order: 1;
+  font-size: clamp(30px, 3.2vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.figure[data-tone="good"] .figure-value {
+  color: var(--positive);
+}
+.figure[data-tone="bad"] .figure-value {
+  color: var(--negative);
+}
+.figure-label,
+.metric-grid .metric-top {
+  order: 2;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.figure-hint,
+.metric-grid .metric small {
+  order: 3;
+  max-width: 30ch;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* A status: coloured word with a dot. */
+.status-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.status-word::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-word[data-tone="urgent"] { color: var(--negative); }
+.status-word[data-tone="good"] { color: var(--positive); }
+.status-word[data-tone="warn"] { color: #9a5a08; }
+.status-word[data-tone="info"] { color: #1e4f7a; }
+.status-word[data-tone="accent"] { color: var(--accent); }
+.status-word[data-tone="neutral"] { color: var(--muted); }
+
+/* Older pill classes read as words too. */
+.count-pill {
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.score-badge {
+  background: none;
+  padding: 0;
+  gap: 6px;
+  color: #9a5a08;
+}
+.score-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.score-complete {
+  background: none;
+  color: var(--positive);
+}
+
+/* Pill tags written inline in older markup (rounded-full + bg + small padding on a span) become words:
+   no fill, a dot in the text colour. Bars (h-2/h-3), buttons and links keep their shape. */
+span.rounded-full:is(.px-2, .px-2\.5, .px-3):not(.h-2):not(.h-3):not([class*="bg-black"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  font-weight: 600;
+}
+span.rounded-full:is(.px-2, .px-2\.5, .px-3):not(.h-2):not(.h-3):not([class*="bg-black"])::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* Filled pills had white text: give the word the fill's colour instead. */
+span.rounded-full.text-white:is(.bg-emerald-600, .bg-emerald-700) { color: var(--positive) !important; }
+span.rounded-full.text-white[class*="bg-[var(--accent)]"] { color: var(--accent) !important; }
+span.rounded-full.text-white:is(.bg-red-600, .bg-red-700) { color: var(--negative) !important; }
+span.rounded-full[class*="bg-current"]:not([class*="text-"]) { color: var(--muted); }
+span.rounded-full.bg-amber-200 { color: #9a5a08 !important; }
+
+/* Tables: clean rows, quiet header, numbers right-aligned (components/number-columns.tsx marks them). */
+.workspace-page table {
+  border-collapse: collapse;
+}
+.workspace-page thead th {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.workspace-page thead tr {
+  border-bottom: 1px solid var(--well-rule) !important;
+}
+.workspace-page tbody tr {
+  border-color: var(--well-rule);
+}
+.workspace-page :is(td, th) {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.workspace-page :is(td, th) + :is(td, th) {
+  padding-left: 16px;
+}
+.workspace-page :is(td, th).num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one-line page summary under a title. */
+.page-summary {
+  margin: 8px 0 0;
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 72ch;
+}
+.page-summary strong {
+  color: var(--text);
+  font-weight: 600;
+}

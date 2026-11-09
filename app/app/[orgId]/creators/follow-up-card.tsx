@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { Status } from "@/components/status";
 import { inputClass } from "@/lib/ui";
 import { KINDS, type FollowUpKind } from "@/lib/creators/followups";
 import { approveFollowUp, dismissFollowUp, requestFollowUp } from "./crm-actions";
@@ -29,7 +30,7 @@ export function FollowUpCard({ orgId, row, back, approvals, sent, showCreator, n
           {showCreator && <><Link className="underline" href={`/app/${orgId}/creators/people/${row.creator_id}?tab=conversation`}>@{row.handle}</Link> · </>}
           {row.product}
         </p>
-        <span className="rounded-full bg-current/10 px-3 py-0.5 text-xs font-semibold">{KINDS[kind]}</span>
+        <Status>{KINDS[kind]}</Status>
       </div>
       {s && <p className="mt-1 opacity-80">{s.why}</p>}
 

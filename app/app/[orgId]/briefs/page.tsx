@@ -15,6 +15,7 @@ import { createTestPlan } from "../tests/actions";
 import { requestShortlist } from "../creators/actions";
 import { requestWeeklyBriefs } from "./actions";
 import { SellScoreBadge } from "@/components/sell-score";
+import { Status } from "@/components/status";
 import { sellScore, type Evidence } from "@/lib/market/score";
 import { isSkincare } from "@/lib/market/patterns";
 import { scoreEvidence } from "@/lib/market/client-data";
@@ -94,10 +95,10 @@ function BriefCard({ orgId, idea, decision, tests, shortlists, evidence, positio
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-xl font-semibold">Brief {position ?? idea.rank}: {title}</h3>
         <span className="text-xs font-medium">
-          {approved ? <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-white">Approved</span>
-            : decision?.decision === "reject" ? <span className="rounded-full bg-current/10 px-2 py-0.5">Rejected</span>
-            : idea.guard_status === "blocked" ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-800">Blocked by safety check</span>
-            : <span className="rounded-full bg-current/10 px-2 py-0.5">Waiting for your decision</span>}
+          {approved ? <Status tone="good">Approved</Status>
+            : decision?.decision === "reject" ? <Status tone="neutral">Rejected</Status>
+            : idea.guard_status === "blocked" ? <Status tone="urgent">Blocked by safety check</Status>
+            : <Status tone="warn">Waiting for your decision</Status>}
         </span>
       </div>
       <p className="mt-2">{decision?.edited_hypothesis ?? idea.hypothesis}</p>
@@ -255,6 +256,9 @@ async function Briefs({
   const heroProduct = ((products ?? []) as { id: string; name: string; category: string | null }[]).find((p) => p.id === productId);
   const evidence = ideas.length ? await scoreEvidence(supabase, orgId, isSkincare(heroProduct?.category ?? null, heroProduct?.name ?? null)) : { brand: [], market: [] };
   const productName = new Map(((products ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
+  const weekIdeas = thisWeek?.status === "completed" ? ideas.filter((i) => i.hypothesis_run_id === thisWeek.id) : [];
+  const bestScore = weekIdeas.map((i) => sellScore(i, evidence.brand, evidence.market)).filter((s) => s.multiplier !== null)
+    .sort((a, b) => b.multiplier! - a.multiplier!)[0] ?? null;
 
   return (
     <>
@@ -263,9 +267,9 @@ async function Briefs({
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Weekly briefs</h1>
-          <p className="mt-2 text-sm opacity-70">
-            Week of {prettyWeek(week)}. Three ready-to-film briefs per hero product, built from what actually sold on your TikTok Shop, not
-            from likes. Approve a brief, then find creators to film it or test it against your usual style.
+          <p className="page-summary">
+            Week of {prettyWeek(week)} · {weekIdeas.length > 0 ? <><strong>{weekIdeas.length} brief{weekIdeas.length === 1 ? "" : "s"}</strong> ready</> : "no briefs yet"}
+            {bestScore && <> · best predicted <strong>{bestScore.multiplier}×</strong> {bestScore.versus}</>}
           </p>
         </div>
       </div>

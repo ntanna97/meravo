@@ -85,9 +85,10 @@ async function BrandMemory({
         <h1 className="text-3xl font-semibold tracking-tight">Brand memory</h1>
         <ScoreBadge percent={s.percent} />
       </div>
-      <p className="mt-2 opacity-70">
-        Meravo&apos;s AI reads this before every suggestion. It stays private to
-        your brand.
+      <p className="page-summary">
+        <strong>{s.percent}% filled in</strong>
+        {s.missing.length > 0 ? ` · ${s.missing.length} to go` : ""} · the AI
+        reads this before every suggestion, private to you
       </p>
       {s.missing.length > 0 && (
         <p className="mt-2 text-sm text-amber-600">

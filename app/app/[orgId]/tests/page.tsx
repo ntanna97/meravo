@@ -1,5 +1,6 @@
 import { EmptyState } from "@/components/empty-state";
 import { Suspense } from "react";
+import { Status, type Tone } from "@/components/status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -7,6 +8,8 @@ import { BrandTabs } from "@/components/brand-tabs";
 import { METRICS, STATUS_LABEL, type MetricKey } from "@/lib/experiments/plan";
 
 export const metadata = { title: "Experiments · Meravo" };
+
+const STATUS_TONE: Record<string, Tone> = { draft: "neutral", approved: "good", running: "info", completed: "accent", cancelled: "neutral" };
 
 async function Tests({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
@@ -50,13 +53,17 @@ async function Tests({ params }: { params: Promise<{ orgId: string }> }) {
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">
         Experiments
       </h1>
-      <p className="mt-2 max-w-2xl text-sm opacity-70">
-        A/B tests of approved creative ideas. Plan a test from an approved idea
-        on a product page. Meravo checks whether the budget is big enough to
-        tell the versions apart, then locks the plan when you approve it. Meravo
-        never spends money: you set up the ads in TikTok Ads Manager using the
-        steps it gives you.
+      <p className="page-summary">
+        {rows.length > 0 ? (
+          <><strong>{rows.length} test{rows.length === 1 ? "" : "s"}</strong> · {rows.filter((t) => t.status === "running").length} running · {rows.filter((t) => t.status === "draft").length} waiting for approval</>
+        ) : "A/B tests of your approved creative ideas."}
       </p>
+      <details className="mt-2 text-sm"><summary className="text-sm underline">How this works</summary>
+        <p className="mt-1 max-w-2xl opacity-80">
+          Plan a test from an approved idea on a product page. Meravo checks the budget is big enough to tell the versions apart, then
+          locks the plan when you approve it. Meravo never spends money: you set up the ads in TikTok Ads Manager using its steps.
+        </p>
+      </details>
       {rows.length === 0 ? (
         <EmptyState
           icon="tests"
@@ -86,11 +93,9 @@ async function Tests({ params }: { params: Promise<{ orgId: string }> }) {
                       {t.start_date ? ` · starts ${t.start_date}` : ""}
                     </span>
                   </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}
-                  >
+                  <Status tone={STATUS_TONE[t.status] ?? "neutral"} className="text-xs font-medium">
                     {s.text}
-                  </span>
+                  </Status>
                 </Link>
               </li>
             );

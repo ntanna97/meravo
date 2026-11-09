@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
 import { portfolio } from "@/lib/creators/economics";
 import { loadResults } from "../results-data";
+import { Figures } from "@/components/figures";
+import { Status } from "@/components/status";
 import { ACTION_TONE } from "../result-panel";
 
 export const metadata = { title: "Creator results · Meravo" };
@@ -25,22 +27,26 @@ async function Results({ params }: { params: Promise<{ orgId: string }> }) {
       <BrandTabs orgId={orgId} orgName={org.name} active="creators" />
       <p className="mt-4 text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Creator results</h1>
-      <p className="mt-2 max-w-3xl text-sm opacity-80">
-        Every creator&apos;s costs (samples, fees, paid boosts, commission) against the sales their videos made, and what that left after product
-        cost and shop fees. Sales come from your TikTok Shop video export; commission is estimated from the campaign % until you record what you paid.
-        &ldquo;Extra sales&rdquo; (incrementality) is never assumed: only a holdout test can show it.
+      <p className="page-summary">
+        <strong>{p.profitableActivated} of {p.activated}</strong> creators who posted have paid back · {usd(p.totalGmv)} in sales from creators
       </p>
+      <details className="mt-2 text-sm">
+        <summary className="text-sm underline">How this works</summary>
+        <p className="mt-2 max-w-3xl opacity-80">
+          Sales come from your TikTok Shop video export; commission is estimated from the campaign % until you record what you paid.
+          &ldquo;Extra sales&rdquo; (sales that wouldn&apos;t have happened anyway) are never assumed: only a holdout test can show them.
+        </p>
+      </details>
 
-      <div className="metric-grid mt-6">
-        {[
+      <Figures
+        className="mt-6"
+        items={[
           { label: "Profitable active creators", value: `${p.profitableActivated} of ${p.activated}`, hint: "Posted, and paid back after all costs (the north star)" },
           { label: "Cost per creator who posts", value: usd(p.costPerPublisher), hint: "All creator spend ÷ creators who posted" },
           { label: "Sales from creators", value: usd(p.totalGmv), hint: "From their videos in your export" },
-          { label: "Left after all costs", value: usd(p.totalContribution), hint: p.totalContribution === null ? "Add unit costs to see this (Economics tab)" : `After ${usd(p.totalSpend)} creator spend, product cost and shop fees` },
-        ].map((m) => (
-          <div className="metric" key={m.label}><span className="metric-top">{m.label}</span><strong>{m.value}</strong><small>{m.hint}</small></div>
-        ))}
-      </div>
+          { label: "Left after all costs", value: usd(p.totalContribution), tone: p.totalContribution !== null && p.totalContribution < 0 ? "bad" : undefined, hint: p.totalContribution === null ? "Add unit costs to see this (Economics tab)" : `After ${usd(p.totalSpend)} creator spend, product cost and shop fees` },
+        ]}
+      />
 
       {rows.length === 0 ? <p className="mt-6 text-sm opacity-80">No creator activity yet.</p> : (
         <div className="mt-8 overflow-x-auto rounded-xl border border-current/15">
@@ -52,7 +58,7 @@ async function Results({ params }: { params: Promise<{ orgId: string }> }) {
               {rows.map(({ creator_id, handle, result: r }) => (
                 <tr key={creator_id}>
                   <td className="px-4 py-2"><Link className="font-medium underline" href={`/app/${orgId}/creators/people/${creator_id}?tab=performance`}>@{handle}</Link></td>
-                  <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ACTION_TONE[r.recommendation.action]}`}>{r.recommendation.title}</span></td>
+                  <td className="px-4 py-2"><Status tone={ACTION_TONE[r.recommendation.action]}>{r.recommendation.title}</Status></td>
                   <td className="px-4 py-2 tabular-nums">{usd(r.costs.total)}{r.costs.commissionEstimated && r.costs.commission > 0 ? "*" : ""}</td>
                   <td className="px-4 py-2 tabular-nums">{usd(r.sales.gmv)}</td>
                   <td className="px-4 py-2 tabular-nums">{r.sales.per1k === null ? "–" : `$${r.sales.per1k.toFixed(2)}`}{r.sales.vsTypical !== null ? <span className="opacity-75"> ({r.sales.vsTypical}×)</span> : null}</td>

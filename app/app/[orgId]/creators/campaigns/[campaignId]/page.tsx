@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
+import { Figures } from "@/components/figures";
+import { Status } from "@/components/status";
 import { inputClass } from "@/lib/ui";
 import { STAGES, type Stage } from "@/lib/creators/match";
 import { FUNNEL, funnel, latest, nextAction, type PairEvent } from "@/lib/creators/crm";
@@ -54,18 +56,26 @@ async function Campaign({ params, searchParams }: { params: Promise<{ orgId: str
     <>
       <p className="text-sm opacity-80"><Link href={`/app/${orgId}/creators`} className="underline">Affiliate operations</Link></p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">{c.name}</h1>
-      <p className="mt-1 text-sm opacity-80">
-        {product?.name}{idea ? ` · idea: ${idea.title}` : ""} · <span className="font-medium">{c.status}</span>
+      <p className="page-summary">
+        <strong>{memberIds.size} creator{memberIds.size === 1 ? "" : "s"}</strong> · {f.published} posted · {product?.name}{idea ? ` · idea: ${idea.title}` : ""} ·{" "}
+        <Status tone={c.status === "active" ? "good" : c.status === "paused" ? "warn" : "neutral"}>{c.status}</Status>
       </p>
       {c.objective && <p className="mt-2 max-w-3xl">{c.objective}</p>}
       {sp.saved === "1" && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Saved.</p>}
       {sp.added && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Added {String(sp.added)} creator(s).</p>}
 
-      <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
-        <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Commission offered / most</dt><dd className="mt-1 text-lg font-semibold">{pct(c.commission_pct)} / {pct(c.max_commission_pct)}</dd></div>
-        <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Flat fee offered / highest</dt><dd className="mt-1 text-lg font-semibold">{money(c.flat_fee_usd)} / {money(c.max_flat_fee_usd)}</dd></div>
-        <div className="rounded-xl border border-current/15 p-4"><dt className="opacity-80">Samples sent / cap</dt><dd className={`mt-1 text-lg font-semibold ${c.sample_cap !== null && samples >= c.sample_cap ? "text-red-800" : ""}`}>{samples} / {c.sample_cap ?? "no cap"}</dd><dd className="text-xs opacity-75">Spent {money(sampleSpend)} of {money(c.sample_budget_usd)} budget</dd></div>
-      </dl>
+      <Figures
+        className="mt-6"
+        items={[
+          { label: "Commission offered / most", value: `${pct(c.commission_pct)} / ${pct(c.max_commission_pct)}` },
+          { label: "Flat fee offered / highest", value: `${money(c.flat_fee_usd)} / ${money(c.max_flat_fee_usd)}` },
+          {
+            label: "Samples sent / cap", value: `${samples} / ${c.sample_cap ?? "no cap"}`,
+            tone: c.sample_cap !== null && samples >= c.sample_cap ? "bad" : undefined,
+            hint: `Spent ${money(sampleSpend)} of ${money(c.sample_budget_usd)} budget`,
+          },
+        ]}
+      />
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Funnel</h2>
@@ -92,7 +102,7 @@ async function Campaign({ params, searchParams }: { params: Promise<{ orgId: str
                   <span>
                     <Link href={`/app/${orgId}/creators/people/${id}`} className="font-medium underline">@{x?.handle ?? "creator"}</Link>
                     <span className="opacity-80"> · {e ? STAGES[e.stage as Stage] : "Not contacted"}</span>
-                    {dnc.has(id) && <span className="ml-2 font-semibold text-red-800">Do not contact</span>}
+                    {dnc.has(id) && <Status tone="urgent" className="ml-2">Do not contact</Status>}
                   </span>
                   <span className="text-right"><span className="font-medium">{na.title}</span><span className="block text-xs opacity-75">{na.detail}</span>
                     {!dnc.has(id) && <Link className="text-xs underline" href={`/app/${orgId}/creators/people/${id}?tab=conversation`}>Write or send invitation</Link>}</span>

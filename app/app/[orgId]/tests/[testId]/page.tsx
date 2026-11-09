@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { Figures } from "@/components/figures";
+import { Status, type Tone } from "@/components/status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -11,6 +13,8 @@ import { ResultsUpload } from "./results-upload";
 import { AutoRefresh } from "../../products/import/[importId]/auto-refresh";
 
 export const metadata = { title: "Test plan · Meravo" };
+
+const STATUS_TONE: Record<string, Tone> = { draft: "neutral", approved: "good", running: "info", completed: "accent", cancelled: "neutral" };
 
 const OUTCOME_VERDICT = {
   b_wins: { text: "B won", cls: "border-emerald-500/40 bg-emerald-500/10", tip: "The new idea beat your usual style, by the rule set before the test." },
@@ -76,8 +80,14 @@ async function TestPlan({
       </p>
       <div className="mt-3 flex flex-wrap items-baseline gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{e.code}: {e.creative_hypotheses?.title}</h1>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>{s.text}</span>
+        <Status tone={STATUS_TONE[e.status] ?? "neutral"} className="text-xs font-medium">{s.text}</Status>
       </div>
+      {(rv || v) && (
+        <p className="page-summary">
+          {rv && r ? <>Result: <strong>{rv.text}</strong> · B vs A {signed(r.relativeLift)} · {r.daysObserved} of {r.daysPlanned} days in</>
+            : v ? <>Budget check: <strong>{v.text}</strong> · {money(maxSpend)} total over {e.days} days</> : null}
+        </p>
+      )}
       <p className="mt-2 opacity-80">{e.creative_hypotheses?.hypothesis}</p>
 
       {sp.saved === "1" && <p className="mt-4 rounded-lg border border-current/20 px-4 py-2 text-sm">Plan recalculated.</p>}
@@ -139,12 +149,12 @@ async function TestPlan({
         <section className={`mt-6 rounded-xl border p-5 ${v.cls}`}>
           <h2 className="text-lg font-semibold">Is it big enough? {v.text}</h2>
           <p className="mt-1 text-sm">{v.tip}</p>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
-            <div><dt className="opacity-60">Total budget (both)</dt><dd className="font-medium">{money(f.totalSpendUsd)}</dd></div>
-            <div><dt className="opacity-60">Expected {f.unitName} per version</dt><dd className="font-medium">{fmt(f.unitsPerVariant)}</dd></div>
-            <div><dt className="opacity-60">Smallest difference it can spot</dt><dd className="font-medium">{f.mde >= 99 ? "–" : `${Math.round(f.mde * 100)}%`}</dd></div>
-            <div><dt className="opacity-60">Needed for your target</dt><dd className="font-medium">{fmt(f.unitsNeededForTarget)} {f.unitName}</dd></div>
-          </dl>
+          <Figures className="mt-4" items={[
+            { label: "Total budget (both)", value: money(f.totalSpendUsd) },
+            { label: `Expected ${f.unitName} per version`, value: fmt(f.unitsPerVariant) },
+            { label: "Smallest difference it can spot", value: f.mde >= 99 ? "–" : `${Math.round(f.mde * 100)}%` },
+            { label: "Needed for your target", value: `${fmt(f.unitsNeededForTarget)} ${f.unitName}` },
+          ]} />
           {f.warnings.length > 0 && (
             <ul className="mt-4 space-y-1 text-sm">
               {f.warnings.map((w, i) => <li key={i}><span className="font-semibold">{w.level === "stop" ? "Stop:" : "Check:"}</span> {w.message}</li>)}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BrandTabs } from "@/components/brand-tabs";
+import { Figures } from "@/components/figures";
 import { summarise } from "@/lib/market/sales";
 import { MarketVideoLink, type MarketVideo } from "../video-link";
 import { snapshotsFor, videosFor } from "../data";
@@ -68,11 +69,11 @@ async function Product({ params }: { params: Promise<{ orgId: string; productId:
         {p.url && <> · <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline">TikTok Shop page ↗</a></>}
       </p>
 
-      <section className="mt-6 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Units, last 7 days</p><p className="mt-1 text-2xl font-semibold">{n0(s.units7d)}</p></div>
-        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Units, last 28 days</p><p className="mt-1 text-2xl font-semibold">{n0(s.units28d)}</p></div>
-        <div className="rounded-xl border border-current/15 p-4"><p className="text-xs opacity-70">Sales jumps</p><p className="mt-1 text-2xl font-semibold">{s.jumps.length}</p></div>
-      </section>
+      <Figures className="mt-6" items={[
+        { label: "Units, last 7 days", value: n0(s.units7d) },
+        { label: "Units, last 28 days", value: n0(s.units28d) },
+        { label: "Sales jumps", value: s.jumps.length },
+      ]} />
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Units sold per day</h2>

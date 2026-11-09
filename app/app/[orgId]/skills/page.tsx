@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { GROUPS, SKILLS } from "@/lib/skills/registry";
 import { feedStatesWithMeravo, stateOf } from "@/lib/skills/load";
 import { HEADLINE_SKILLS } from "@/lib/skills/headline-pick";
+import { Status } from "@/components/status";
 
 export const metadata = { title: "Ad account checks · Meravo" };
 
@@ -15,16 +16,16 @@ async function Skills({ params }: { params: Promise<{ orgId: string }> }) {
   if (!org) notFound();
   const states = await feedStatesWithMeravo(supabase, org);
   const live = SKILLS.filter((s) => s.run).length;
+  const onYours = SKILLS.filter((s) => s.run && s.feeds.some((f) => stateOf(states, f).source !== "sample")).length;
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Ad account checks</h1>
-          <p className="mt-2 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
-            49 checks on your Google, Meta, TikTok, LinkedIn and Reddit ads, your tracking and your search visibility. Each one finds what to
-            fix and shows the money involved. Checks marked &ldquo;Sample data&rdquo; run on a realistic sample account until you connect your
-            accounts on <Link href={`/app/${orgId}/connections`} className="underline">Connections</Link> or drop their reports on{" "}
-            <Link href={`/app/${orgId}/data#ad-reports`} className="underline">Your data</Link>. Your TikTok Ads spend and Brand memory are used automatically.
+          <p className="page-summary">
+            <strong>{onYours} of {live}</strong> live checks use your data · the rest use a sample until you{" "}
+            <Link href={`/app/${orgId}/connections`} className="underline">connect</Link> or{" "}
+            <Link href={`/app/${orgId}/data#ad-reports`} className="underline">upload</Link>
           </p>
         </div>
         <p className="text-sm" style={{ color: "var(--muted)" }}>{live} of {SKILLS.length} live</p>
@@ -43,11 +44,9 @@ async function Skills({ params }: { params: Promise<{ orgId: string }> }) {
                   <>
                     <div className="flex items-start justify-between gap-3">
                       <p className="font-semibold">{s.name}</p>
-                      <span className="shrink-0 rounded-full px-2 py-0.5 text-xs" style={s.run
-                        ? { background: "var(--pill-positive-bg)", color: "var(--pill-positive-ink)" }
-                        : { background: "var(--raised)", color: "var(--muted)" }}>
+                      <Status tone={s.run ? (mine ? "good" : "neutral") : "neutral"} className="shrink-0">
                         {s.run ? (mine ? "Your data" : "Sample data") : `Batch ${s.batch}`}
-                      </span>
+                      </Status>
                     </div>
                     <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{s.platforms}</p>
                     <p className="mt-2 text-sm">{s.blurb}</p>

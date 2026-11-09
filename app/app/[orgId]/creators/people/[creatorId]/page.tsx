@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
+import { Status } from "@/components/status";
 import { inputClass } from "@/lib/ui";
 import { DIMENSIONS, STAGES, TIERS, tierOf, WEIGHTS, type Breakdown, type Dimension, type Stage } from "@/lib/creators/match";
 import { latest, nextAction, type PairEvent } from "@/lib/creators/crm";
@@ -134,13 +135,13 @@ async function Creator({ params, searchParams }: { params: Promise<{ orgId: stri
           <h1 className="text-3xl font-semibold tracking-tight">
             @{c.handle}{c.verified && <span> (verified)</span>}
           </h1>
-          <p className="mt-1 text-sm opacity-80">
-            {c.display_name ? `${c.display_name} · ` : ""}{fmt(c.followers)} followers · {TIERS[tierOf(c.followers)]}
+          <p className="page-summary">
+            {c.display_name ? `${c.display_name} · ` : ""}<strong>{fmt(c.followers)} followers</strong> · {TIERS[tierOf(c.followers)]}
             {c.is_seller ? " · sells on TikTok Shop" : ""} ·{" "}
             <a className="underline" href={`https://www.tiktok.com/@${encodeURIComponent(c.handle)}`} target="_blank" rel="noopener noreferrer nofollow">TikTok profile</a>
           </p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${dnc ? "bg-red-700 text-white" : "bg-current/10"}`}>{REL[status]}</span>
+        <Status tone={dnc ? "urgent" : status === "active" ? "good" : status === "paused" ? "warn" : "neutral"} className="text-sm font-semibold">{REL[status]}</Status>
       </div>
       {sp.saved === "1" && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Saved.</p>}
       {sp.added && <p className="mt-4 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2 text-sm">Added to the campaign.</p>}

@@ -5,6 +5,7 @@ import { isReal, providerNames, stateOf, type FeedState } from "@/lib/skills/loa
 import { PROVIDERS, providersForFeed } from "@/lib/connect/providers";
 import { FeedUpload } from "../skills/data/feed-upload";
 import { HashOpener } from "@/components/hash-opener";
+import { Status } from "@/components/status";
 
 /** The 28 ad reports the Skills read, grouped by platform: where each one comes from, its columns, a sample,
  *  and an upload button (the drop zone above recognises them too). */
@@ -16,9 +17,8 @@ export function AdReports({ orgId, demo, states }: { orgId: string; demo: boolea
       <HashOpener />
       <h2 className="text-2xl font-semibold tracking-tight">Ad reports for the skills</h2>
       <p className="mt-2 max-w-3xl text-sm" style={{ color: "var(--muted)" }}>
-        {mine} of {FEEDS.length} use your data. Each report fills in one of three ways: a connected ad platform updates it every morning
-        (<Link href={`/app/${orgId}/connections`} className="underline">Connections</Link>), you drop the platform&apos;s export above, or the
-        skills use Meravo&apos;s sample account until you do. Open a platform to see its reports, the exact columns, and a sample file.
+        <strong>{mine} of {FEEDS.length}</strong> use your data · the rest use a sample until you{" "}
+        <Link href={`/app/${orgId}/connections`} className="underline">connect</Link> or upload
       </p>
       {platforms.map((p) => (
         <details key={p} className="mt-4 rounded-xl border border-current/15 p-4">
@@ -36,14 +36,12 @@ export function AdReports({ orgId, demo, states }: { orgId: string; demo: boolea
                       <p className="font-semibold">{f.name}</p>
                       <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>{f.howToExport}</p>
                     </div>
-                    <span className="rounded-full px-2.5 py-1 text-xs" style={isReal(st)
-                      ? { background: "var(--pill-positive-bg)", color: "var(--pill-positive-ink)" }
-                      : { background: "var(--raised)", color: "var(--muted)" }}>
+                    <Status tone={isReal(st) ? "good" : "neutral"}>
                       {st.source === "upload" ? `Your file: ${st.fileName} (${st.rows.toLocaleString()} rows)`
                         : st.source === "sync" ? `From ${providerNames(st.providers)} · ${st.rows.toLocaleString()} rows · updated ${new Date(st.at!).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}`
                         : st.source === "meravo" ? `Built from your ${providerNames(st.providers)} data in Meravo · ${st.rows.toLocaleString()} rows`
                         : "Using the sample"}
-                    </span>
+                    </Status>
                   </div>
                   <details className="mt-3 text-sm">
                     <summary className="cursor-pointer" style={{ color: "var(--muted)" }}>Columns Meravo reads ({f.columns.length})</summary>
@@ -61,7 +59,7 @@ export function AdReports({ orgId, demo, states }: { orgId: string; demo: boolea
                           Fills itself when you connect {providersForFeed(f.id).map((p) => PROVIDERS[p].company).join(" or ")}
                         </Link>
                       ) : (
-                        <span className="rounded-full border px-2.5 py-1 text-xs" style={{ borderColor: "var(--border)", color: "var(--muted)" }}>Upload only for now</span>
+                        <Status>Upload only for now</Status>
                       )}
                     </div>
                   </div>

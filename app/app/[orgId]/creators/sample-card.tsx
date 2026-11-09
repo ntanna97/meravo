@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { Status, type Tone } from "@/components/status";
 import { inputClass } from "@/lib/ui";
 import { EXCEPTIONS, PATHS, SAMPLE_STATUSES, TRANSITIONS, type SamplePath, type SampleStatus } from "@/lib/creators/samples";
 import { checkShopifyOrder, moveSample, orderInShopify } from "./crm-actions";
@@ -14,9 +15,9 @@ export type SampleEventRow = { sample_id: string; from_status: string | null; st
 const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 const when = (s: string) => new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
 const SYSTEM: Record<string, string> = { tiktok_shop: "TikTok Shop", shopify: "Shopify", other: "Other system" };
-export const STATUS_TONE = (s: SampleStatus) =>
-  s === "delivered" ? "bg-emerald-700 text-white" : EXCEPTIONS.includes(s) ? "bg-amber-200 text-amber-950"
-    : ["rejected", "cancelled", "duplicate"].includes(s) ? "bg-current/10 line-through" : "bg-current/10";
+export const STATUS_TONE = (s: SampleStatus): Tone =>
+  s === "delivered" ? "good" : EXCEPTIONS.includes(s) ? "warn" : "neutral";
+const STRUCK: SampleStatus[] = ["rejected", "cancelled", "duplicate"];
 
 /** One sample: details, history and the allowed next steps. */
 export function SampleCard({ orgId, sample, events, back, title, isOwner, stock, shopify }: {
@@ -31,7 +32,7 @@ export function SampleCard({ orgId, sample, events, back, title, isOwner, stock,
     <article className="rounded-xl border border-current/15 p-4 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-medium">{title}</p>
-        <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${STATUS_TONE(sample.status)}`}>{SAMPLE_STATUSES[sample.status]}</span>
+        <Status tone={STATUS_TONE(sample.status)} className={STRUCK.includes(sample.status) ? "line-through" : ""}>{SAMPLE_STATUSES[sample.status]}</Status>
       </div>
       <p className="mt-1 opacity-80">
         {PATHS[sample.path]} · {sample.quantity} × {sample.sku ?? "item"} · cost {usd(Number(sample.product_cost_usd) + Number(sample.shipping_cost_usd))}

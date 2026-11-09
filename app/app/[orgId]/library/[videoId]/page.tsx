@@ -4,21 +4,14 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { label, TAXONOMY } from "@/lib/content/tags";
 import { ActionForm } from "@/components/action-form";
+import { Figures } from "@/components/figures";
+import { Status } from "@/components/status";
 import { breakDownPicked } from "../../teardown/actions";
 import { ReviewForm, ReviewHistory, aiWas, type Labels, type ReviewRow } from "./review-panel";
 
 export const metadata = { title: "Video · Meravo" };
 
 const n = (v: number | null) => (v === null || v === undefined ? "–" : new Intl.NumberFormat("en-US").format(v));
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-current/10 p-3">
-      <dt className="text-xs opacity-60">{label}</dt>
-      <dd className="mt-0.5 font-medium">{value}</dd>
-    </div>
-  );
-}
 
 const pickLabels = (x: Labels): Labels => ({
   hook_type: x.hook_type, format: x.format, demo_style: x.demo_style, cta: x.cta, creator_type: x.creator_type,
@@ -76,16 +69,16 @@ async function VideoDetail({
         <a href={v.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">Open on TikTok</a>
       </p>
 
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Views" value={n(v.views)} />
-        <Stat label="Likes" value={n(v.likes)} />
-        <Stat label="Comments" value={n(v.comments)} />
-        <Stat label="Shares" value={n(v.shares)} />
-        <Stat label="Saves" value={n(v.saves)} />
-        <Stat label="Engagement rate" value={v.engagement_rate === null ? "–" : `${(Number(v.engagement_rate) * 100).toFixed(2)}%`} />
-        <Stat label="Length" value={v.duration_s ? `${Math.round(Number(v.duration_s))} seconds` : "–"} />
-        <Stat label="Posted" value={v.posted_at ? new Date(v.posted_at).toLocaleDateString("en-US", { dateStyle: "medium" }) : "–"} />
-      </dl>
+      <Figures className="mt-6" items={[
+        { label: "Views", value: n(v.views) },
+        { label: "Likes", value: n(v.likes) },
+        { label: "Comments", value: n(v.comments) },
+        { label: "Shares", value: n(v.shares) },
+        { label: "Saves", value: n(v.saves) },
+        { label: "Engagement rate", value: v.engagement_rate === null ? "–" : `${(Number(v.engagement_rate) * 100).toFixed(2)}%` },
+        { label: "Length", value: v.duration_s ? `${Math.round(Number(v.duration_s))} seconds` : "–" },
+        { label: "Posted", value: v.posted_at ? new Date(v.posted_at).toLocaleDateString("en-US", { dateStyle: "medium" }) : "–" },
+      ]} />
 
       <div className="mt-6">
         {teardown ? (
@@ -98,13 +91,13 @@ async function VideoDetail({
         )}
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-2 text-xs">
-        {v.has_shop_product && <span className="rounded-full border border-current/20 px-2 py-1">Has a TikTok Shop product</span>}
-        {v.is_ad && <span className="rounded-full border border-current/20 px-2 py-1">Ad</span>}
-        {v.is_sponsored && <span className="rounded-full border border-current/20 px-2 py-1">Sponsored</span>}
-        {v.is_slideshow && <span className="rounded-full border border-current/20 px-2 py-1">Slideshow</span>}
-        {v.music_name && <span className="rounded-full border border-current/20 px-2 py-1">Sound: {v.music_name}{v.music_original ? " (original)" : ""}</span>}
-        {(v.hashtags ?? []).map((h: string) => <span key={h} className="rounded-full border border-current/20 px-2 py-1">#{h}</span>)}
+      <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-xs">
+        {v.has_shop_product && <Status tone="good">Has a TikTok Shop product</Status>}
+        {v.is_ad && <Status tone="warn">Ad</Status>}
+        {v.is_sponsored && <Status tone="warn">Sponsored</Status>}
+        {v.is_slideshow && <Status tone="neutral">Slideshow</Status>}
+        {v.music_name && <Status tone="neutral">Sound: {v.music_name}{v.music_original ? " (original)" : ""}</Status>}
+        {(v.hashtags ?? []).map((h: string) => <Status key={h} tone="neutral">#{h}</Status>)}
       </div>
 
       {sp.saved === "1" && (
@@ -115,11 +108,11 @@ async function VideoDetail({
         <h2 className="flex flex-wrap items-baseline gap-3 text-lg font-semibold">
           Labels
           {latest ? (
-            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700">
+            <Status tone={latest.decision === "unusable" ? "warn" : "good"} className="text-xs font-medium">
               {latest.decision === "unusable" ? "Expert marked not usable" : `Expert-checked by ${latest.reviewer_name ?? "a reviewer"}`}
-            </span>
+            </Status>
           ) : t ? (
-            <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs font-medium opacity-70">AI guess, not checked yet</span>
+            <Status tone="neutral" className="text-xs font-medium">AI guess, not checked yet</Status>
           ) : null}
         </h2>
         {latest?.decision === "unusable" && (

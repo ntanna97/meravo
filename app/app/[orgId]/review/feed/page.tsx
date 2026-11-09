@@ -30,9 +30,8 @@ async function Feed({ params }: { params: Promise<{ orgId: string }> }) {
       <BrandTabs orgId={orgId} orgName={org.name} active="review" />
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">Expert review</h1>
       <ReviewTabs orgId={orgId} active="feed" />
-      <p className="mt-4 max-w-2xl text-sm opacity-70">
-        Watch your brand&apos;s TikTok videos one at a time and rate them in a few seconds. Several experts can rate the same video;
-        Meravo combines their answers and learns whose calls match real sales. Videos play from TikTok and are never downloaded.
+      <p className="page-summary">
+        {cards.length > 0 ? <><strong>{cards.length} video{cards.length === 1 ? "" : "s"}</strong> to rate · </> : null}Rate &ldquo;would this sell?&rdquo; in seconds; videos play from TikTok, never downloaded.
       </p>
       {org.is_demo ? (
         <p className="mt-6 rounded-xl border border-current/15 p-5 text-sm">

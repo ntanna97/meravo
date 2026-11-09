@@ -107,11 +107,8 @@ async function Review({
         Expert review
       </h1>
       <ReviewTabs orgId={orgId} active="labels" />
-      <p className="mt-2 max-w-2xl text-sm opacity-70">
-        The AI labels every library video from text alone. Experts check those
-        labels here. An expert&apos;s answer always replaces the AI&apos;s for
-        your brand, and every review is kept in the history. Videos the AI was
-        least sure about come first.
+      <p className="page-summary">
+        <strong>{todoCount}{todoCount >= 100 ? "+" : ""} AI labels</strong> waiting for an expert check · {doneCount}{doneCount >= 100 ? "+" : ""} checked · least-sure first
       </p>
 
       {sp.all_done === "1" && (
