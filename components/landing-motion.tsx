@@ -6,7 +6,7 @@ import { useEffect } from "react";
  * Motion helpers for the public homepage only.
  * - Adds `js` to <html> so reveal styles apply only when this script runs (no-JS visitors see everything).
  * - Reveals [data-reveal] blocks once as they enter the viewport.
- * - Pauses the sources marquee and the hero drift while they are off screen.
+ * - Pauses the hero drift while it is off screen.
  * Reduced motion is handled in CSS: every travel lives inside `prefers-reduced-motion: no-preference`.
  */
 export function LandingMotion() {

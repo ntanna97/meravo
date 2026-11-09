@@ -117,6 +117,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Log
 
+### 2026-11-09 — The homepage shows Meravo's own work instead of borrowed decorations
+**What we did:** The scrolling strip of company names is now a ranking of video styles by sales per 1,000 views. The five on/off switches are now five little records Meravo really keeps: a removed claim, a named approval, a locked test, a decision log and the order columns it reads. The giant "meravo" word in the footer is now the four-day weekly loop.
+**Why:** The strip, the giant footer word and the decorative switches show up on lots of AI-built websites. Meravo's own material says more about what it does.
+**It's like…:** Taking down stock photos in the restaurant window and putting up the real menu and a photo of today's dishes.
+**How Neil can check it worked:** Open https://meravo.vercel.app and scroll. After "Ranked by views/sales" comes a plum "Sales per 1,000 views" list, then "Ready for legal review" shows five cards, and the footer starts with four coloured days.
+**Anything scary or important?** Nothing scary. The numbers are sample numbers and the page says so. No data, costs or secrets.
+**Next step:** Neil clicks through the demo brand and tells Claude which screens still feel generic.
+
 ### 2026-11-09 — Today shows the weekly loop, and Meravo's own number looks the same everywhere
 **What we did:** Today now opens with the same four-step week as the homepage (Monday the brief, Tuesday creators, Thursday sales, Monday again a test) and shows where each product is in it. "Sales per 1,000 views" is now always drawn the same way: the number on a yellow highlighter stripe, then "per 1,000 views". Videos now show as small tall phone shapes in the content library, the skincare tracker and weekly briefs.
 **Why:** These are things only Meravo shows. Using them everywhere makes the app recognisably Meravo, not any analytics tool.
