@@ -35,6 +35,15 @@ const heroClips = [clips[0], clips[2], clips[1]];
 
 const sources = ["Seller Center", "Ads Manager", "Shopify", "Amazon Seller Central", "TikTok Shop sold counts", "Creative Center"];
 
+// The sales-per-1,000 ranking: kinds of video, sample week. Lift = per-1,000 ÷ the $25 average.
+const styles = [
+  { name: "Problem first, texture in two seconds", videos: 9, perK: 41, lift: 1.6, img: creator1 },
+  { name: "Day-3 honest check-in", videos: 7, perK: 33, lift: 1.3, img: creator2 },
+  { name: "Routine with the step people skip", videos: 8, perK: 27, lift: 1.1, img: creator3 },
+  { name: "Unboxing", videos: 8, perK: 14, lift: 0.6, img: null },
+  { name: "Price first", videos: 6, perK: 9, lift: 0.4, img: null },
+];
+
 type Line = { k: string; v: string };
 const week: { day: string; clause: string; status: string; lines: Line[] }[] = [
   {
@@ -63,14 +72,6 @@ const week: { day: string; clause: string; status: string; lines: Line[] }[] = [
   },
 ];
 
-const guards = [
-  { id: "claims", text: "Unbacked claims never reach a draft.", more: "Last week “clinically proven” came out of 3 drafts, because no study was on file.", on: true },
-  { id: "signoff", text: "Nothing posts, sends or spends alone.", more: "Every listing, creator message and test budget waits for a named approval.", on: false },
-  { id: "lock", text: "Test plans lock before money moves.", more: "Plan MRV-4K7Q2D was sealed on Nov 12. Nobody can change it afterwards, admins included.", on: true },
-  { id: "record", text: "Every decision stays on the record.", more: "Who approved what, when, and on which evidence. Entries can be added, never rubbed out.", on: false },
-  { id: "privacy", text: "Shopper names and addresses stay out.", more: "Order files are read for SKU, quantity and money only. The file itself is never stored.", on: false },
-];
-
 const questions = [
   { q: "Do we need TikTok API access to start?", a: "No. Start with the exports your team already pulls from Seller Center and Ads Manager. Connections come later, once TikTok approves them." },
   { q: "How does Meravo know which video caused a sale?", a: "It lines up your sales by video with when each video went live, and watches public sold counts for jumps in the days after a post. Then a test with a held-back group settles whether the video really caused the lift." },
@@ -81,19 +82,6 @@ const questions = [
   { q: "Is it only for skincare?", a: "Meravo starts with beauty and personal care, where claims rules are strictest. The public market tracker covers skincare today; everything built on your own sales works in any category." },
   { q: "Who can see our data?", a: "Only the people you invite to your brand's workspace. Each brand is sealed off from every other, and shopper names, phones and addresses are never collected." },
 ];
-
-function Petal({ className }: { className: string }) {
-  return (
-    <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
-      <ellipse cx="20" cy="10" rx="5" ry="10" />
-      <ellipse cx="20" cy="30" rx="5" ry="10" />
-      <ellipse cx="10" cy="20" rx="10" ry="5" />
-      <ellipse cx="30" cy="20" rx="10" ry="5" />
-      <ellipse cx="20" cy="20" rx="4" ry="14" transform="rotate(45 20 20)" />
-      <ellipse cx="20" cy="20" rx="4" ry="14" transform="rotate(-45 20 20)" />
-    </svg>
-  );
-}
 
 export default function Home() {
   return (
@@ -178,22 +166,35 @@ export default function Home() {
           </fieldset>
         </section>
 
-        {/* Proof band: where Meravo reads from. Not customers: these are the sources of the exports. */}
-        <section className="lp-sources" aria-labelledby="sources-heading" data-loop>
-          <h2 id="sources-heading" className="sr-only">Where Meravo reads from</h2>
-          <div className="lp-marquee" aria-hidden="true">
-            <div className="lp-marquee-track">
-              {[0, 1].map((n) => (
-                <span key={n} className="lp-marquee-set">
-                  {sources.map((s) => (
-                    <span key={s} className="lp-marquee-item">{s}<span className="lp-dot" /></span>
-                  ))}
-                </span>
-              ))}
-            </div>
+        {/* The house number, as a ranking: which styles of video sold the most per 1,000 views this week. */}
+        <section className="lp-board" aria-labelledby="board-heading">
+          <div className="lp-board-copy" data-reveal>
+            <h2 id="board-heading" className="lp-head">Sales per 1,000&nbsp;views</h2>
+            <p className="lp-body">
+              The one number Meravo ranks everything by. Views tell you who was loud; this tells you which kind of video sold, so the
+              next brief copies the right thing.
+            </p>
+            <p className="lp-small">Sample week, one $28 serum, 38 videos.</p>
           </div>
-          <p className="lp-sources-note" data-reveal>
-            Meravo starts from the exports your team already pulls from {sources.slice(0, -1).join(", ")} and {sources.at(-1)}. No API access needed on day one.
+          <ol className="lp-board-list" data-reveal style={{ ["--d" as string]: "90ms" }}>
+            {styles.map((st, i) => (
+              <li key={st.name} style={{ ["--w" as string]: `${Math.round((st.perK / styles[0].perK) * 100)}%` }}>
+                <span className="lp-board-rank">{i + 1}</span>
+                <span className="lp-board-thumb">{st.img ? <Image src={st.img} alt="" fill sizes="32px" /> : null}</span>
+                <span className="lp-board-name">
+                  {st.name}
+                  <small>{st.videos} videos</small>
+                </span>
+                <span className="lp-board-figure">
+                  <b>${st.perK}</b>
+                  <small className={st.lift >= 1 ? "is-up" : "is-down"}>{st.lift.toFixed(1)}×</small>
+                </span>
+                <span className="lp-board-bar" aria-hidden="true" />
+              </li>
+            ))}
+          </ol>
+          <p className="lp-board-sources" data-reveal>
+            Read from the exports your team already pulls: {sources.slice(0, -1).join(", ")} and {sources.at(-1)}. No API access needed on day one.
           </p>
         </section>
 
@@ -225,20 +226,60 @@ export default function Home() {
           ))}
         </section>
 
-        {/* Features: the controls a brand, legal and finance review asks about, each with what it did. */}
+        {/* The controls a brand, legal and finance review asks about, each shown as the record Meravo keeps. */}
         <section className="lp-guards" aria-labelledby="guards-heading">
           <h2 id="guards-heading" className="lp-head lp-guards-heading" data-reveal>Ready for legal review</h2>
-          <ul>
-            {guards.map((g, i) => (
-              <li key={g.id} className={`lp-guard lp-guard-${g.id}`} data-reveal style={{ ["--d" as string]: `${(i % 3) * 70}ms` }}>
-                <input type="checkbox" role="switch" id={`guard-${g.id}`} defaultChecked={g.on} aria-describedby={`guard-${g.id}-more`} />
-                <label htmlFor={`guard-${g.id}`}>
-                  <span className="lp-guard-text">{g.text}</span>
-                  <span className="lp-toggle" data-ui aria-hidden="true"><span /></span>
-                </label>
-                <p id={`guard-${g.id}-more`} className="lp-guard-more">{g.more}</p>
-              </li>
-            ))}
+          <ul className="lp-records">
+            <li className="lp-record lp-record-claims" data-reveal>
+              <p className="lp-record-title">Unbacked claims never reach a draft.</p>
+              <div className="lp-paper">
+                <p className="lp-paper-top"><span>Brief 2 of 3 · Dew Serum</span><span>Safety check</span></p>
+                <p className="lp-paper-line">&ldquo;My skin felt <del>clinically proven</del> smoother by day 7.&rdquo;</p>
+                <p className="lp-paper-note">Removed: no study on file. Taken out of 3 drafts last week.</p>
+              </div>
+            </li>
+            <li className="lp-record lp-record-signoff" data-reveal style={{ ["--d" as string]: "70ms" }}>
+              <p className="lp-record-title">Nothing posts, sends or spends alone.</p>
+              <div className="lp-paper">
+                <p className="lp-paper-top"><span>Invitation to @mara.skinnotes</span><span>Email</span></p>
+                <p className="lp-paper-line">&ldquo;Loved your day-3 serum check-in. Would you try Dew Serum on the same idea? 15% commission.&rdquo;</p>
+                <p className="lp-paper-stamp">Approved by Ana R. · Nov 9, 09:14</p>
+              </div>
+            </li>
+            <li className="lp-record lp-record-lock" data-reveal style={{ ["--d" as string]: "140ms" }}>
+              <p className="lp-record-title">Test plans lock before money moves.</p>
+              <div className="lp-paper">
+                <p className="lp-paper-top"><span>Test MRV-4K7Q2D</span><span>Sealed Nov 12</span></p>
+                <dl className="lp-paper-facts">
+                  <div><dt>Budget</dt><dd>$1,200 max</dd></div>
+                  <div><dt>Window</dt><dd>14 days</dd></div>
+                  <div><dt>Fingerprint</dt><dd>3f9a…c21e</dd></div>
+                </dl>
+                <p className="lp-paper-note">Changes refused after sealing, admins included.</p>
+              </div>
+            </li>
+            <li className="lp-record lp-record-log" data-reveal>
+              <p className="lp-record-title">Every decision stays on the record.</p>
+              <div className="lp-paper">
+                <ol className="lp-paper-log">
+                  <li><time>Nov 9</time> Ana R. approved brief 1 of 3</li>
+                  <li><time>Nov 10</time> Leo M. sent the invitation to @dan.resets</li>
+                  <li><time>Nov 12</time> Ana R. sealed test MRV-4K7Q2D</li>
+                </ol>
+                <p className="lp-paper-note">Entries are added, never rubbed out.</p>
+              </div>
+            </li>
+            <li className="lp-record lp-record-privacy" data-reveal style={{ ["--d" as string]: "70ms" }}>
+              <p className="lp-record-title">Shopper names and addresses stay out.</p>
+              <div className="lp-paper">
+                <p className="lp-paper-top"><span>orders-oct.csv</span><span>Read in your browser</span></p>
+                <p className="lp-paper-cols">
+                  {["Order ID", "Date", "SKU", "Quantity", "Price"].map((c) => <span key={c}>{c}</span>)}
+                  {["Name", "Phone", "Address"].map((c) => <del key={c}>{c}</del>)}
+                </p>
+                <p className="lp-paper-note">The file itself is never stored.</p>
+              </div>
+            </li>
           </ul>
         </section>
 
@@ -289,10 +330,17 @@ export default function Home() {
       </main>
 
       <footer className="lp-footer">
-        <p className="lp-footer-mark" aria-hidden="true" data-reveal>
-          <Petal className="lp-footer-rosette" />
-          <span>meravo</span>
-        </p>
+        <ol className="lp-loop" aria-label="Every week with Meravo" data-reveal>
+          {week.map((w, i) => (
+            <li key={w.day} className={`lp-loop-${i + 1}`}>
+              <p><span>{w.day}</span> {w.clause}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="lp-footer-sign">
+          <Wordmark />
+          <p>Then it starts again, with what the test proved.</p>
+        </div>
         <div className="lp-footer-grid">
           <div>
             <p className="lp-footer-label">Meravo</p>
