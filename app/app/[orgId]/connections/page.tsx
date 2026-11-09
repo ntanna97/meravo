@@ -339,7 +339,7 @@ async function Connections({
           {OTHER_SOURCES.map((src) => {
             const filled = src.feeds.filter((f) => stateOf(states, f).source !== "sample").length;
             return (
-              <section key={src.key} className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+              <section key={src.key} className="rounded-xl border border-current/15 p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{src.title}</h3>
                   <span className="rounded-full px-2.5 py-0.5 text-xs" style={filled ? { background: "var(--pill-positive-bg)", color: "var(--pill-positive-ink)" } : { background: "var(--raised)", color: "var(--muted)" }}>

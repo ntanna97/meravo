@@ -20,7 +20,7 @@ async function SkillPage({ params }: { params: Promise<{ orgId: string; slug: st
         <Link href={`/app/${orgId}/skills`} className="text-sm underline">← Ad account checks</Link>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight">{skill.name}</h1>
         <p className="mt-3 max-w-2xl">{skill.blurb}</p>
-        <p className="mt-6 rounded-xl border p-5 text-sm" style={{ borderColor: "var(--border)" }}>Coming in batch {skill.batch}.</p>
+        <p className="mt-6 rounded-xl border border-current/15 p-5 text-sm">Coming in batch {skill.batch}.</p>
       </>
     );
   }
@@ -63,8 +63,10 @@ export async function generateMetadata({ params }: { params: Promise<{ orgId: st
 
 export default function Page(props: { params: Promise<{ orgId: string; slug: string }> }) {
   return (
-    <Suspense fallback={<div className="page-loading" role="status">Running the skill…</div>}>
+    <main id="workspace-content" tabIndex={-1} className="workspace-page">
+    <Suspense fallback={<p className="opacity-70" role="status">Running the skill…</p>}>
       <SkillPage {...props} />
     </Suspense>
+    </main>
   );
 }
