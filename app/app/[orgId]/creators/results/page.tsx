@@ -8,6 +8,7 @@ import { loadResults } from "../results-data";
 import { Figures } from "@/components/figures";
 import { Status } from "@/components/status";
 import { ACTION_TONE } from "../result-panel";
+import { PerK } from "@/components/per-k";
 
 export const metadata = { title: "Creator results · Meravo" };
 const usd = (n: number | null) => (n === null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n));
@@ -61,7 +62,7 @@ async function Results({ params }: { params: Promise<{ orgId: string }> }) {
                   <td className="px-4 py-2"><Status tone={ACTION_TONE[r.recommendation.action]}>{r.recommendation.title}</Status></td>
                   <td className="px-4 py-2 tabular-nums">{usd(r.costs.total)}{r.costs.commissionEstimated && r.costs.commission > 0 ? "*" : ""}</td>
                   <td className="px-4 py-2 tabular-nums">{usd(r.sales.gmv)}</td>
-                  <td className="px-4 py-2 tabular-nums">{r.sales.per1k === null ? "–" : `$${r.sales.per1k.toFixed(2)}`}{r.sales.vsTypical !== null ? <span className="opacity-75"> ({r.sales.vsTypical}×)</span> : null}</td>
+                  <td className="px-4 py-2 text-right tabular-nums"><PerK value={r.sales.per1k} size="sm" vs={r.sales.vsTypical} /></td>
                   <td className={`px-4 py-2 font-semibold tabular-nums ${(r.contribution.value ?? 0) < 0 ? "text-red-800" : ""}`}>{usd(r.contribution.value)}</td>
                   <td className="px-4 py-2 tabular-nums">{r.contribution.roi === null ? "–" : `${r.contribution.roi.toFixed(1)}×`}</td>
                 </tr>

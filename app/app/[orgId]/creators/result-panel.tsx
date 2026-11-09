@@ -1,6 +1,7 @@
 import type { CreatorResult } from "@/lib/creators/economics";
 import { Figures } from "@/components/figures";
 import { Status, type Tone } from "@/components/status";
+import { PerK } from "@/components/per-k";
 
 const usd = (n: number | null) => (n === null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n));
 export const ACTION_TONE: Record<CreatorResult["recommendation"]["action"], Tone> = {
@@ -31,7 +32,7 @@ export function ResultPanel({ r }: { r: CreatorResult }) {
             tone: r.contribution.value !== null && r.contribution.value < 0 ? "bad" : undefined,
             hint: (
               <>
-                Sales {usd(r.sales.gmv)} · {r.sales.orders} orders · {r.sales.per1k === null ? "–" : `$${r.sales.per1k.toFixed(2)}`} per 1,000 views{r.sales.vsTypical !== null ? ` (${r.sales.vsTypical}× your typical video)` : ""}
+                Sales {usd(r.sales.gmv)} · {r.sales.orders} orders · <PerK value={r.sales.per1k} size="sm" vs={r.sales.vsTypical} />
                 {" "}· product cost {usd(r.contribution.productCost)} · shop fees {usd(r.contribution.shopFees)}
                 {r.contribution.missingUnitCost ? " · some unit costs missing (Economics tab)" : ""}
               </>

@@ -10,6 +10,8 @@ import { availableProviders } from "@/lib/tiktok/config";
 import { buildFeed, type Facts, type FeedItem } from "@/lib/today";
 import { weekOf } from "@/lib/briefs/briefs";
 import { skillHeadlines } from "@/lib/skills/headline";
+import { weeklyLoop } from "@/lib/loop";
+import { WeeklyLoop } from "@/components/weekly-loop";
 
 export const metadata = { title: "Today · Meravo" };
 
@@ -538,6 +540,28 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
     },
   ];
   const completedSteps = steps.filter((step) => step.done).length;
+  // The weekly loop (brief → creators → sales → test): where each product is this week.
+  const loop = weeklyLoop({
+    orgId,
+    today,
+    ideas: (ideas ?? []).map((i) => ({
+      id: i.id as string,
+      product_id: i.product_id as string,
+      product: one(i.products)?.name ?? "",
+      created_at: i.created_at as string,
+      decision: latestDecision.get(i.id as string) ?? null,
+      guard: i.guard_status as string,
+    })),
+    creators: [...creatorMap.values()].map((c) => ({ product_id: c.product_id, product: c.product, stage: c.stage })),
+    sales: sales.map((x) => ({ product_id: x.product_id, product_name: x.product_name, units: Number(x.units) })),
+    tests: (tests ?? []).map((t) => ({
+      id: t.id as string,
+      code: t.code as string,
+      hypothesis_id: (t.hypothesis_id as string | null) ?? null,
+      status: t.status as string,
+      latestVerdict: latestReadout.get(t.id as string)?.verdict ?? null,
+    })),
+  });
   const groups = (Object.keys(GROUPS) as FeedItem["group"][])
     .map((g) => ({ g, items: feed.filter((i) => i.group === g) }))
     .filter((x) => x.items.length);
@@ -565,6 +589,7 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
           </Link>
         )}
       </div>
+      <WeeklyLoop rows={loop} orgId={orgId} />
       <Figures
         className="mb-8"
         label="Workspace overview"

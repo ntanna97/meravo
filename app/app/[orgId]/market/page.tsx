@@ -13,6 +13,7 @@ import { MARKET_DIMENSIONS, SOLID, marketLabel, marketPatterns, type MarketDim }
 import { MarketVideoLink } from "./video-link";
 import { topMovers, unitsPer1k } from "@/lib/market/attribution";
 import { snapshotNow } from "./actions";
+import { PerK } from "@/components/per-k";
 
 export const metadata = { title: "Skincare sales · Meravo" };
 
@@ -111,7 +112,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
         <h2 className="text-lg font-semibold">What sells in skincare</h2>
         <p className="mt-1 max-w-3xl text-sm opacity-80">
           Units sold per 1,000 views for the videos linked to sales jumps (last 90 days), by style.
-          {sells.overallPer1k !== null && <> Average: <strong>{sells.overallPer1k}</strong> units per 1,000 views across {sells.videos} videos ({sells.labelled} labelled).</>}
+          {sells.overallPer1k !== null && <> Average: <PerK value={sells.overallPer1k} units size="sm" /> across {sells.videos} videos ({sells.labelled} labelled).</>}
         </p>
         {sells.overallPer1k === null ? (
           <p className="mt-2 text-sm opacity-70">Not enough yet. This fills in as sales jumps get matched to videos, usually after 2–4 weeks of tracking.</p>
@@ -129,7 +130,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
                       <li key={r.value} className="text-xs">
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="font-medium">{marketLabel(dim, r.value)}{!r.solid && <Status tone="warn" className="ml-2 text-[10px]">early signal</Status>}</span>
-                          <span className="tabular-nums">{r.per1k} <span className="opacity-60">· {r.videos} videos</span></span>
+                          <span className="tabular-nums"><PerK value={r.per1k} units size="sm" /> <span className="opacity-60">· {r.videos} videos</span></span>
                         </div>
                         <div className="mt-1 h-1.5 rounded bg-current/10" aria-hidden="true">
                           <div className="h-1.5 rounded bg-[var(--accent)]" style={{ width: `${Math.max(2, (r.per1k / max) * 100)}%`, opacity: r.solid ? 1 : 0.4 }} />
@@ -185,7 +186,7 @@ async function Market({ params, searchParams }: { params: Promise<{ orgId: strin
                       <td className="max-w-[340px] px-3 py-2 text-xs">{v ? <MarketVideoLink v={v} /> : "Video"}</td>
                       <td className="max-w-[220px] px-3 py-2 text-xs">{pid ? <Link href={`/app/${orgId}/market/${pid}`} className="underline">{(titleOf.get(pid) ?? "Product").slice(0, 50)}</Link> : ""}</td>
                       <td className="px-3 py-2 text-right tabular-nums">~{n0(m.est_units)}{m.jumps > 1 ? <span className="block text-xs opacity-60">{m.jumps} jumps</span> : null}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{unitsPer1k(m.est_units, v?.views ?? null) ?? "–"}</td>
+                      <td className="px-3 py-2 text-right tabular-nums"><PerK value={unitsPer1k(m.est_units, v?.views ?? null)} units size="sm" /></td>
                       <td className="px-3 py-2 text-xs">{m.best === "high" ? <Status tone="good">Strong</Status> : m.best === "medium" ? <Status tone="info">Likely</Status> : <Status tone="neutral">Possible</Status>}</td>
                     </tr>
                   );

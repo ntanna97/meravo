@@ -10,6 +10,7 @@ import { WhatWorks } from "./what-works";
 import { ActionForm } from "@/components/action-form";
 import { startTagging } from "./actions";
 import { label, PATTERN_DIMENSIONS } from "@/lib/content/tags";
+import { VideoThumb } from "@/components/video-thumb";
 
 export const metadata = { title: "Content library · Meravo" };
 
@@ -43,6 +44,7 @@ type Video = {
   url: string;
   caption: string | null;
   author_handle: string | null;
+  cover_url: string | null;
   author_followers: number | null;
   views: number | null;
   saves: number | null;
@@ -139,7 +141,7 @@ async function Library({
   let vq = supabase
     .from("content_videos")
     .select(
-      "id, url, caption, author_handle, author_followers, views, saves, engagement_rate, posted_at, duration_s, has_shop_product, is_ad, transcript, content_video_tags(hook_type, format), content_collection_items!inner(org_id, collection_id)",
+      "id, url, caption, author_handle, cover_url, author_followers, views, saves, engagement_rate, posted_at, duration_s, has_shop_product, is_ad, transcript, content_video_tags(hook_type, format), content_collection_items!inner(org_id, collection_id)",
     )
     .eq("content_collection_items.org_id", orgId);
   if (selected) vq = vq.eq("content_collection_items.collection_id", selected);
@@ -321,7 +323,10 @@ async function Library({
               <tbody className="divide-y divide-current/10">
                 {videos.map((v) => (
                   <tr key={v.id} className="align-top hover:bg-current/5">
-                    <td className="max-w-xs px-3 py-2">
+                    <td className="max-w-sm px-3 py-2">
+                      <span className="flex gap-3">
+                      <VideoThumb cover={v.cover_url} handle={v.author_handle} size="sm" />
+                      <span className="min-w-0">
                       <Link
                         href={`/app/${orgId}/library/${v.id}`}
                         className="line-clamp-2 underline-offset-2 hover:underline"
@@ -335,6 +340,8 @@ async function Library({
                         {v.has_shop_product ? "Shop product · " : ""}
                         {v.is_ad ? "Ad · " : ""}
                         {v.transcript ? "Has script" : "No script"}
+                      </span>
+                      </span>
                       </span>
                     </td>
                     <td className="px-3 py-2">
