@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createBrand, signOut } from "./actions";
 import { DemoButton } from "@/app/demo/demo-button";
+import { loadClientFacts } from "@/lib/agency/load";
+import { rankClients } from "@/lib/agency/home";
+import { Status } from "@/components/status";
 
 export const metadata = { title: "Today · Meravo" };
 
@@ -16,7 +19,7 @@ async function Workspace() {
   // RLS means this only ever returns brands this person belongs to.
   const { data: brands, error } = await supabase
     .from("organizations")
-    .select("id, name, created_at, memberships(role)")
+    .select("id, name, is_demo, created_at, memberships(role)")
     .order("created_at");
 
   if (error) throw new Error("Could not load your brands");
@@ -33,6 +36,12 @@ async function Workspace() {
     ? await supabase.from("account_approvals").select("user_id", { count: "exact", head: true }).eq("status", "pending")
     : { count: 0 };
 
+  // One row per client, most urgent first. Each client is read through its own locks; one that fails shows as such.
+  const facts = await Promise.all((brands ?? []).slice(0, 30).map((b) => loadClientFacts(supabase, b, b.memberships?.[0]?.role ?? "member")));
+  const failed = new Set(facts.filter((f) => f.failed).map((f) => f.id));
+  const clients = rankClients(facts);
+  const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+
   return (
     <>
       <p className="mt-2 opacity-70">
@@ -42,26 +51,39 @@ async function Workspace() {
       {brands && brands.length > 0 ? (
         <section className="mt-10">
           <h2 className="text-sm font-medium opacity-60">
-            Your brands
+            Your clients, most urgent first
           </h2>
-          <ul className="mt-3 divide-y divide-current/10 rounded-xl border border-current/15">
-            {brands.map((b) => (
-              <li key={b.id}>
-                <Link
-                  href={`/app/${b.id}/today`}
-                  className="flex items-center justify-between px-5 py-4 hover:bg-current/5"
-                >
-                  <span className="font-medium">{b.name}</span>
-                  <span className="text-sm opacity-60">
-                    {b.memberships?.[0]?.role ?? "member"} · Open
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="opacity-60">
+                <tr><th className="py-1 text-left font-medium">Client</th><th className="text-left font-medium">Needs you</th><th className="text-right font-medium">Month spend vs plan</th><th className="text-left font-medium pl-4">Setup</th></tr>
+              </thead>
+              <tbody>
+                {clients.map((c) => (
+                  <tr key={c.id} className="border-t border-current/10">
+                    <td className="py-3 text-left">
+                      <Link href={`/app/${c.id}/today`} className="font-semibold underline">{c.name}</Link>
+                      <span className="block text-xs opacity-60">{c.isDemo ? "demo" : c.role}</span>
+                    </td>
+                    <td className="text-left">
+                      {failed.has(c.id) ? <Status tone="warn">Couldn&apos;t load</Status>
+                        : c.isDemo ? <span className="opacity-60">Sample brand</span>
+                        : <Link href={c.next.href} className="underline">{c.next.text}</Link>}
+                    </td>
+                    <td className="text-right tabular-nums">
+                      {c.plan ? <>{usd(c.plan.mtd)} of {usd(c.plan.total)}{c.plan.pace != null ? <span className="block text-xs opacity-60">heading for {Math.round(c.plan.pace * 100)}%</span> : null}</> : <span className="opacity-60">{c.isDemo ? "–" : "no plan"}</span>}
+                    </td>
+                    <td className="pl-4 text-left">
+                      {c.isDemo ? <span className="opacity-60">–</span> : <Link href={`/app/${c.id}/onboarding`} className="underline">{c.onboardingDone} of {c.onboardingTotal}</Link>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!auth.user.is_anonymous && status === "approved" && (
             <details className="mt-4 rounded-xl border border-current/15 p-4">
-              <summary className="cursor-pointer font-medium">+ Create another brand</summary>
+              <summary className="cursor-pointer font-medium">+ Add a client</summary>
               <form action={createBrand} className="mt-3 flex gap-2">
                 <input
                   name="name"
@@ -137,10 +159,10 @@ export default function AppHome() {
     <main className="brand-picker">
       <Wordmark />
       <h1 className="text-3xl font-semibold tracking-tight">
-        Choose a brand
+        Your clients
       </h1>
       <Suspense
-        fallback={<p className="mt-2 opacity-70">Loading your brands…</p>}
+        fallback={<p className="mt-2 opacity-70">Loading your clients…</p>}
       >
         <Workspace />
       </Suspense>

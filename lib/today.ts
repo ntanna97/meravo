@@ -28,6 +28,8 @@ export type Facts = {
   skillFindings?: { slug: string; skill: string; title: string; impact?: string; severity: "high" | "medium" | "low"; value?: number }[];
   /** Briefs written from breakdowns that nobody has decided on yet (completed, not blocked). */
   referenceBriefs?: { id: string; title: string | null; created_at: string }[];
+  /** Running the client's ad accounts: change sets by state, and whether this month has an approved media plan. */
+  agency?: { owner: boolean; toApprove: { id: string; title: string; n: number }[]; toApply: { id: string; title: string }[]; notMatching: { id: string; title: string }[]; planMissing: boolean; planDraft: boolean };
 };
 
 const addDays = (day: string, n: number) => {
@@ -153,6 +155,19 @@ export function buildFeed(f: Facts): FeedItem[] {
 
   for (const r of f.referenceBriefs ?? [])
     items.push({ key: `ref-brief-${r.id}`, priority: 1, group: "decide", title: `Approve the brief “${r.title ?? "from your references"}”`, detail: "Written from videos you broke down. Approve it before sharing it with a creator or agency.", href: `${base}/briefs/ref/${r.id}`, cta: "Review", at: r.created_at });
+
+  if (f.agency) {
+    for (const c of f.agency.notMatching)
+      items.push({ key: `change-mismatch-${c.id}`, priority: 1, group: "fix", title: `“${c.title}” was marked applied, but the ad account doesn't match`, detail: "Open it to see which changes didn't land.", href: `${base}/changes/${c.id}`, cta: "Look" });
+    for (const c of f.agency.toApprove)
+      items.push({ key: `change-approve-${c.id}`, priority: f.agency.owner ? 1 : 2, group: f.agency.owner ? "decide" : "do", title: `${f.agency.owner ? "Approve" : "Waiting for an owner to approve"} “${c.title}”`, detail: `${c.n} change${c.n === 1 ? "" : "s"} to the ad account. Nothing happens until an owner approves.`, href: `${base}/changes/${c.id}`, cta: "Review" });
+    for (const c of f.agency.toApply)
+      items.push({ key: `change-apply-${c.id}`, priority: 2, group: "do", title: `Apply “${c.title}” in the ad platform`, detail: "Approved. Download the file, import it, then mark it applied.", href: `${base}/changes/${c.id}`, cta: "Open" });
+    if (f.agency.planDraft && f.agency.owner)
+      items.push({ key: "plan-approve", priority: 1, group: "decide", title: "Approve this month's media plan", detail: "A newer version is waiting. Pacing and budget checks use the approved one.", href: `${base}/plan`, cta: "Review" });
+    else if (f.agency.planMissing)
+      items.push({ key: "plan-missing", priority: 2, group: "do", title: "Set this month's media plan", detail: "Budget by channel and targets. Pacing and budget changes are judged against it.", href: `${base}/plan`, cta: "Open the plan" });
+  }
 
   if (f.reviewQueue)
     items.push({ key: "review", priority: 2, group: "do", title: `${f.reviewQueue}${f.reviewQueue >= 200 ? "+" : ""} video label${f.reviewQueue === 1 ? "" : "s"} to check`, detail: "Expert answers make “What works” and the AI's ideas more trustworthy.", href: `${base}/review`, cta: "Review" });

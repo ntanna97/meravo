@@ -20,6 +20,15 @@ const groups = [
     ],
   },
   {
+    label: "Run the account",
+    links: [
+      ["onboarding", "Onboarding"],
+      ["plan", "Media plan"],
+      ["changes", "Changes"],
+      ["report", "Client report"],
+    ],
+  },
+  {
     label: "Find what sells",
     links: [
       ["teardown", "Creative teardown"],

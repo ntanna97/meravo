@@ -28,6 +28,12 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 
 ## Words we use
 
+- **Client:** a brand the agency runs ads for. In Meravo each client is one brand with its own locked cupboard.
+- **Media plan:** the month's ad budget, split by channel, with the targets. Like a shopping budget written down before going to the market.
+- **Pacing:** checking whether spending is on course to match the plan by month end. Like checking the fuel gauge halfway through a trip.
+- **Change set:** a list of changes to one ad account (budgets, pauses, blocked search words) that is approved as a whole. Like an order slip the manager signs.
+- **Guardrail:** a limit the software won't let anyone cross, like "no budget moves more than 20% in a day".
+- **Bulk import file:** a spreadsheet an ad platform can read to make many changes at once, after showing a preview.
 - **Marketing mix model (MMM):** maths that looks at daily sales and every channel's spend together to work out what each channel added. Like tasting a soup and working out how much each spice did.
 - **Geo test:** turning a channel off in a few regions and comparing them with similar regions where it stayed on. Like closing one of two matching restaurants for a week to see how many diners the ad really brought.
 - **SKU:** one sellable product (or one size or shade of it). Like one dish on the menu.
@@ -116,6 +122,14 @@ This file tells the story of how Meravo gets built, in words a 5-year-old could 
 - **Weekly loop**: the four steps Meravo runs every week: brief, creators, sales, test.
 
 ## Log
+
+### 2026-11-12 — Meravo can now run an agency's clients, with a lock on every change
+**What we did:** Meravo got four new pages for running a client's ads: Onboarding (what a new client still needs), Media plan (the month's budget by channel), Changes (every change to an ad account is proposed, approved by an owner, then downloaded as a file for the ad platform) and Client report (a weekly report with a private link). The first page after login now lists every client, most urgent first.
+**Why:** Neil is starting a paid media agency. One person needs to see all clients at once, and no change should reach a client's ad account without a recorded yes.
+**It's like…:** A restaurant group's head office. One board shows every branch. No branch changes its menu until the manager signs the order slip, and the slip is kept forever.
+**How Neil can check it worked:** Open the preview link on the pull request, sign in, and look at the first page: it says "Your clients". Open a test brand and click "Media plan" and "Changes" in the menu under "Run the account".
+**Anything scary or important?** Meravo still doesn't touch any ad account: it makes a file and a person imports it. Neil must paste one database recipe (`supabase/migrations/20261112000000_agency_os.sql`) and run lock test 044 in the Supabase SQL Editor before anything can be saved. The file column names for Google, Meta and TikTok imports haven't been tried on a real account yet; each platform shows a preview before it changes anything. Two parts of the plan are not built: Meravo making the changes itself (needs each platform's permission) and a read-only login for clients (they get a report link for now). No costs. No secrets.
+**Next step:** Apply to Google and Meta for access, then try the whole flow on the first real client.
 
 ### 2026-11-09 — The homepage shows Meravo's own work instead of borrowed decorations
 **What we did:** The scrolling strip of company names is now a ranking of video styles by sales per 1,000 views. The five on/off switches are now five little records Meravo really keeps: a removed claim, a named approval, a locked test, a decision log and the order columns it reads. The giant "meravo" word in the footer is now the four-day weekly loop.
