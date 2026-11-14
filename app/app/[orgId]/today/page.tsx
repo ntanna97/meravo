@@ -10,6 +10,7 @@ import { availableProviders } from "@/lib/tiktok/config";
 import { buildFeed, type Facts, type FeedItem } from "@/lib/today";
 import { weekOf } from "@/lib/briefs/briefs";
 import { skillHeadlines } from "@/lib/skills/headline";
+import { loadAccount } from "@/lib/agency/load";
 import { weeklyLoop } from "@/lib/loop";
 import { WeeklyLoop } from "@/components/weekly-loop";
 
@@ -439,8 +440,24 @@ async function Today({ params }: { params: Promise<{ orgId: string }> }) {
   const { data: orgRow } = await supabase.from("organizations").select("id, name, is_demo").eq("id", orgId).maybeSingle();
   const skillFindings = orgRow && !orgRow.is_demo ? await skillHeadlines(supabase, orgRow) : [];
 
+  // Running the ad accounts: only once the client's own spend is in (a tracker-only brand never sees these).
+  let agency: Parameters<typeof buildFeed>[0]["agency"];
+  if (orgRow && !orgRow.is_demo) {
+    try {
+      const acct = await loadAccount(supabase, orgRow);
+      if (acct.ready && (acct.real.has("channel_daily") || acct.sets.length || acct.planRows.length)) agency = {
+        owner: connectionOwner?.role === "owner",
+        toApprove: acct.sets.filter((x) => x.state === "to_approve").map((x) => ({ id: x.id, title: x.title, n: x.items.length })),
+        toApply: acct.sets.filter((x) => x.state === "to_apply").map((x) => ({ id: x.id, title: x.title })),
+        notMatching: acct.sets.filter((x) => x.checks?.some((c) => c.state === "not_matching")).map((x) => ({ id: x.id, title: x.title })),
+        planMissing: !acct.plan, planDraft: Boolean(acct.draft),
+      };
+    } catch { /* Today never fails because of the agency pages. */ }
+  }
+
   const feed = buildFeed({
     skillFindings,
+    agency,
     tiktok: {
       canManage: connectionOwner?.role === "owner",
       available:
